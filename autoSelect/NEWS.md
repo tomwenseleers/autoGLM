@@ -1,3 +1,11 @@
+# autoSelect 0.1.2
+
+* In sparse grouped Poisson deconvolution, `gselect(staged_background = TRUE)`
+  can estimate a provisional background from quiet observations. It repeats
+  feature selection only when the fitted background underestimates the
+  counts there, then refits all active coefficients together. The default
+  remains `FALSE`.
+
 # autoSelect 0.1.1
 
 * Faster nonnegative Poisson deconvolution with an identity link. The

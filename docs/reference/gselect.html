@@ -15,7 +15,7 @@ clustered and phylogenetic GEEs) in a single adaptive pass."></head><body>
 
     <a class="navbar-brand me-2" href="../index.html">autoSelect</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.1</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.2</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -88,7 +88,8 @@ clustered and phylogenetic GEEs) in a single adaptive pass.</p>
 <span>  keep_data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  max_irls <span class="op">=</span> <span class="fl">25L</span>,</span>
 <span>  tol <span class="op">=</span> <span class="fl">1e-07</span>,</span>
-<span>  covariates <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  staged_background <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span>
 <span></span>
 <span><span class="fu">auto_select</span><span class="op">(</span></span>
@@ -124,7 +125,8 @@ clustered and phylogenetic GEEs) in a single adaptive pass.</p>
 <span>  keep_data <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  max_irls <span class="op">=</span> <span class="fl">25L</span>,</span>
 <span>  tol <span class="op">=</span> <span class="fl">1e-07</span>,</span>
-<span>  covariates <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  staged_background <span class="op">=</span> <span class="cn">FALSE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -314,6 +316,23 @@ object for <code><a href="selective_inference.html">selective_inference</a></cod
 unpenalised adjustment covariates (e.g., ancestry proportions \(Q\) from
 <code>autoCluster::gcluster("cohort.bed", mode = "admixture")$Q</code>, principal
 components, age, or batch) forced into the model alongside the intercept.</p></dd>
+
+
+<dt id="arg-staged-background">staged_background<a class="anchor" aria-label="anchor" href="#arg-staged-background"></a></dt>
+<dd><p>Logical. In sparse grouped, nonnegative
+Poisson deconvolution with an identity link, use the mandatory columns
+to estimate the background from observations without significant excess
+counts. If the original background underfits those observations, repeat
+selection with this estimate held fixed, then jointly refit the selected
+columns and the background. Requires multiple responses, a common
+dispersion, constant positive weights and a full-rank nonnegative
+background design. Both the individual excess test and the median
+excess test on the retained rows use a one-sided scaled Poisson
+deviance threshold of <code>log(n)</code>. This option is intended for
+initialising a subsequent deconvolution. The second support can have
+a higher objective for the preliminary design. Other fits are unchanged.
+Defaults to <code>FALSE</code>. In sparse fits the returned
+<code>staged_background</code> indicates whether selection was repeated.</p></dd>
 
 </dl></div>
     <div class="section level2">

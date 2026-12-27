@@ -32,7 +32,7 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
                        bool grouped,
                        int max_sweeps,
                        double tol,
-                       int ncores) {
+                       int ncores, Nullable<NumericMatrix> background_start = R_NilValue) {
   const int n = Y.nrow();
   const int m = Y.ncol();
   const int p = p_ptr.size() - 1;
@@ -334,10 +334,11 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
   };
 
   // Refine all currently active columns in parallel over channels (100% lock-free!)
+  bool freeze_bg = false;
   auto refine_active = [&](int passes) {
     std::vector<int> act_cols;
     act_cols.reserve(n_active + 16);
-    for (int j = 0; j < p; ++j) if (active[j]) act_cols.push_back(j);
+    for (int j = 0; j < p; ++j) if (active[j] && !(freeze_bg && fixed[j])) act_cols.push_back(j);
     if (act_cols.empty()) return;
 
 #ifdef _OPENMP
@@ -438,7 +439,24 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
   bool any_fixed = false;
   std::vector<int> fixed_cols;
   for (int j = 0; j < p; ++j) if (fixed[j] && col_sum[j] > 0.0) { any_fixed = true; fixed_cols.push_back(j); }
-  if (any_fixed) refine_active(12);
+  // Keep the pilot in the mean as an offset during support selection.
+  // The selected coefficients and unpenalised background are then jointly refit.
+  if (background_start.isNotNull()) {
+    NumericMatrix start(background_start);
+    if (!any_fixed || start.nrow() != int(fixed_cols.size()) || start.ncol() != m)
+      stop("Incorrect background dimensions.");
+    for (int c = 0; c < m; ++c) {
+      for (int q = 0; q < start.nrow(); ++q) {
+        const int j = fixed_cols[q];
+        const double b = start(q,c) * col_sum[j];
+        if (!std::isfinite(b) || b < 0.) stop("Invalid background coefficients.");
+        B[size_t(c)*p + j] = b;
+        for (int k = pp[j]; k < pp[j+1]; ++k)
+          mu[size_t(c)*n + ii[k]] += u[k]*b;
+      }
+    }
+    freeze_bg = true;
+  } else if (any_fixed) refine_active(12);
   bool tried_bg_lift = false;
   // Stage 1: Fast dirty-window greedy birth + cyclic active-set refinement + prune + neighbor shift
   std::vector<double> b_trial(m);
@@ -1011,7 +1029,7 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
       // remove while the baseline is held fixed. Try lifting mandatory columns to the
       // local lower-envelope floor, collapsing redundant peaks, refitting jointly, and
       // accept ONLY if the exact full penalised deviance Q strictly decreases.
-      if (any_fixed && !tried_bg_lift && n_active > 0 && n >= 16) {
+      if (!freeze_bg && any_fixed && !tried_bg_lift && n_active > 0 && n >= 16) {
         tried_bg_lift = true;
         auto eval_full_Q = [&]() -> double {
           double dv = 0.0;
@@ -1186,6 +1204,7 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
   }
 
   // Final tight refinement on active set
+  freeze_bg = false;
   refine_active(40);
 
   // Compute exact final scaled deviance in parallel over channels

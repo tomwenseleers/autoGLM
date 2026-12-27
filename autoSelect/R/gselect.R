@@ -108,6 +108,20 @@
 #'   unpenalised adjustment covariates (e.g., ancestry proportions \eqn{Q} from
 #'   \code{autoCluster::gcluster("cohort.bed", mode = "admixture")$Q}, principal
 #'   components, age, or batch) forced into the model alongside the intercept.
+#' @param staged_background Logical. In sparse grouped, nonnegative
+#'   Poisson deconvolution with an identity link, use the mandatory columns
+#'   to estimate the background from observations without significant excess
+#'   counts. If the original background underfits those observations, repeat
+#'   selection with this estimate held fixed, then jointly refit the selected
+#'   columns and the background. Requires multiple responses, a common
+#'   dispersion, constant positive weights and a full-rank nonnegative
+#'   background design. Both the individual excess test and the median
+#'   excess test on the retained rows use a one-sided scaled Poisson
+#'   deviance threshold of \code{log(n)}. This option is intended for
+#'   initialising a subsequent deconvolution. The second support can have
+#'   a higher objective for the preliminary design. Other fits are unchanged.
+#'   Defaults to \code{FALSE}. In sparse fits the returned
+#'   \code{staged_background} indicates whether selection was repeated.
 #' @return An object of class \code{"autoSelect"} containing fitted
 #'   \code{coefficients}, \code{selected} group names, \code{support} indices,
 #'   \code{deviance}, \code{penalty}, \code{objective}, \code{dispersion},
@@ -130,7 +144,10 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
                     max_groups = NULL, exact = "auto",
                     screen_k = NULL, max_isis = 5L, pair_swaps = NULL,
                     ncores = NULL, keep_data = NULL,
-                    max_irls = 25L, tol = 1e-7, covariates = NULL) {
+                    max_irls = 25L, tol = 1e-7, covariates = NULL,
+                    staged_background = FALSE) {
+  if (!is.logical(staged_background) || length(staged_background) != 1L || is.na(staged_background))
+    stop("staged_background must be TRUE or FALSE.", call. = FALSE)
   t0 <- proc.time()[3L]
   ic <- match.arg(ic)
   phylo_model <- match.arg(phylo_model)
@@ -576,7 +593,7 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
 
   # ============================================================================
   # DISPATCH 1: Fast Sparse Nonnegative Multichannel Deconvolution Engine
-  # (Identity-link Gaussian / Poisson / NB2 / Gamma on sparse dgCMatrix, G > 200)
+  # Identity-link Gaussian / Poisson / NB2 / Gamma on a sparse dgCMatrix
   # ============================================================================
   use_sparse_deconv <- (is_sparse && nonnegative && fspec$link_id == 0L &&
                         fspec$id %in% c(0L, 1L, 3L, 5L) &&
@@ -590,14 +607,28 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
     sel_cols <- which(group_id_work > 0L)
     up_col[sel_cols] <- pen$unit_price[group_id_work[sel_cols]]
     wt_vec <- if (ncol(wt) == 1L) as.numeric(wt[, 1L]) else as.numeric(wt)
-    raw <- sparse_deconv_cpp(
+    fit_support <- function(pilot = NULL) sparse_deconv_cpp(
       p_ptr = X_work@p, i_idx = X_work@i, x_val = X_work@x,
       Y = Y_fit, O = O_fit, wt = wt_vec,
       fid = fspec$id, phi = phi, theta = theta,
       unit_price = up_col, size_cost = pen$size_cost,
       mandatory = mand_cols, grouped = grouped,
-      max_sweeps = 25L, tol = tol, ncores = ncores
+      max_sweeps = 25L, tol = tol, ncores = ncores, background_start = pilot
     )
+    raw <- fit_support()
+    pilot <- NULL
+    if (staged_background && grouped && fspec$id == 1L && m > 1L &&
+        length(mand_cols) && all(wt_vec == wt_vec[1L]) && wt_vec[1L] > 0 &&
+        all(phi == phi[1L])) {
+      B <- as.matrix(X_work[, mand_cols, drop = FALSE])
+      # A quiet scan should not require an extra positive term. Re-select only
+      # if even a typical quiet scan fails this check against the fitted baseline.
+      pilot <- .deconv_background(B, Y_fit, O_fit, phi[1L] / wt_vec[1L], raw, mand_cols)
+      if (!is.null(pilot)) {
+        candidate <- fit_support(pilot)
+        if (is.finite(candidate$objective)) raw <- candidate else pilot <- NULL
+      }
+    }
     if (grouped) {
       B_sp <- Matrix::sparseMatrix(i = raw$nz_i, j = raw$nz_j, x = raw$nz_x,
                                    dims = c(p_work, m),
@@ -617,6 +648,7 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
       coefficients = B_sp,
       support = supp_g,
       selected = sel_labels[supp_g],
+      staged_background = !is.null(pilot),
       deviance = raw$deviance,
       penalty = if (!is.null(raw$penalty)) raw$penalty else 0,
       objective = if (!is.null(raw$objective)) raw$objective else raw$deviance,

@@ -37,7 +37,7 @@ screen_sparse_cpp <- function(p_ptr, i_idx, x_val, n, R_work, W_work, group_id, 
     .Call(`_autoSelect_screen_sparse_cpp`, p_ptr, i_idx, x_val, n, R_work, W_work, group_id, G, nonnegative, grouped, ncores)
 }
 
-sparse_deconv_cpp <- function(p_ptr, i_idx, x_val, Y, O, wt, fid, phi, theta, unit_price, size_cost, mandatory, grouped, max_sweeps, tol, ncores) {
-    .Call(`_autoSelect_sparse_deconv_cpp`, p_ptr, i_idx, x_val, Y, O, wt, fid, phi, theta, unit_price, size_cost, mandatory, grouped, max_sweeps, tol, ncores)
+sparse_deconv_cpp <- function(p_ptr, i_idx, x_val, Y, O, wt, fid, phi, theta, unit_price, size_cost, mandatory, grouped, max_sweeps, tol, ncores, background_start = NULL) {
+    .Call(`_autoSelect_sparse_deconv_cpp`, p_ptr, i_idx, x_val, Y, O, wt, fid, phi, theta, unit_price, size_cost, mandatory, grouped, max_sweeps, tol, ncores, background_start)
 }
 

@@ -38,7 +38,8 @@ gselect(
   keep_data = NULL,
   max_irls = 25L,
   tol = 1e-07,
-  covariates = NULL
+  covariates = NULL,
+  staged_background = FALSE
 )
 
 auto_select(
@@ -74,7 +75,8 @@ auto_select(
   keep_data = NULL,
   max_irls = 25L,
   tol = 1e-07,
-  covariates = NULL
+  covariates = NULL,
+  staged_background = FALSE
 )
 }
 \arguments{
@@ -195,6 +197,21 @@ object for \code{\link{selective_inference}} or \code{\link{sandwich_inference}}
 unpenalised adjustment covariates (e.g., ancestry proportions \eqn{Q} from
 \code{autoCluster::gcluster("cohort.bed", mode = "admixture")$Q}, principal
 components, age, or batch) forced into the model alongside the intercept.}
+
+\item{staged_background}{Logical. In sparse grouped, nonnegative
+Poisson deconvolution with an identity link, use the mandatory columns
+to estimate the background from observations without significant excess
+counts. If the original background underfits those observations, repeat
+selection with this estimate held fixed, then jointly refit the selected
+columns and the background. Requires multiple responses, a common
+dispersion, constant positive weights and a full-rank nonnegative
+background design. Both the individual excess test and the median
+excess test on the retained rows use a one-sided scaled Poisson
+deviance threshold of \code{log(n)}. This option is intended for
+initialising a subsequent deconvolution. The second support can have
+a higher objective for the preliminary design. Other fits are unchanged.
+Defaults to \code{FALSE}. In sparse fits the returned
+\code{staged_background} indicates whether selection was repeated.}
 }
 \value{
 An object of class \code{"autoSelect"} containing fitted
