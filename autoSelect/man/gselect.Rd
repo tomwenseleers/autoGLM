@@ -39,7 +39,8 @@ gselect(
   max_irls = 25L,
   tol = 1e-07,
   covariates = NULL,
-  staged_background = FALSE
+  staged_background = FALSE,
+  ordered = FALSE
 )
 
 auto_select(
@@ -76,7 +77,8 @@ auto_select(
   max_irls = 25L,
   tol = 1e-07,
   covariates = NULL,
-  staged_background = FALSE
+  staged_background = FALSE,
+  ordered = FALSE
 )
 }
 \arguments{
@@ -212,6 +214,14 @@ initialising a subsequent deconvolution. The second support can have
 a higher objective for the preliminary design. Other fits are unchanged.
 Defaults to \code{FALSE}. In sparse fits the returned
 \code{staged_background} indicates whether selection was repeated.}
+
+\item{ordered}{In grouped sparse deconvolution with adjacent predictors
+representing successive shifts of a kernel, restrict joint shift and
+collapse refits to predictors that overlap the trial window directly.
+The trial window includes the full supports of both proposed shifts.
+Other predictors remain in the mean. The test includes every affected
+row. For example, use \code{ordered = TRUE} for a banded matrix of
+translated peak shapes. The default is \code{FALSE}.}
 }
 \value{
 An object of class \code{"autoSelect"} containing fitted

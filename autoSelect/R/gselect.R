@@ -108,6 +108,13 @@
 #'   unpenalised adjustment covariates (e.g., ancestry proportions \eqn{Q} from
 #'   \code{autoCluster::gcluster("cohort.bed", mode = "admixture")$Q}, principal
 #'   components, age, or batch) forced into the model alongside the intercept.
+#' @param ordered In grouped sparse deconvolution with adjacent predictors
+#'   representing successive shifts of a kernel, restrict joint shift and
+#'   collapse refits to predictors that overlap the trial window directly.
+#'   The trial window includes the full supports of both proposed shifts.
+#'   Other predictors remain in the mean. The test includes every affected
+#'   row. For example, use \code{ordered = TRUE} for a banded matrix of
+#'   translated peak shapes. The default is \code{FALSE}.
 #' @param staged_background Logical. In sparse grouped, nonnegative
 #'   Poisson deconvolution with an identity link, use the mandatory columns
 #'   to estimate the background from observations without significant excess
@@ -145,7 +152,9 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
                     screen_k = NULL, max_isis = 5L, pair_swaps = NULL,
                     ncores = NULL, keep_data = NULL,
                     max_irls = 25L, tol = 1e-7, covariates = NULL,
-                    staged_background = FALSE) {
+                    staged_background = FALSE, ordered = FALSE) {
+  if (!is.logical(ordered) || length(ordered) != 1L || is.na(ordered))
+    stop("ordered must be TRUE or FALSE.", call. = FALSE)
   if (!is.logical(staged_background) || length(staged_background) != 1L || is.na(staged_background))
     stop("staged_background must be TRUE or FALSE.", call. = FALSE)
   t0 <- proc.time()[3L]
@@ -613,7 +622,7 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
       fid = fspec$id, phi = phi, theta = theta,
       unit_price = up_col, size_cost = pen$size_cost,
       mandatory = mand_cols, grouped = grouped,
-      max_sweeps = 25L, tol = tol, ncores = ncores, background_start = pilot
+      max_sweeps = 25L, tol = tol, ncores = ncores, background_start = pilot, ordered = ordered
     )
     raw <- fit_support()
     pilot <- NULL

@@ -192,8 +192,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // sparse_deconv_cpp
-List sparse_deconv_cpp(const IntegerVector& p_ptr, const IntegerVector& i_idx, const NumericVector& x_val, const NumericMatrix& Y, const NumericMatrix& O, const NumericVector& wt, int fid, const NumericVector& phi, const NumericVector& theta, const NumericVector& unit_price, const NumericVector& size_cost, const IntegerVector& mandatory, bool grouped, int max_sweeps, double tol, int ncores, Nullable<NumericMatrix> background_start);
-RcppExport SEXP _autoSelect_sparse_deconv_cpp(SEXP p_ptrSEXP, SEXP i_idxSEXP, SEXP x_valSEXP, SEXP YSEXP, SEXP OSEXP, SEXP wtSEXP, SEXP fidSEXP, SEXP phiSEXP, SEXP thetaSEXP, SEXP unit_priceSEXP, SEXP size_costSEXP, SEXP mandatorySEXP, SEXP groupedSEXP, SEXP max_sweepsSEXP, SEXP tolSEXP, SEXP ncoresSEXP, SEXP background_startSEXP) {
+List sparse_deconv_cpp(const IntegerVector& p_ptr, const IntegerVector& i_idx, const NumericVector& x_val, const NumericMatrix& Y, const NumericMatrix& O, const NumericVector& wt, int fid, const NumericVector& phi, const NumericVector& theta, const NumericVector& unit_price, const NumericVector& size_cost, const IntegerVector& mandatory, bool grouped, int max_sweeps, double tol, int ncores, Nullable<NumericMatrix> background_start, bool ordered);
+RcppExport SEXP _autoSelect_sparse_deconv_cpp(SEXP p_ptrSEXP, SEXP i_idxSEXP, SEXP x_valSEXP, SEXP YSEXP, SEXP OSEXP, SEXP wtSEXP, SEXP fidSEXP, SEXP phiSEXP, SEXP thetaSEXP, SEXP unit_priceSEXP, SEXP size_costSEXP, SEXP mandatorySEXP, SEXP groupedSEXP, SEXP max_sweepsSEXP, SEXP tolSEXP, SEXP ncoresSEXP, SEXP background_startSEXP, SEXP orderedSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -214,7 +214,8 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
     Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
     Rcpp::traits::input_parameter< Nullable<NumericMatrix> >::type background_start(background_startSEXP);
-    rcpp_result_gen = Rcpp::wrap(sparse_deconv_cpp(p_ptr, i_idx, x_val, Y, O, wt, fid, phi, theta, unit_price, size_cost, mandatory, grouped, max_sweeps, tol, ncores, background_start));
+    Rcpp::traits::input_parameter< bool >::type ordered(orderedSEXP);
+    rcpp_result_gen = Rcpp::wrap(sparse_deconv_cpp(p_ptr, i_idx, x_val, Y, O, wt, fid, phi, theta, unit_price, size_cost, mandatory, grouped, max_sweeps, tol, ncores, background_start, ordered));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -229,7 +230,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_autoSelect_dense_col_norms_cpp", (DL_FUNC) &_autoSelect_dense_col_norms_cpp, 3},
     {"_autoSelect_screen_dense_topk_cpp", (DL_FUNC) &_autoSelect_screen_dense_topk_cpp, 10},
     {"_autoSelect_screen_sparse_cpp", (DL_FUNC) &_autoSelect_screen_sparse_cpp, 11},
-    {"_autoSelect_sparse_deconv_cpp", (DL_FUNC) &_autoSelect_sparse_deconv_cpp, 17},
+    {"_autoSelect_sparse_deconv_cpp", (DL_FUNC) &_autoSelect_sparse_deconv_cpp, 18},
     {NULL, NULL, 0}
 };
 

@@ -28,6 +28,13 @@ All models minimise a single scaled penalised-deviance objective targeting eithe
 
 ---
 
+**Ordered peak deconvolution.** For sparse designs whose columns are
+successive shifts of a peak shape, use `gselect(..., ordered = TRUE)`.
+The solver jointly refits peaks that overlap a proposed move and scores
+the change on every affected observation.
+[GCMSprime](https://tomwenseleers.github.io/GCMSprime/articles/algorithm.html)
+uses ordered fits to calibrate the peak shape across a chromatogram.
+
 ## Installation
 
 **Windows x64 with R 4.5 or 4.6**
@@ -44,7 +51,7 @@ install.packages(
 library(autoSelect)
 ```
 
-**autoSelect 0.1.2** · [R 4.5 ZIP](https://tomwenseleers.github.io/autoSelect/bin/windows/contrib/4.5/autoSelect_0.1.2.zip) · [R 4.6 ZIP](https://tomwenseleers.github.io/autoSelect/bin/windows/contrib/4.6/autoSelect_0.1.2.zip) · [Source](https://tomwenseleers.github.io/autoSelect/src/contrib/autoSelect_0.1.2.tar.gz)
+**autoSelect 0.1.3** · [R 4.5 ZIP](https://tomwenseleers.github.io/autoSelect/bin/windows/contrib/4.5/autoSelect_0.1.3.zip) · [R 4.6 ZIP](https://tomwenseleers.github.io/autoSelect/bin/windows/contrib/4.6/autoSelect_0.1.3.zip) · [Source](https://tomwenseleers.github.io/autoSelect/src/contrib/autoSelect_0.1.3.tar.gz)
 
 **Build from source**
 

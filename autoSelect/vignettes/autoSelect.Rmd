@@ -76,13 +76,19 @@ fit_fm$selected
 
 ## 3. Nonnegative Multichannel Poisson Deconvolution (GC/MS & scRNA-seq)
 
-For sparse nonnegative identity-link Poisson deconvolution—such as resolving overlapping chromatographic peaks across hundreds of mass-to-charge channels—`gselect()` automatically engages its lock-free channel-parallel OpenMP solver with 15-pass neighbor-coupled peak-shift alignment and exact $\bar\chi^2$ half-space cone penalties:
+Each column of `dc$X` is a shifted copy of a peak. Select a row of
+coefficients across the ion channels with `grouped = TRUE`. Setting
+`ordered = TRUE` restricts local refits to predictors that overlap the
+proposed window. Contributions from all other peaks stay in the mean.
+The comparison includes every row changed by the refit, including the
+tails of shifted neighbours. Use the default `ordered = FALSE` for
+predictors without this ordering.
 
 ```{r deconv}
 dc <- sim_deconv(n = 300, p = 300, k = 15, m = 25, seed = 7)
 fit_dc <- gselect(dc$X, dc$Y, family = poisson("identity"),
                   intercept = FALSE, nonnegative = TRUE, grouped = TRUE,
-                  ic = "support", ncores = 2)
+                  ordered = TRUE, ic = "support", ncores = 2)
 
 tp <- length(intersect(fit_dc$support, dc$active))
 fp <- length(setdiff(fit_dc$support, dc$active))

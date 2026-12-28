@@ -1,3 +1,11 @@
+# autoSelect 0.1.3
+
+* Add `ordered = TRUE` to `gselect()` for sparse deconvolution with a
+  series of shifted kernels. Joint peak moves refit direct neighbours
+  and score the full affected range.
+* Skip converged coordinates in a local refit until a relevant row
+  changes and reuse intermediate sums in Poisson updates.
+
 # autoSelect 0.1.2
 
 * In sparse grouped Poisson deconvolution, `gselect(staged_background = TRUE)`

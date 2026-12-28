@@ -32,7 +32,8 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
                        bool grouped,
                        int max_sweeps,
                        double tol,
-                       int ncores, Nullable<NumericMatrix> background_start = R_NilValue) {
+                       int ncores, Nullable<NumericMatrix> background_start = R_NilValue,
+                       bool ordered = false) {
   const int n = Y.nrow();
   const int m = Y.ncol();
   const int p = p_ptr.size() - 1;
@@ -146,12 +147,12 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
     }
 
     if (fid == 1) {
-      double y_sum = 0.0;
+      double y_sum = 0.0, num = 0.0;
       double c_wsum = (wt_mode == 2) ? 0.0 : col_wsum[j];
       double c_wsq  = (wt_mode == 2) ? 0.0 : col_wsq[j];
-      const bool defer_zero = single && b_cur > 0.0;
+      const bool defer_zero = (single || (grouped && wt_mode != 2)) && b_cur > 0.0;
       if (defer_zero) {
-        y_sum = ytot[j];
+        if (single) y_sum = ytot[j];
       } else {
         double g0 = 0.0;
         for (int k = st; k < en; ++k) {
@@ -166,6 +167,7 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
           if (yk > 0.0) {
             y_sum += wk * yk;
             g0 += wk * u[k] * (yk / m0);
+            if (yk > m0) num += wk * u[k] * (yk - m0);
           }
         }
         if (g0 - c_wsum <= 1e-12 || y_sum <= 0.0) {
@@ -176,13 +178,6 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
       const double roundoff = 64.0 * std::numeric_limits<double>::epsilon() * (en - st + 1.0);
       double b = b_cur;
       if (b <= 0.0) {
-        double num = 0.0;
-        for (int k = st; k < en; ++k) {
-          int r = ii[k];
-          double wk = get_w(r, c);
-          double m0 = std::max(1e-10, mc[r] - u[k] * b_cur);
-          if (yc[r] > m0) num += wk * u[k] * (yc[r] - m0);
-        }
         b = (num > 0.0 && c_wsq > 1e-18) ? (num / c_wsq) : (y_sum / std::max(1e-12, c_wsum));
       }
       if (b <= 0.0 || !std::isfinite(b)) b = 1e-3;
@@ -197,20 +192,6 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
             g += t;
             h += t * u[k] * inv_mb;
           }
-          // g is decreasing and convex and h = -g'. Its tangent at b
-          // certifies g(0) >= g(b) + b h(b). Recompute near the boundary.
-          if (it == 0 && defer_zero && !(g + b * h > 1e-12 + roundoff * c_wsum)) {
-            double at_zero = 0.;
-            for (int k = st; k < en; ++k) {
-              const int r = ii[k];
-              const double m0 = std::max(1e-10, mc[r] - u[k] * b_cur);
-              if (yc[r] > 0.) at_zero += get_w(r, c) * u[k] * (yc[r]/m0);
-            }
-            if (at_zero - c_wsum <= 1e-12) {
-              dev_gain_over_zero = 0.;
-              return 0.;
-            }
-          }
         } else {
           for (int k = st; k < en; ++k) {
             int r = ii[k];
@@ -220,9 +201,24 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
             double m0 = std::max(1e-10, mc[r] - u[k] * b_cur);
             double mb = m0 + u[k] * b;
             double inv_mb = 1.0 / mb;
+            if (it == 0 && defer_zero) y_sum += wk * yk;
             double t = wk * u[k] * yk * inv_mb;
             g += t;
             h += t * u[k] * inv_mb;
+          }
+        }
+        // g is decreasing and convex and h = -g'. Its tangent at b
+        // certifies g(0) >= g(b) + b h(b). Recompute near the boundary.
+        if (it == 0 && defer_zero && !(g + b * h > 1e-12 + roundoff * c_wsum)) {
+          double at_zero = 0.;
+          for (int k = st; k < en; ++k) {
+            const int r = ii[k];
+            const double m0 = std::max(1e-10, mc[r] - u[k] * b_cur);
+            if (yc[r] > 0.) at_zero += get_w(r, c) * u[k] * (yc[r]/m0);
+          }
+          if (at_zero - c_wsum <= 1e-12) {
+            dev_gain_over_zero = 0.;
+            return 0.;
           }
         }
         at = b; score = g; curvature = h;
@@ -296,6 +292,48 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
     if (gain <= 0.0) { dev_gain_over_zero = 0.0; return 0.0; }
     dev_gain_over_zero = gain * ip;
     return b;
+  };
+
+  // Every coefficient update reads and writes only the rows of its column.
+  // A quiet coordinate stays quiet while those rows stay unchanged. For
+  // long proposals, record an overapproximation of the touched rows in
+  // blocks of 8. The mask only skips work within this candidate and channel.
+  auto trial_sweeps = [&](const std::vector<int>& cols, int c, int passes, int lo, int hi) {
+    double* mc = mu.data() + size_t(c) * n;
+    double* bc = B.data() + size_t(c) * p;
+    bool watch = cols.size() >= 10;
+    std::vector<unsigned char> last;
+    if (watch) {
+      for (int j : cols) {
+        lo = std::min(lo, first_row[j]);
+        hi = std::max(hi, last_row[j]);
+      }
+      last.resize(((hi - lo) >> 3) + 1);
+    }
+    for (int pass = 0; pass < passes; ++pass) {
+      bool changed = false;
+      for (int j : cols) {
+        if (watch && pass) {
+          int a = (first_row[j] - lo) >> 3, b = (last_row[j] - lo) >> 3;
+          while (a <= b && last[a] < pass) ++a;
+          if (a > b) continue;
+        }
+        double dummy = 0.;
+        double next = opt_1d(j, c, bc[j], dummy, false);
+        double diff = next - bc[j];
+        if (std::abs(diff) > 1e-12) {
+          changed = true;
+          bc[j] = next;
+          for (int k = pp[j]; k < pp[j + 1]; ++k)
+            mc[ii[k]] = std::max(1e-10, mc[ii[k]] + u[k] * diff);
+          if (watch) {
+            for (int a = (first_row[j] - lo) >> 3, b = (last_row[j] - lo) >> 3; a <= b; ++a)
+              last[a] = static_cast<unsigned char>(pass + 1);
+          }
+        }
+      }
+      if (!changed) break;
+    }
   };
 
   auto delta_size_add = [&](int cur_s) -> double {
@@ -642,24 +680,7 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
 #ifdef _OPENMP
 #pragma omp parallel for schedule(static) num_threads(nt) if(loc_work * n_passes >= 32768 && m >= 8)
 #endif
-          for (int c = 0; c < m; ++c) {
-            double* mc = mu.data() + size_t(c) * n;
-            double* bc = B.data() + size_t(c) * p;
-            for (int pass = 0; pass < n_passes; ++pass) {
-              for (int col : loc_set) {
-                double bo = bc[col];
-                double dm = 0.0;
-                double bn = opt_1d(col, c, bo, dm, false);
-                double df = bn - bo;
-                if (std::abs(df) > 1e-12) {
-                  bc[col] = bn;
-                  for (int k = pp[col]; k < pp[col + 1]; ++k) {
-                    mc[ii[k]] = std::max(1e-10, mc[ii[k]] + u[k] * df);
-                  }
-                }
-              }
-            }
-          }
+          for (int c = 0; c < m; ++c) trial_sweeps(loc_set, c, n_passes, r_lo, r_hi);
           double obj_cand = local_dev() + unit_price[cand_j];
           if (obj_cand < best_obj_s) {
             best_obj_s = obj_cand;
@@ -841,10 +862,14 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
         // Collect overlapping neighbors
         int r_lo = std::min({first_row[j1], first_row[j2], first_row[j3], first_row[c1], first_row[c2]});
         int r_hi = std::max({last_row[j1], last_row[j2], last_row[j3], last_row[c1], last_row[c2]});
+        // Find neighbours of the proposed move, not the transitive closure
+        // of a chain of overlaps. Score all rows changed by their refits.
+        const int core_lo = r_lo, core_hi = r_hi;
         std::vector<int> nbs3;
         for (int t : cur3) {
           if (t == j1 || t == j2 || t == j3 || !active[t]) continue;
-          if (first_row[t] <= r_hi && last_row[t] >= r_lo) {
+          if (first_row[t] <= (ordered ? core_hi : r_hi) &&
+              last_row[t] >= (ordered ? core_lo : r_lo)) {
             nbs3.push_back(t);
             r_lo = std::min(r_lo, first_row[t]);
             r_hi = std::max(r_hi, last_row[t]);
@@ -887,22 +912,7 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
 #ifdef _OPENMP
 #pragma omp parallel for schedule(static) num_threads(nt) if(work3 * 16 >= 32768 && m >= 8)
 #endif
-        for (int c = 0; c < m; ++c) {
-          double* mc = mu.data() + size_t(c) * n;
-          double* bc = B.data() + size_t(c) * p;
-          for (int pass = 0; pass < 18; ++pass) {
-            for (int col : loc3) {
-              double bo = bc[col], dm = 0.0;
-              double bn = opt_1d(col, c, bo, dm, false);
-              double df = bn - bo;
-              if (std::abs(df) > 1e-12) {
-                bc[col] = bn;
-                for (int k = pp[col]; k < pp[col + 1]; ++k)
-                  mc[ii[k]] = std::max(1e-10, mc[ii[k]] + u[k] * df);
-              }
-            }
-          }
-        }
+        for (int c = 0; c < m; ++c) trial_sweeps(loc3, c, 18, r_lo, r_hi);
         double dev_new = dev3();
         double obj_old = dev_old + unit_price[j1] + unit_price[j2] + unit_price[j3] + delta_size_drop(n_active);
         double obj_new = dev_new + unit_price[c1] + unit_price[c2];
@@ -929,10 +939,24 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
         if (!active[j1] || !active[j2] || (j2 - j1) > 4) continue;
         int r_lo = std::max(0, std::min(first_row[j1], first_row[j2]) - 2);
         int r_hi = std::min(n - 1, std::max(last_row[j1], last_row[j2]) + 2);
+        if (ordered) {
+          for (int d : {-1,1}) {
+            if (j1+d<0 || j2+d>=p) continue;
+            if ((j1+d!=j2 && (active[j1+d] || fixed[j1+d])) ||
+                (j2+d!=j1 && (active[j2+d] || fixed[j2+d]))) continue;
+            if (col_sum[j1+d]<=0 || col_sum[j2+d]<=0) continue;
+            r_lo=std::min({r_lo, first_row[j1+d], first_row[j2+d]});
+            r_hi=std::max({r_hi, last_row[j1+d], last_row[j2+d]});
+          }
+        }
+        // Find neighbours of the proposed move, not the transitive closure
+        // of a chain of overlaps. Score all rows changed by their refits.
+        const int core_lo = r_lo, core_hi = r_hi;
         std::vector<int> nbs2;
         for (int t : cur2) {
           if (t == j1 || t == j2 || !active[t]) continue;
-          if (first_row[t] <= r_hi && last_row[t] >= r_lo) {
+          if (first_row[t] <= (ordered ? core_hi : r_hi) &&
+              last_row[t] >= (ordered ? core_lo : r_lo)) {
             nbs2.push_back(t);
             r_lo = std::min(r_lo, first_row[t]);
             r_hi = std::max(r_hi, last_row[t]);
@@ -984,22 +1008,7 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
 #ifdef _OPENMP
 #pragma omp parallel for schedule(static) num_threads(nt) if(work2 * 16 >= 32768 && m >= 8)
 #endif
-          for (int c = 0; c < m; ++c) {
-            double* mc = mu.data() + size_t(c) * n;
-            double* bc = B.data() + size_t(c) * p;
-            for (int pass = 0; pass < 16; ++pass) {
-              for (int col : loc2) {
-                double bo = bc[col], dm = 0.0;
-                double bn = opt_1d(col, c, bo, dm, false);
-                double df = bn - bo;
-                if (std::abs(df) > 1e-12) {
-                  bc[col] = bn;
-                  for (int k = pp[col]; k < pp[col + 1]; ++k)
-                    mc[ii[k]] = std::max(1e-10, mc[ii[k]] + u[k] * df);
-                }
-              }
-            }
-          }
+          for (int c = 0; c < m; ++c) trial_sweeps(loc2, c, 16, r_lo, r_hi);
           double obj_c = dev2() + unit_price[c1] + unit_price[c2];
           if (obj_c < best_obj2) {
             best_obj2 = obj_c; best_d = d;
