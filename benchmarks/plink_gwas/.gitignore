@@ -1,0 +1,21 @@
+# Never track raw, individual-level or variant-level files generated here.
+*
+!.gitignore
+!README.md
+!*.py
+!*.R
+!inputs.json
+!results/
+results/*
+!results/observed.csv
+!results/clumping.csv
+!results/marginal_overlap.csv
+!results/locus_check.csv
+!results/fold_counts.csv
+!results/confirmation.csv
+!results/bootstrap_counts.csv
+!results/calibration.csv
+!results/proxy_check.csv
+!results/family_null.csv
+!results/probit_check.csv
+!results/repeat_scans.csv

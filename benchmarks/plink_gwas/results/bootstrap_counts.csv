@@ -1,0 +1,9 @@
+panel,outcome,focus,candidates,tested,confirmed,planted,B,failed_draws_all_tests
+founders,quant1,all_split_selections,58,58,57,48,99999,0
+founders,quant1,also_in_full_fit,49,49,49,48,99999,0
+founders,qual1,all_split_selections,1,1,1,1,19999,0
+founders,qual1,also_in_full_fit,9,1,1,1,19999,0
+qwas,quant1,all_split_selections,55,55,55,49,99999,0
+qwas,quant1,also_in_full_fit,49,49,49,49,99999,0
+qwas,qual1,all_split_selections,10,10,10,9,19999,0
+qwas,qual1,also_in_full_fit,12,9,9,9,19999,0

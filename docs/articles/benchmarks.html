@@ -67,8 +67,335 @@
 
 <p>This article summarises the reproducible large-scale stress tests,
 multi-disciplinary applications, and 200-replicate calibration checks in
-<code>benchmarks/</code> (executed on an 8-core Windows workstation, R
-4.5.0, GCC 14.2 <code>-O3 -fopenmp</code>).</p>
+<code>benchmarks/</code> on an 8-core Windows workstation running R
+4.5.0.</p>
+<div class="section level2">
+<h2 id="plink-gwas">Which SNPs explain the trait?<a class="anchor" aria-label="anchor" href="#plink-gwas"></a>
+</h2>
+<p>The <a href="https://www.cog-genomics.org/plink/2.0/tutorials/qwas1" class="external-link">PLINK 2
+GWAS tutorial</a> combines real genotypes with two simulated traits. The
+tutorial assigns equal positive effects to the causal SNPs after
+standardising genotypes and sets heritability near 0.9. It thresholds a
+continuous trait to obtain case status. These strong signals make it
+easier to detect the underlying effects. Can we recover those particular
+SNPs when many neighbours carry much the same information?</p>
+<p>We searched <strong>1,910,654 autosomal SNPs</strong> in the <a href="https://doi.org/10.1016/j.cell.2022.08.004" class="external-link">expanded 1000 Genomes
+cohort</a>. In the full panel of 3,202 individuals, including relatives,
+<code>autoSelect</code> recovered <strong>all 49 quantitative effects in
+46.44 s</strong> and <strong>12 of 23 binary effects in 73.81
+s</strong>. Neither joint fit selected an additional SNP. These two
+analyses used no ancestry covariates.</p>
+<div class="section level3">
+<h3 id="same-individuals-and-covariates-for-both-methods">Same individuals and covariates for both methods<a class="anchor" aria-label="anchor" href="#same-individuals-and-covariates-for-both-methods"></a>
+</h3>
+<p>For a closer comparison we retained the <strong>2,583 pedigree
+founders</strong> and included the first ten genotype principal
+components (PCs) in every model. The binary trait had 279 cases and
+2,304 controls in this subset. PLINK tested one SNP at a time by linear
+or logistic regression, with Firth fallback disabled as in the tutorial.
+<code>autoSelect</code> fitted SNPs jointly. We counted exact SNP
+identifiers. The <em>other</em> column counts selections outside the
+simulation’s nonzero coefficients.</p>
+<table class="table">
+<thead><tr class="header">
+<th align="left">Trait</th>
+<th align="left">Method</th>
+<th align="right">Recovered</th>
+<th align="right">Other</th>
+<th align="right">Time (s)</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Quantitative</td>
+<td align="left"><strong>autoSelect</strong></td>
+<td align="right"><strong>48/49</strong></td>
+<td align="right"><strong>1</strong></td>
+<td align="right">32.17</td>
+</tr>
+<tr class="even">
+<td align="left">Quantitative</td>
+<td align="left">PLINK, <span class="math inline">P \leq
+10^{-6}</span>
+</td>
+<td align="right">48/49</td>
+<td align="right">293</td>
+<td align="right">3.41</td>
+</tr>
+<tr class="odd">
+<td align="left">Quantitative</td>
+<td align="left">PLINK, Bonferroni</td>
+<td align="right">45/49</td>
+<td align="right">111</td>
+<td align="right">3.41</td>
+</tr>
+<tr class="even">
+<td align="left">Binary</td>
+<td align="left"><strong>autoSelect</strong></td>
+<td align="right"><strong>9/23</strong></td>
+<td align="right"><strong>0</strong></td>
+<td align="right">62.72</td>
+</tr>
+<tr class="odd">
+<td align="left">Binary</td>
+<td align="left">PLINK, <span class="math inline">P \leq
+10^{-6}</span>
+</td>
+<td align="right">11/23</td>
+<td align="right">7</td>
+<td align="right">288.95</td>
+</tr>
+<tr class="even">
+<td align="left">Binary</td>
+<td align="left">PLINK, Bonferroni</td>
+<td align="right">2/23</td>
+<td align="right">0</td>
+<td align="right">288.95</td>
+</tr>
+</tbody>
+</table>
+<p>The times above are for the initial runs. A repeat of the two
+adjusted PLINK scans returned the same calls in 3.19 s and 163.24 s,
+respectively. Each PLINK scan supplied both thresholds. The tutorial
+uses <span class="math inline">10^{-6}</span> to limit the output. The
+Bonferroni cutoff was <span class="math inline">0.05/1{,}910{,}654
+\simeq 2.62\times10^{-8}</span>. With the tutorial cutoff, both methods
+recovered 48 quantitative effects. PLINK recovered two more binary
+effects and returned seven additional SNPs.</p>
+<div class="float">
+<img src="figures/plink_gwas.png" style="width:100.0%" alt="Sensitivity and fraction of calls with planted effects before and after PLINK clumping on 2,583 founders"><div class="figcaption">Sensitivity and fraction of calls with planted
+effects before and after PLINK clumping on 2,583 founders</div>
+</div>
+<p>A marker with no direct effect can show a real marginal association
+through linkage disequilibrium (LD). In a centred linear model the
+vector of marker–trait covariances is <span class="math inline">\Sigma_X\beta</span>, where <span class="math inline">\Sigma_X</span> is the covariance matrix of the
+genotypes. Thus single-marker tests and joint selection answer different
+questions. With <a href="https://www.cog-genomics.org/plink/2.0/tutorials/qwas2" class="external-link">PLINK
+clumping</a> at <span class="math inline">r^2=0.2</span> within 250 kb,
+the 341 quantitative calls at the tutorial threshold reduce to
+<strong>62 lead SNPs, 45 planted</strong>. In the binary example 13
+leads remain, 11 planted. The plot counts exact matches among the leads,
+even if a different member of the clump has a nonzero effect.</p>
+<p>The one extra SNP in the quantitative joint fit was <strong>41,118
+base pairs</strong> from the one it missed. Their squared genotype
+correlation was <strong>0.939</strong> and was still
+<strong>0.921</strong> after adjustment for the ten PCs and the other 48
+selected SNPs. This is a strong proxy. The table still scores it as a
+different SNP.</p>
+</div>
+<div class="section level3">
+<h3 id="fitting-the-joint-model">Fitting the joint model<a class="anchor" aria-label="anchor" href="#fitting-the-joint-model"></a>
+</h3>
+<p>After frequency, Hardy–Weinberg and LD filtering, the two-bit PLINK
+file contains all 10,000 candidates used for each simulated trait. The
+genome-wide fits search the whole file. Only a separate sensitivity
+analysis limits the search to those candidates. Among the 3,202
+individuals this raises binary recovery from 12 to 17 of 23, again with
+no additional selections.</p>
+<p>With the outcome vector <code>y</code> and the ten-column matrix
+<code>pcs</code> in the order of <code>founders.fam</code>, the
+quantitative fit is</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">autoSelect</span><span class="fu">::</span><span class="fu"><a href="../reference/gselect.html">gselect</a></span><span class="op">(</span></span>
+<span>  <span class="st">"founders.bed"</span>, <span class="va">y</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian</a></span><span class="op">(</span><span class="op">)</span>, covariates <span class="op">=</span> <span class="va">pcs</span>,</span>
+<span>  ic <span class="op">=</span> <span class="st">"support"</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>, max_groups <span class="op">=</span> <span class="fl">128L</span>,</span>
+<span>  screen_k <span class="op">=</span> <span class="fl">1024L</span>, max_isis <span class="op">=</span> <span class="fl">5L</span>, ncores <span class="op">=</span> <span class="fl">12L</span>, keep_data <span class="op">=</span> <span class="cn">FALSE</span></span>
+<span><span class="op">)</span></span>
+<span><span class="va">fit</span><span class="op">$</span><span class="va">selected</span></span></code></pre></div>
+<p>Use <code>family = binomial()</code> and a 0/1 response for the
+binary trait. The scan reads packed genotypes directly. Up to five
+screening rounds update a working set of 1,024 SNPs. The support penalty
+uses the genome-wide marker count. The limit of 128 selected SNPs was
+never reached.</p>
+</div>
+<div class="section level3">
+<h3 id="plink-validation">Which selected SNPs hold up in unseen individuals?<a class="anchor" aria-label="anchor" href="#plink-validation"></a>
+</h3>
+<p>For each of three folds we repeated the entire genome-wide screen on
+the other two folds, keeping recorded relatives together. We tested the
+selected SNPs using only the held-out outcomes. Here we show how many
+SNPs from each original fit were <strong>reselected</strong> at least
+once and how many of those passed each test after adjustment at 5%.</p>
+<table class="table">
+<colgroup>
+<col width="20%">
+<col width="20%">
+<col width="20%">
+<col width="20%">
+<col width="20%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Trait and panel</th>
+<th align="right">Original calls</th>
+<th align="right">Reselected</th>
+<th align="right">Universal</th>
+<th align="right">Null simulation</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Quantitative, all individuals</td>
+<td align="right">49</td>
+<td align="right">49</td>
+<td align="right">49</td>
+<td align="right">49</td>
+</tr>
+<tr class="even">
+<td align="left">Quantitative, founders and PCs</td>
+<td align="right">49</td>
+<td align="right">49</td>
+<td align="right">48</td>
+<td align="right">49</td>
+</tr>
+<tr class="odd">
+<td align="left">Binary, all individuals</td>
+<td align="right">12</td>
+<td align="right">9</td>
+<td align="right">3</td>
+<td align="right">9</td>
+</tr>
+<tr class="even">
+<td align="left">Binary, founders and PCs</td>
+<td align="right">9</td>
+<td align="right">1</td>
+<td align="right">0</td>
+<td align="right">1</td>
+</tr>
+</tbody>
+</table>
+<p>The universal test compares predictions from discovery with the best
+reduced model fitted on the validation fold. The null simulation
+compares models refitted on that fold. It uses the exact Gaussian <span class="math inline">F</span> distribution for quantitative outcomes and
+a parametric bootstrap for binary outcomes. See <a href="https://tomwenseleers.github.io/autoSelect/articles/inference.html#plink-inference">the
+calculation and assumptions</a>.</p>
+<p>All 49 quantitative selections in the full panel had adjusted
+universal <span class="math inline">P\leq 7.1\times10^{-9}</span>. The
+proxy in the founder analysis also passed (<span class="math inline">P=0.00253</span>). Across the three discovery fits,
+55 distinct SNPs entered for the full-panel quantitative trait. The
+universal test supported 52, including three outside the planted set. As
+a diagnostic, we added the missed simulated SNP to each validation model
+for the founder sample. The proxy’s partial <span class="math inline">R^2</span> fell from 8.9–10.0% to at most 0.12%, and
+its three unadjusted partial-test p-values rose from below <span class="math inline">3\times10^{-18}</span> to 0.54, 0.34 and 0.87. The
+proxy carried the signal of the omitted SNP.</p>
+<p>In the adjusted binary example, the three discovery fits selected
+one, zero and zero SNPs. The sole reselected marker had a bootstrap
+<span class="math inline">P=0.00090</span> from 17 exceedances in 19,999
+draws, or <span class="math inline">0.0027</span> after adjustment
+across folds. The exact 95% binomial interval for the simulated tail
+probability was 0.00050–0.00136. It quantifies Monte Carlo uncertainty.
+The other eight original calls were <strong>untested</strong>. Splitting
+the data costs power, particularly with few cases.</p>
+<p>Why did the universal test give an adjusted p-value of one for that
+SNP? The validation fit gained 5.43 log-likelihood units by including
+the marker. Freezing the discovery coefficients cost 5.36 units.
+Refitting just the intercept and ten PCs with the SNP coefficient held
+fixed recovered 4.99 units. The universal test therefore had little
+evidence from the frozen predictions even though the SNP improved the
+refitted model.</p>
+<p>The <a href="https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/plink_gwas/results/probit_check.csv" class="external-link">probit
+sensitivity analysis</a> gave an adjusted p-value of 0.0039 for the same
+marker. This link reflects the thresholded Gaussian trait in the
+tutorial.</p>
+</div>
+<div class="section level3">
+<h3 id="plink-calibration">How well calibrated are the binary tests?<a class="anchor" aria-label="anchor" href="#plink-calibration"></a>
+</h3>
+<p>We checked the first selected marker in the first binary fold of each
+panel, using 1,000 simulated outcomes under each fitted reduced model.
+At a nominal 5%, the bootstrap rejected 5.0% of the time on the founder
+design and 5.7% on the full-panel design. The corresponding asymptotic
+tests rejected 5.8% and 6.5%. These are per-test checks under specified
+nulls. <a href="https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/plink_gwas/results/calibration.csv" class="external-link">Monte
+Carlo intervals and settings</a> are available.</p>
+<p>We then asked how often <strong>any SNP in a validation fold</strong>
+would pass Holm’s test if all its selected SNPs had zero effect. We
+retained the intercept and any PCs. Each fold receives one third of the
+5% error budget, or <strong>1.67%</strong>. The founder result of 27
+rejections in 1,000 trials prompted a separate run with 10,000 fresh
+outcomes.</p>
+<table style="width:100%;" class="table">
+<colgroup>
+<col width="14%">
+<col width="14%">
+<col width="14%">
+<col width="14%">
+<col width="14%">
+<col width="14%">
+<col width="14%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Binary design</th>
+<th align="right">Fold</th>
+<th align="right">SNPs</th>
+<th align="right">Trials</th>
+<th align="right">Bootstrap</th>
+<th align="right">95% interval</th>
+<th align="right">Asymptotic</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Founders and PCs</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">1,000</td>
+<td align="right">2.70%</td>
+<td align="right">1.79–3.90%</td>
+<td align="right">2.90%</td>
+</tr>
+<tr class="even">
+<td align="left">Full panel</td>
+<td align="right">1</td>
+<td align="right">7</td>
+<td align="right">1,000</td>
+<td align="right">2.10%</td>
+<td align="right">1.30–3.19%</td>
+<td align="right">2.70%</td>
+</tr>
+<tr class="odd">
+<td align="left">Full panel</td>
+<td align="right">2</td>
+<td align="right">9</td>
+<td align="right">1,000</td>
+<td align="right">1.80%</td>
+<td align="right">1.07–2.83%</td>
+<td align="right">1.50%</td>
+</tr>
+<tr class="even">
+<td align="left">Full panel</td>
+<td align="right">3</td>
+<td align="right">2</td>
+<td align="right">1,000</td>
+<td align="right">2.10%</td>
+<td align="right">1.30–3.19%</td>
+<td align="right">2.20%</td>
+</tr>
+<tr class="odd">
+<td align="left">Founders and PCs (independent repeat)</td>
+<td align="right">1</td>
+<td align="right">1</td>
+<td align="right">10,000</td>
+<td align="right">1.56%</td>
+<td align="right">1.33–1.82%</td>
+<td align="right">1.70%</td>
+</tr>
+</tbody>
+</table>
+<p>The intervals describe Monte Carlo uncertainty in the bootstrap
+rejection rates. The <a href="https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/plink_gwas/results/family_null.csv" class="external-link">checks</a>
+used fixed discovery sets and a smaller simulation budget per test. They
+quantify errors within a fold under the specified logistic models. They
+cannot establish genome-wide error control when relevant predictors are
+missing or the model is misspecified.</p>
+<p>The <a href="https://github.com/tomwenseleers/autoSelect/tree/main/benchmarks/plink_gwas" class="external-link">reproduction
+scripts</a> include the <a href="https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/plink_gwas/results/observed.csv" class="external-link">24
+results</a>, LD checks and the <a href="https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/plink_gwas/results/confirmation.csv" class="external-link">held-out
+tests</a>. Timings are wall seconds per fit or scan with up to 12
+threads on an Intel Core i9-11950H running Windows with 64 GB RAM. They
+exclude common file preparation, PC calculation, clumping, scoring and
+the separate validation fits. These are two simulated traits with equal
+positive nonzero entries in the supplied effect files. They illustrate
+recovery of a known support on correlated genotypes. They do not
+establish genome-wide error rates or associations with real traits.</p>
+</div>
+</div>
 <div class="section level2">
 <h2 id="one-million-variable-dense-gaussian-10000-times-10000-times-550-gcms-deconvolution">1. One-Million-Variable Dense Gaussian &amp; <span class="math inline">10{,}000 \times 10{,}000 \times 550</span> GC/MS
 Deconvolution<a class="anchor" aria-label="anchor" href="#one-million-variable-dense-gaussian-10000-times-10000-times-550-gcms-deconvolution"></a>

@@ -1,0 +1,9 @@
+{
+  "all_hg38.pgen.zst": "61112b5cda8ca9738f81c4d98aff8f6fbdc9f3f177fe6d0870077bcb5b6a8fa3",
+  "all_hg38.psam": "d837572c2f9eef2cbccbf9bb76e7bf93ac78c6a1a22462532adb4384080db532",
+  "all_hg38.pvar.zst": "97918592622fd548cd2c5d28b58c828c62bc9e60cf89d59e8bab3ce68c168470",
+  "simgwas_qual1.effects": "ac9e24f1e9dabde19f7977d2341d2824230f834c94d16ec0d650f7c94d824dca",
+  "simgwas_qual1.pheno": "0c769ce1081ebd82589108f90404a1ff823e8922c39ddeb396fb233f1cd5341b",
+  "simgwas_quant1.effects": "e8e8de2cb708408da1fa5e49661d7bb5ea377bb85b40a52fcd1f7856aa6b6601",
+  "simgwas_quant1.pheno": "70ceaa4e63bf8848f1a2ee89218c96438f84d0debd866d5012b920d0bf4f9241"
+}

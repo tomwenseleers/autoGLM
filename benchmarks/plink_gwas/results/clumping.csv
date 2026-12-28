@@ -1,0 +1,5 @@
+outcome,cutoff,markers,signals,raw,raw_exact,lead,lead_exact,lead_other
+quant1,tutorial,1910654,49,341,48,62,45,17
+quant1,Bonferroni,1910654,49,156,45,51,43,8
+qual1,tutorial,1910654,23,18,11,13,11,2
+qual1,Bonferroni,1910654,23,2,2,2,2,0

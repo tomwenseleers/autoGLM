@@ -14,7 +14,7 @@ All models minimise a single scaled penalised-deviance objective targeting eithe
 
 | Scientific Workflow | Unified `autoSelect` Call |
 |---|---|
-| **Ultrahigh-dim. & Direct 2-Bit PLINK `.bed` GWAS ($p \le 10^6$)** | `gselect("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")` |
+| **Ultrahigh-dim. & Direct 2-Bit PLINK `.bed` GWAS (1,910,654 SNPs)** | `gselect("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")` |
 | **Best Subset of Groups (LD blocks, pathways, factors)** | `gselect(X, y, family, group = blocks)` or `gselect_formula()` |
 | **GC/MS Multichannel Deconvolution ($10^4 \times 10^4 \times 550$)** | `gselect(X_sp, Y, poisson("identity"), nonnegative = TRUE)` |
 | **scRNA-seq Bulk Deconvolution & 10x `.mtx`/`.h5` I/O** | `gselect("filtered_feature_bc_matrix.h5", y, ...)` / `read_10x()` |
@@ -65,6 +65,14 @@ remotes::install_github("tomwenseleers/autoSelect", subdir = "autoSelect")
 ---
 
 ## Flagship Speed & Accuracy Showcase
+
+### Genome-wide selection on real genotypes
+
+In the [PLINK 2 tutorial](https://www.cog-genomics.org/plink/2.0/tutorials/qwas1), `autoSelect` searched **1,910,654 SNPs in 3,202 individuals**. It recovered **49/49** planted effects for the simulated quantitative trait in **46 s** and **12/23** for the binary trait in **74 s**. Neither joint fit selected an additional SNP.
+
+With the same 2,583 pedigree founders and ten genotype PCs, `autoSelect` recovered 48 quantitative effects with one additional marker. At the tutorial cutoff PLINK's single-marker tests recovered the same 48 with 293 additional calls. Clumping reduced the list to 62 leads, 45 of them planted. [Compare both traits, timings and held-out p-values](https://tomwenseleers.github.io/autoSelect/articles/benchmarks.html#plink-gwas).
+
+![Genome-wide selection and single-SNP tests on the PLINK tutorial genotypes](man/figures/plink_gwas.png)
 
 ### 1. One-Million-Predictor Dense Screening & $10{,}000 \times 10{,}000 \times 550$ GC/MS Deconvolution
 

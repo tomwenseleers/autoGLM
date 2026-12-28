@@ -1,7 +1,7 @@
 \section{High-Impact Applications Across Genomics, Oncology, Ecology, and Evolution}
 \label{sec:applications}
 
-To demonstrate the breadth of \auto\ across scientific domains, we evaluate five realistic and real-data case studies: (1) 25,000-SNP linkage-disequilibrium GWAS, (2) single-cell RNA-seq bulk cell-type deconvolution, (3) real TCGA breast-cancer subtypes, SRBCT paediatric tumours, and 2,000-gene Cox survival, (4) real community ecology (\code{vegan::mite}) with spatial confounders, and (5) real evolutionary comparative biology (\code{ape::carnivora}) combining Phylogenetic GLS with exact conditional selective inference.
+We first examine recovery of linked SNPs in a controlled simulation and on the genotypes of the 1000 Genomes Project. We then consider cell-type deconvolution, cancer classification and survival, community ecology and phylogenetic regression.
 
 \subsection{Predictive GWAS and LD-Block Recovery (\texorpdfstring{$p = 25{,}000$}{p = 25,000} Diploid SNPs)}
 \label{sec:gwas}
@@ -33,7 +33,136 @@ Case--Control & \auto\ (\code{prediction}) & \textbf{0.18} & \textbf{0.735} & 6 
 On the quantitative trait, \auto\ (\code{ic = "support"}) runs in \textbf{0.14\,s} (\textbf{37.5$\times$ faster} than \pkg{glmnet}), identifies \textbf{all 12 / 12 causal LD blocks with zero false positives} ($F_1 = 1.000$), and boosts out-of-sample $R^2$ to \textbf{0.639} (close to the $0.65$ heritability ceiling!), whereas 5-fold CV LASSO drags in \textbf{96 false-positive LD blocks} ($|\widehat S| = 115$, $F_1 = 0.200$, $R^2 = 0.581$). On binary case--control GWAS, \auto\ runs \textbf{30$\times$ faster} (0.18\,s vs.\ 5.52\,s), achieves higher test AUC (\textbf{0.735} vs.\ $0.726$) with just 6 SNPs and \textbf{0 false LD blocks} ($F_1 = 0.667$ vs.\ $0.190$ for \pkg{glmnet}'s 93 false blocks).
 
 \paragraph{Direct zero-expansion 2-bit PLINK \code{.bed} multilocus GWAS.}
-To eliminate memory bottlenecks on biobank-scale genotype archives, \auto\ also bundles a zero-dependency C++17 PLINK~1.9 reader/writer (\code{read\_plink()} / \code{write\_plink()}) and a streaming 2-bit out-of-core OpenMP ISIS engine triggered automatically whenever a \code{.bed} path is passed directly to \code{gselect("cohort.bed", y, covariates = Q, ...)}. Rather than expanding packed 2-bit genotypes into an $8$-byte dense matrix, each ISIS pass streams fixed-RAM SNP chunks directly from the \code{.bed} file, evaluates exact intercept-orthogonalised mean-imputed Fisher scores in parallel across SNPs (skipping \code{0xFF} major-allele homozygote bytes in one instruction), and seeks only the top screened loci for exact genome-wide $L_0$ active-set splicing under Gaussian, Binomial case--control, Poisson/NB2, or Cox survival models. Composed directly with \pkg{autoCluster}'s admixture proportions on a strongly stratified 1000-Genomes-scale cohort ($n = 2{,}500$ individuals $\times$ $p = 50{,}000$ diploid SNPs, $29.8$\,MB \code{.bed}, $K^\star = 5$ populations, $6$ causal variants), \code{gselect("cohort.bed", y, covariates = pop\$Q[, -1], ic = "fdr")} recovers \textbf{all 6 / 6 causal variants with 0 false positives ($F_1 = 1.000$)} in \textbf{0.86\,s}.
+To eliminate memory bottlenecks on biobank-scale genotype archives, \auto\ also bundles a zero-dependency C++17 PLINK~1.9 reader/writer (\code{read\_plink()} / \code{write\_plink()}) and a streaming 2-bit out-of-core OpenMP ISIS engine triggered automatically whenever a \code{.bed} path is passed directly to \code{gselect("cohort.bed", y, covariates = Q, ...)}. Rather than expanding packed 2-bit genotypes into an $8$-byte dense matrix, each ISIS pass streams fixed-RAM SNP chunks directly from the \code{.bed} file, evaluates exact intercept-orthogonalised mean-imputed Fisher scores in parallel across SNPs (skipping \code{0xFF} major-allele homozygote bytes in one instruction), and seeks only the top screened loci for $L_0$ active-set splicing with a genome-wide penalty under Gaussian, Binomial case--control, Poisson/NB2, or Cox survival models. Composed directly with \pkg{autoCluster}'s admixture proportions on a strongly stratified 1000-Genomes-scale cohort ($n = 2{,}500$ individuals $\times$ $p = 50{,}000$ diploid SNPs, $29.8$\,MB \code{.bed}, $K^\star = 5$ populations, $6$ causal variants), \code{gselect("cohort.bed", y, covariates = pop\$Q[, -1], ic = "fdr")} recovers \textbf{all 6 / 6 causal variants with 0 false positives ($F_1 = 1.000$)} in \textbf{0.86\,s}.
+
+\subsection{Which SNPs explain the trait? A genome-wide test on real genotypes}
+\label{sec:plink-gwas}
+
+The \href{https://www.cog-genomics.org/plink/2.0/tutorials/qwas1}{PLINK~2 GWAS tutorial}
+supplies a quantitative and a binary phenotype simulated on the genotypes
+of the expanded 1000 Genomes panel \citep{byrska2022,chang2015plink,plinkgwas}.
+This lets us score the exact variants used in the simulation. We retained
+common autosomal SNPs, filtered on Hardy--Weinberg equilibrium and pruned
+for LD as in the tutorial. The resulting $3{,}202 \times 1{,}910{,}654$ design
+still contained all 10,000 candidates used to generate each trait.
+Of these, 49 and 23, respectively, had nonzero entries in the effect files,
+all with the same sign. The tutorial standardises the genotypes and sets
+heritability near 0.9. It generates binary outcomes by thresholding a continuous
+trait with Gaussian noise. The binary trait comprised 359 cases and 2,843 controls.
+
+We supplied the packed genotype file directly to \code{gselect()}.
+Each fit used \code{ic = "support"}, $\alpha=0.05$, up to five rounds of
+screening with a working set of 1,024 SNPs and an upper limit of 128 selected
+SNPs, which was never reached. We used the full marker count in computing the
+penalty. With all 3,202 individuals, including relatives, and no additional
+covariates, \auto\ recovered \textbf{all 49 quantitative effects in 46.44\,s}
+and \textbf{12 of 23 binary effects in 73.81\,s}, with no other selections.
+Restricting the search to the original 10,000 candidates raised binary
+recovery to 17 of 23. The genome-wide fits did not use this information.
+
+\begin{figure}[htbp]
+  \centering
+  \fig[0.99]{plink_gwas.pdf}
+  \caption{\textbf{Genome-wide selection on the PLINK tutorial data.}
+  Both methods use the same 2,583 pedigree founders and ten genotype PCs.
+  The left column scores exact recovery of the planted SNPs. The right
+  column gives their fraction among all calls. For clumped results we
+  score the lead SNP in each clump.}
+  \label{fig:plink-gwas}
+\end{figure}
+
+For a direct comparison, we fitted both methods on the 2,583 pedigree founders
+with ten mandatory genotype PCs (Figure~\ref{fig:plink-gwas}).
+PLINK fitted a separate linear or logistic regression per SNP, without
+Firth fallback. At the tutorial's $10^{-6}$ cutoff, both methods recovered
+48 of the 49 quantitative effects. PLINK reported 293 additional SNPs,
+compared with one for \auto. Clumping within 250\,kb at unphased $r^2=0.2$,
+allowing overlap, left 62 leads, 45 of them planted.
+Among the 279 cases and 2,304 controls, PLINK recovered 11 binary effects with
+seven other calls, falling to two other calls after clumping. \auto\ recovered
+nine with no other calls. At a Bonferroni threshold of $0.05/p$, PLINK
+recovered 45 quantitative and two binary effects.
+
+The two \auto\ fits on founders took 32.17 and 62.72\,s. PLINK took
+3.41 and 288.95\,s, respectively, with identical calls on a second run
+(3.19 and 163.24\,s). We used up to 12 threads on an Intel Core i9-11950H
+with 64\,GB of RAM. Times exclude common data preparation, calculation of
+PCs, clumping, scoring and the subsequent validation fits.
+
+\paragraph{Exact markers and linked proxies.}
+For a centred design in a linear model with exogenous errors,
+$\operatorname{Cov}(X,Y)=\Sigma_X\beta$. A SNP with zero joint coefficient
+can therefore have a nonzero marginal association. Even joint selection
+can identify a linked proxy. The one additional quantitative SNP in the
+founder fit was 41,118 bases from the missed SNP. Their squared genotype
+correlation was 0.939 and remained 0.921 after adjustment for the ten PCs
+and the other 48 selected SNPs. We retained the exact-identifier rule
+throughout.
+
+\paragraph{Post-selection inference at genome-wide scale.}
+The screen forms part of the selection event. Enumerating subsets of the
+surviving SNPs alone would miss this step. We therefore assigned each recorded
+pedigree to one of three folds, selected SNPs anew on two folds at a time
+and tested the resulting models on the third. We retained the same
+genotype-only PCs in the founder analysis. Let $E_{bj}$ be the split likelihood ratio
+\citep{wasserman2020} for SNP $j$ in discovery set $S_b$ on validation
+fold $b$. Its numerator uses the frozen discovery fit. Its denominator
+maximises the validation likelihood over the selected model with $j$
+removed, profiling the residual variance for Gaussian data.
+Our family-wise adjusted value is
+\[
+  p_j = \min\{1,1/A_j\},\qquad
+  A_j = \frac{1}{3}\sum_{b:\,j\in S_b} \frac{E_{bj}}{|S_b|}.
+\]
+An empty selection contributes zero. If the reduced-model null holds and
+validation responses are independent of discovery responses conditional
+on the design, each null $E_{bj}$ has conditional expectation at most one.
+The expected sum of the weighted null contributions is thus at most one
+per fold. Markov's inequality gives family-wise control for nulls valid
+in all the relevant folds, without assuming independence between folds.
+We applied this adjustment separately to each trait and panel.
+
+Among the original 49 quantitative selections, the universal test supported
+all 49 in the full panel and 48 in the founder analysis at 5\%. The latter
+included the proxy ($p=0.00253$). Across all three splits on the full panel,
+55 distinct SNPs entered a discovery model. Of the 52 supported by the test,
+49 were planted. To see why a linked proxy passes a validation test, we added the missed
+causal SNP to the founder models as a diagnostic after scoring. The proxy's
+partial $R^2$ fell from 8.9--10.0\% to at most 0.12\%. Its three unadjusted
+partial-test $p$-values rose from below $3 \times 10^{-18}$ to 0.54, 0.34
+and 0.87. A genuine conditional association in the smaller model need
+not correspond to a direct effect in the generating model.
+
+The effect of sample size was most pronounced in the binary example.
+Nine of the original 12 selections in the full panel reappeared in at least
+one split and three passed the universal test. With PCs in the founders,
+only one of the nine reappeared. Its adjusted universal value was one.
+A parametric null bootstrap that refitted both logistic models on the
+validation fold yielded 17 exceedances in 19,999 simulations, giving
+$(17+1)/20{,}000=0.00090$ and $0.0027$ after correction across folds.
+We applied Holm's correction within folds and a factor of three to the
+smallest adjusted value. A probit link gave an adjusted bootstrap value of 0.0039 for this marker. The eight remaining SNPs were untested.
+In the full panel, the bootstrap supported all nine binary SNPs that
+reappeared. For the one marker in the founder analysis the refitted logistic model
+gained 5.43 log-likelihood units, but freezing all discovery coefficients
+cost 5.36. The log e-value was therefore only 0.076. In a separate
+diagnostic, refitting the intercept and ten PCs with the SNP coefficient
+held fixed recovered 4.99 units.
+
+We checked the logistic bootstrap on the first selected marker in the first validation fold for each panel. For each fixed design, we generated 1,000 outcomes from the fitted reduced logistic model. At a nominal 5\%, the single-test rejection rates were 5.0\% (founders) and 5.7\% (all individuals) with up to 999 bootstrap draws per outcome. The corresponding asymptotic likelihood-ratio tests rejected 5.8\% and 6.5\%. These checks concern two specified nulls before multiplicity adjustment.
+
+Under a complete null for the selected SNPs, we also checked the probability
+of any rejection per nonempty fold after Holm adjustment. We allocated
+$0.05/3$ per fold. In the founder design, an initial 27 rejections in
+1,000 trials prompted an independent repeat. In 10,000 fresh trials
+the estimated probability was 1.56\% (95\% binomial interval
+1.33--1.82\%). These simulations
+held the discovery sets fixed. The benchmark code reports the other
+folds and the simulation budgets.
+
+The \href{https://github.com/tomwenseleers/autoSelect/tree/main/benchmarks/plink_gwas}
+{analysis scripts and aggregate results} include all panels, thresholds,
+validation folds and simulation settings.
 
 \subsection{Single-Cell RNA-seq Bulk Cell-Type Deconvolution}
 \label{sec:scrna}

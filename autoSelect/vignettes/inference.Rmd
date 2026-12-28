@@ -17,7 +17,7 @@ knitr::opts_chunk$set(
 )
 ```
 
-Standard $p$-values computed on the same dataset used to select a sparse model suffer from severe post-selection ("winner's curse") Type~I error inflation. `autoSelect` integrates **four exact, multiplicity-controlled post-selection inference engines**—plus cluster-robust sandwich inference—all sharing a uniform `control = "FWER" | "FDR"` interface.
+Standard $p$-values computed on the same dataset used to select a sparse model suffer from severe post-selection ("winner's curse") Type~I error inflation. Choose an inference procedure according to the response family, the search and the availability of independent observations. The procedures below support `control = "FWER"` or `control = "FDR"`.
 
 | Function | Ideal Data Regime | Exact Guarantee |
 |---|---|---|
@@ -26,6 +26,47 @@ Standard $p$-values computed on the same dataset used to select a sparse model s
 | `select_fission()` | Single Gaussian / GLS dataset at arbitrary $p \gg n$ | Finite-sample FWER / FDR via independent Gaussian split |
 | `confirm_thinning()` | Single Poisson count matrix (GC/MS, scRNA-seq) | Finite-sample FWER / FDR via binomial count thinning & pooling |
 | `sandwich_inference()` | Clustered / Phylogenetic GEE | Cluster-robust Liang–Zeger sandwich Wald tests & CIs |
+
+## Genome-wide selection with a separate validation fold {#plink-inference}
+
+The [PLINK benchmark](https://tomwenseleers.github.io/autoSelect/articles/benchmarks.html#plink-validation) searches 1,910,654 SNPs. The iterative screen and joint fit both use the responses. Running `selective_inference()` on the surviving columns alone would ignore the screen and would give the wrong conditioning event.
+
+We kept recorded relatives in the same fold and rotated the validation fold three times. Each run of `gselect()` sees only the discovery outcomes. The ten genotype PCs in the founder analysis enter every model. We retain the discovery coefficients and decode the selected SNPs for the held-out individuals. This lets `validate_groups(null = "subspace")` compare the frozen model with the best validation fit after dropping one SNP at a time.
+
+Write $S_b$ for the selection from the two training folds and $L_b$ for the likelihood on fold $b$. For $j \in S_b$ the split likelihood ratio is
+
+$$
+E_{bj} =
+\frac{L_b(\widehat\theta_{-b})}
+     {\sup_{\theta\in\Theta(S_b\setminus\{j\})} L_b(\theta)}.
+$$
+
+Under the reduced-model null and independence of the training and validation responses conditional on the design, $\mathrm{E}_0(E_{bj}\mid \text{training})\leq 1$. The denominator is at least the likelihood of the true null distribution. The numerator is a predictive density fixed before validation. We profile the residual variance in the Gaussian null and refit the nuisance coefficients in both families.
+
+Each split shares its testing weight equally among its selected SNPs. Define
+
+$$
+A_j=\frac{1}{3}\sum_{b:\,j\in S_b}\frac{E_{bj}}{|S_b|},
+\qquad P_j^{\rm adj}=\min(1,1/A_j).
+$$
+
+An empty split contributes zero, as does a split that omitted SNP $j$. For any fixed set $H_0$ of nulls that hold in every relevant reduced model, conditioning on discovery in turn gives
+
+$$
+\mathrm{E}\sum_{j\in H_0}A_j
+\le \frac{1}{3}\sum_b \mathrm{E}\frac{|S_b\cap H_0|}{\max(1,|S_b|)}
+\le 1.
+$$
+
+Any false rejection implies $\sum_{j\in H_0} A_j \ge 1/\alpha$. Markov's inequality thus bounds the family-wise error probability by $\alpha$, without requiring independent folds. We adjust separately for each trait and analysis panel. The files leave the p-value blank when a marker was never selected in discovery.
+
+The [reproduction code](https://github.com/tomwenseleers/autoSelect/tree/main/benchmarks/plink_gwas) also reports held-out partial tests. For the quantitative trait the Gaussian partial $F$ statistic has a known null law. For the binary trait we simulate outcomes under each fitted reduced model, refit both logistic regressions and count likelihood ratios at least as large as observed. With $B$ draws and $b$ exceedances we report $(1+b)/(1+B)$. The Gaussian simulation samples a known pivot and serves as a check on the analytical $F$ test. Use the analytical value to resolve a tail probability below $1/(1+B)$. The logistic bootstrap estimates nuisance parameters under the null and is approximate. We apply Holm's correction within each fold and multiply the smallest corrected p-value across folds by three, capped at one.
+
+A row-bootstrap selection frequency answers a different question. A variable selected in 99% of resamples has high selection stability. The remaining 1% need not equal a tail probability under a null model.
+
+We checked rejection frequencies under two fitted logistic nulls and under a joint null in each nonempty binary validation fold. See the [null simulations](https://github.com/tomwenseleers/autoSelect/tree/main/benchmarks/plink_gwas#post-selection-p-values) for the designs and Monte Carlo uncertainty.
+
+A linked marker can carry predictive information when its neighbour is missing from the selected model. These p-values address the reduced-model hypotheses on the held-out outcomes. They cannot establish a direct biological effect or condition on having obtained the original model using all outcomes.
 
 ## 1. Split-Sample Universal E-Values (`validate_groups()`)
 
