@@ -258,7 +258,7 @@ List screen_plink_topk_cpp(const std::string& bed_path,
   std::vector<unsigned char> chunk_buf(static_cast<size_t>(chunk_snps) * bytes_per_snp);
   std::vector<double> scores(p, 0.0);
 
-  int nt = 1;
+  [[maybe_unused]] int nt = 1;
 #ifdef _OPENMP
   nt = std::max(1, std::min(ncores, omp_get_max_threads()));
 #endif

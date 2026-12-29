@@ -50,7 +50,7 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
     return wp[size_t(c) * n + r];
   };
 
-  int nt = 1;
+  [[maybe_unused]] int nt = 1;
 #ifdef _OPENMP
   nt = std::max(1, std::min(ncores, omp_get_max_threads()));
 #endif
@@ -580,7 +580,7 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
       if (overlap) continue;
       // Evaluate EXACT multichannel deviance gain for peak j in parallel across channels
       double total_gain = 0.0;
-      const int g_work = m * (pp[j + 1] - pp[j]);
+      [[maybe_unused]] const int g_work = m * (pp[j + 1] - pp[j]);
 #ifdef _OPENMP
 #pragma omp parallel for reduction(+:total_gain) schedule(static) num_threads(nt) if(g_work >= 16384 && m >= 8)
 #endif
@@ -631,7 +631,7 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
           r_lo = std::min(r_lo, first_row[t]);
           r_hi = std::max(r_hi, last_row[t]);
         }
-        const int loc_work = m * (r_hi - r_lo + 1);
+        [[maybe_unused]] const int loc_work = m * (r_hi - r_lo + 1);
         auto local_dev = [&]() -> double {
           double dv = 0.0;
 #ifdef _OPENMP
@@ -773,7 +773,7 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
         }
         int r_lo = std::min(first_row[j1], first_row[j2]);
         int r_hi = std::max(last_row[j1], last_row[j2]);
-        const int m_work = m * (r_hi - r_lo + 1);
+        [[maybe_unused]] const int m_work = m * (r_hi - r_lo + 1);
         double dev_pair = 0.0;
 #ifdef _OPENMP
 #pragma omp parallel for reduction(+:dev_pair) schedule(static) num_threads(nt) if(m_work >= 16384 && m >= 8)
@@ -875,7 +875,7 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
             r_hi = std::max(r_hi, last_row[t]);
           }
         }
-        const int work3 = m * (r_hi - r_lo + 1);
+        [[maybe_unused]] const int work3 = m * (r_hi - r_lo + 1);
         auto dev3 = [&]() -> double {
           double dv = 0.0;
 #ifdef _OPENMP
@@ -962,7 +962,7 @@ List sparse_deconv_cpp(const IntegerVector& p_ptr,
             r_hi = std::max(r_hi, last_row[t]);
           }
         }
-        const int work2 = m * (r_hi - r_lo + 1);
+        [[maybe_unused]] const int work2 = m * (r_hi - r_lo + 1);
         auto dev2 = [&]() -> double {
           double dv = 0.0;
 #ifdef _OPENMP

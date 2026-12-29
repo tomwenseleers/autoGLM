@@ -5,24 +5,27 @@
 #' for all criteria unified in \code{\link{gselect}}.
 #'
 #' \describe{
-#'   \item{\code{"prediction"}}{Minimax predictive-risk penalty combining the
-#'     group degrees of freedom \eqn{r_g} with the adaptive Kraft subset-search
-#'     complexity \eqn{\ell_s = \log(G / \max(1, s))}:
-#'     \eqn{\tau^{\mathrm{P}}_g(s) = 2 r_{\mathrm{eff},g} + 2\sqrt{r_{\mathrm{eff},g}\,\ell_s} + 2\ell_s}.
-#'     Reduces identically to Mallows \eqn{C_p} / AIC (\eqn{2 r_g}) when
-#'     \eqn{s = G} and matches the Foster--George / Abramovich--Benjamini--Donoho--Johnstone
-#'     minimax rate \eqn{2\log(G/s)} in high dimensions.}
-#'   \item{\code{"support"}}{FWER-calibrated exact \eqn{\chi^2_{r_g}} (or
-#'     Studentized \eqn{r_g F_{r_g, \nu}} when dispersion is estimated with
-#'     \eqn{\nu} residual d.f.) threshold at tail level \eqn{\alpha / G},
-#'     accounting for nonnegative cone halving (\eqn{\bar\chi^2}) and GEE
-#'     sandwich variance inflation when present.}
-#'   \item{\code{"fdr"}}{FDR-calibrated hierarchical Benjamini--Hochberg /
-#'     SLOPE sequential group threshold \eqn{q_{r_g}(\alpha k / G)} for the
-#'     \eqn{k}-th included group.}
+#'   \item{\code{"prediction"}}{In the signed unit-inflation case with known
+#'     variance, charge \eqn{2r_g} per group plus \eqn{2\log {G \choose s}}
+#'     for a subset of size \eqn{s}. For median group dimension \eqn{r > 1}
+#'     add \eqn{\sum_{k=1}^s \sqrt{2r \log(G/k)}}. For singletons the full
+#'     model costs \eqn{2G}, as in Mallows' \eqn{C_p}.}
+#'   \item{\code{"support"}}{Use the upper \eqn{\alpha/G} tail of
+#'     \eqn{\chi^2_{r_g}}, or of \eqn{r_g F_{r_g, \nu}} with estimated
+#'     variance and residual degrees of freedom \eqn{\nu}. These reference
+#'     laws are exact for a signed full-rank Gaussian group at a fixed
+#'     step with known or independently estimated variance. Nonnegative
+#'     groups use a cone correction, with moment matching for larger groups.}
+#'   \item{\code{"fdr"}}{Reduce the marginal cost of each additional group
+#'     using a sequence of Benjamini--Hochberg quantiles, with a floor on
+#'     the cost for groups of median dimension.}
 #'   \item{\code{"gic"}, \code{"bic"}, \code{"ebic"}, \code{"aic"}}{Classical
 #'     information criteria on the scaled deviance scale.}
 #' }
+#'
+#' These penalties guide selection. To obtain group p-values after selection,
+#' use \code{\link{gselect_holdout}} or \code{\link{validate_groups}}
+#' with \code{method = "auto"} and independent validation observations.
 #'
 #' @param G Total number of selectable candidate groups.
 #' @param group_df Integer vector of length \code{G} giving effective degrees of
@@ -31,7 +34,7 @@
 #' @param ic Criterion name.
 #' @param alpha Nominal FWER (\code{"support"}) or FDR (\code{"fdr"}) level in
 #'   \code{(0, 1)}.
-#' @param nonnegative Logical; apply exact nonnegative half-space cone
+#' @param nonnegative Logical; apply the nonnegative half-space cone
 #'   adjustment (\eqn{r_{\mathrm{eff}} = r_g / 2} mean / \eqn{\bar\chi^2} tail).
 #' @param nu Optional residual degrees of freedom for Studentized \eqn{F}
 #'   calibration when variance is estimated from a full-rank model.
@@ -134,16 +137,11 @@ select_penalty <- function(G, group_df, n,
       size_cost[-1L] <- 2.0 * 0.5 * lchoose(G, s_seq)
     }
   } else if (ic == "support") {
-    # Exact FWER control at level alpha across G candidate groups
+    # Family-wise calibration of a single group entry from the null.
     p_tail <- rep(alpha / max(1L, G), G)
     unit_price <- tail_q(p_tail, df) * infl
   } else if (ic == "fdr") {
-    # Exact Abramovich-Benjamini-Donoho-Johnstone / SLOPE hierarchical FDR penalty:
-    # For homogeneous df, exact cumulative BH sum sum_{k=1}^s q_{df}(alpha * k / G);
-    # for heterogeneous group sizes, baseline q_{df}(alpha / G) discounted by BH rank savings!
-    # Wait: writing total penalty P(S) = sum_{g in S} unit_price[g] + size_cost[|S| + 1]
-    # where unit_price[g] = q_{df_g}(alpha / G) and size_cost[s+1] = sum_{k=1}^s [q_{df_med}(alpha*k/G) - q_{df_med}(alpha/G)] <= 0!
-    # Notice: when all groups have equal df, P(S) = sum_{k=1}^s q_{df}(alpha * k / G) IDENTICALLY!
+    # Each group's base cost is reduced by the median group's rank discount.
     p_base <- rep(alpha / max(1L, G), G)
     unit_price <- tail_q(p_base, df) * infl
     if (max_groups > 0L) {
@@ -152,25 +150,13 @@ select_penalty <- function(G, group_df, n,
       k_seq <- seq_len(max_groups)
       q_base_med <- tail_q(alpha / max(1L, G), df_med)
       q_bh_med <- tail_q(alpha * k_seq / max(1L, G), rep(df_med, max_groups))
-      # Ensure monotone non-negative marginal cost
+      # Retain at least five percent of the median base cost.
       size_cost[-1L] <- cumsum(pmax(-0.95 * q_base_med, q_bh_med - q_base_med)) * infl_med
     }
   } else if (ic == "prediction") {
-    # Minimax predictive risk penalty (Birge-Massart / Foster-George / ABDJ):
-    # At s = G (no subset search): exact Mallows Cp / AIC = 2 * r_eff
-    # At s << G (sparse search): 2 * r_eff + 2 * sqrt(r_eff * ell) + 2 * ell
-    # Decomposed cleanly into base per-group cost 2 * r_eff + exact Kraft cardinality cost!
+    # Fixed-model complexity plus a subset cost depending on s and G.
     r_eff <- if (nonnegative) 0.5 * df else df
-    # Exact Kraft complexity for subset size s: 2 * log(choose(G, s)) = 2 * s * log(eG/s) - O(log s)
-    # Plus cross-term 2 * sqrt(r_eff * log(G/s)) for group dimension r_eff!
-    # Check:
-    # - s = G: lchoose(G, G) = 0 -> exact 2 * r_eff = Mallows Cp / AIC!
-    # - r = 1, G = 1e6, s = 60: 2*s + 2*lchoose(1e6,60) -> marginal ~ 2 + 2*log(1e6/60) = 21.4 (exact ABDJ!)
-    # - r = 1, G = 1000, s = 10: marginal ~ 2 + 2*log(100) = 11.2!
-    # - r = 550 (nn -> r_eff = 275), G = 10000, s = 1000:
-    #   marginal ~ 2*275? Wait: for nn r=550, Mallows 2*r_eff=550 is slightly above null max 398,
-    #   and for signed r=550, Mallows 2*r=1100 is above null max 710 — EXACTLY right for prediction risk!
-    # Add Studentized F adjustment when nu is finite (small-sample variance estimation)
+    # Studentization multiplies both costs when the residual df permit it.
     nu_adj <- if (is.finite(nu) && nu > 2) nu / (nu - 2) else 1.0
     unit_price <- (2.0 * r_eff * nu_adj) * infl
     if (max_groups > 0L) {
@@ -178,10 +164,7 @@ select_penalty <- function(G, group_df, n,
       r_med <- stats::median(r_eff)
       infl_med <- stats::median(infl)
       ell <- pmax(0, log(max(1, G) / s_seq))
-      # Exact Birge-Massart / Kraft cardinality surcharge:
-      # 2 * lchoose(G, s) + 2 * sqrt(s * r_med * lchoose(G, s))? Wait: keep strictly subadditive & sharp:
-      # For r_med = 1: exact 2 * lchoose(G, s) gives marginal 2 + 2*log((G-s+1)/s) = EXACT Foster-George/ABDJ!
-      # For r_med > 1: marginal cross-term sqrt(2 * r_med * log(G/s)) accounts for chi^2_r tail width!
+      # The extra square-root cost applies only to multi-df median groups.
       cross <- if (r_med > 1.0 + 1e-9) cumsum(sqrt(2.0 * r_med * ell)) else 0
       size_cost[-1L] <- (2.0 * lchoose(G, s_seq) + cross) * nu_adj * infl_med
     }

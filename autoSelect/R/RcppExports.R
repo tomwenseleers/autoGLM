@@ -5,6 +5,26 @@ active_splicing_cpp <- function(X_dense_or_null, sp_p, sp_i, sp_x, n, p, Y, O, w
     .Call(`_autoSelect_active_splicing_cpp`, X_dense_or_null, sp_p, sp_i, sp_x, n, p, Y, O, wt, group_id, G, fid, lid, phi, theta, nonnegative, corr_type, rho, cl_sizes, unit_price, size_cost, max_groups, start_support, fixed_support, exact_enum, screen_width, pair_swaps, max_moves, max_irls, tol, ncores)
 }
 
+holdout_folds_cpp <- function(n, K, seed) {
+    .Call(`_autoSelect_holdout_folds_cpp`, n, K, seed)
+}
+
+partial_ss_cpp <- function(R, qty, group, ng, ncores) {
+    .Call(`_autoSelect_partial_ss_cpp`, R, qty, group, ng, ncores)
+}
+
+bootstrap_f_cpp <- function(stat, df1, df2, B, seed, ncores) {
+    .Call(`_autoSelect_bootstrap_f_cpp`, stat, df1, df2, B, seed, ncores)
+}
+
+bootstrap_lrt_cpp <- function(Q, p0, y, offset, trials, family, link, theta, law, B, seed, stream, ncores) {
+    .Call(`_autoSelect_bootstrap_lrt_cpp`, Q, p0, y, offset, trials, family, link, theta, law, B, seed, stream, ncores)
+}
+
+bootstrap_model_cpp <- function(Q, p0, y, offset, weights, family, link, law, theta, nu, lod, initial, B, seed, stream, ncores) {
+    .Call(`_autoSelect_bootstrap_model_cpp`, Q, p0, y, offset, weights, family, link, law, theta, nu, lod, initial, B, seed, stream, ncores)
+}
+
 read_plink_bed_cpp <- function(bed_path, n, p, as_sparse, impute_mode) {
     .Call(`_autoSelect_read_plink_bed_cpp`, bed_path, n, p, as_sparse, impute_mode)
 }

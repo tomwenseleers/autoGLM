@@ -1,13 +1,13 @@
 # autoSelect
 
-**Unified Best Subset and Best Subset of Groups Selection for GLMs, GLS, and GEE with Selective and Universal Inference**
+**Best subset and group selection with held-out tests for 15 outcome families**
 
 This repository contains the R/C++17 package (`autoSelect/`), the JMLR preprint and LaTeX source (`autoSelect-paper/`), complete reproducible benchmark scripts (`benchmarks/`), and the `pkgdown` documentation website (`docs/`).
 
 ## Highlights
 
-- **One lean, unified objective (`gselect()` / `auto_select()`):** Unifies best subset selection (BSS) and best subset of groups selection (BSGS) across Gaussian, Poisson, binomial, NB2 (`select_nb()`), Gamma, inverse Gaussian, quasi-likelihood, **Zero-Inflated Poisson (`select_zip()`) & NB2 (`select_zinb()`)**, **overdispersed Dirichlet–Multinomial (`select_dm()`)**, **outlier-robust Student-$t$ (`select_student_t()`)**, **left-censored Tobit (`select_tobit()`)**, **native `NA` responses** (univariate & multichannel without dropping partial rows), **direct zero-expansion 2-bit PLINK `.bed` multilocus GWAS** (`read_plink()` / `write_plink()` / `gselect("cohort.bed", y, covariates = Q)`), **direct 10x Genomics `.mtx`/`.mtx.gz`/`.h5` & AnnData `.h5ad` sparse scRNA-seq I/O** (`read_10x()` / `write_10x()`), class-symmetric CLR multinomial (`select_multinom()`), Breslow Cox survival (`select_cox()`), GLS / Phylogenetic GLS (REML Pagel's $\lambda$, Brownian, OU), clustered & phylogenetic GEEs, and sparse nonnegative multichannel deconvolution—compiled in just **5 C++17/OpenMP files**.
-- **CV-free statistical calibration:** Choose `ic = "prediction"` (minimax risk / Mallows $C_p$ + Kraft complexity), `ic = "support"` (FWER with exact Studentized $F$, nonnegative $\bar\chi^2$ cone, and GEE sandwich inflation), or `ic = "fdr"` (hierarchical ABDJ / SLOPE).
+- **One lean, unified objective (`gselect()` / `auto_select()`):** Unifies best subset selection (BSS) and best subset of groups selection (BSGS) across Gaussian, Poisson, binomial, NB2 (`select_nb()`), Gamma, inverse Gaussian, quasi-likelihood, **Zero-Inflated Poisson (`select_zip()`) & NB2 (`select_zinb()`)**, **overdispersed Dirichlet–Multinomial (`select_dm()`)**, **outlier-robust Student-$t$ (`select_student_t()`)**, **left-censored Tobit (`select_tobit()`)**, **native `NA` responses** (univariate & multichannel without dropping partial rows), **direct zero-expansion 2-bit PLINK `.bed` multilocus GWAS** (`read_plink()` / `write_plink()` / `gselect("cohort.bed", y, covariates = Q)`), **direct 10x Genomics `.mtx`/`.mtx.gz`/`.h5` & AnnData `.h5ad` sparse scRNA-seq I/O** (`read_10x()` / `write_10x()`), class-symmetric CLR multinomial (`select_multinom()`), Breslow Cox survival (`select_cox()`), GLS / Phylogenetic GLS (REML Pagel's $\lambda$, Brownian, OU), clustered & phylogenetic GEEs, and sparse nonnegative multichannel deconvolution with multithreaded C++17 kernels.
+- **Selection and confirmation.** Choose `ic = "prediction"` for prediction, `ic = "support"` for family-wise screening or `ic = "fdr"` for FDR-oriented selection. [Test the selected groups](https://tomwenseleers.github.io/autoSelect/articles/inference.html#held-out-tests) on held-out observations.
 - **Flagship scalability:**
   - **[PLINK 2 tutorial](https://tomwenseleers.github.io/autoSelect/articles/benchmarks.html#plink-gwas)** on 1,910,654 real SNPs and 3,202 individuals. The joint fit recovered **49/49** simulated quantitative effects in **46.44 s** and **12/23** binary effects in **73.81 s** with no additional selections. [Reproduce the founder comparisons, LD clumping and held-out tests](benchmarks/plink_gwas/).
   - **1,000,000-variable dense Gaussian ($n = 1{,}000, s = 60$):** `4.75 s`, **TP = 45, FP = 0, $F_1 = 0.857$, $\|\hat\beta - \beta^\star\|_2 = 0.474$** (discovering 3 additional weaker signals over GIC/FWER with zero false positives).
@@ -15,7 +15,7 @@ This repository contains the R/C++17 package (`autoSelect/`), the JMLR preprint 
   - **25,000-SNP LD-block GWAS & 50,000-SNP direct 2-bit PLINK `.bed` GWAS:** `0.14 s` (**37.5× faster** than 5-fold CV `glmnet`), **Test $R^2 = 0.639$**, **12/12 causal LD blocks, 0 FP ($F_1 = 1.000$)** vs. 96 FP for LASSO; plus direct out-of-core 2-bit PLINK streaming (`gselect("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")`) on `2,500 × 50,000` SNPs in **0.86 s** (**6/6 TP, 0 FP, $F_1 = 1.000$**) without expanding the genotype matrix into RAM.
   - **2,000-gene Cox PH survival:** `0.03 s` (**3,667× faster** than 5-fold CV `glmnet`), **C-index = 0.846**, **6/6 TP, 0 FP ($F_1 = 1.000$)**.
   - **Harmonised extended families & native `NA`s:** Exact support recovery ($F_1 = \mathbf{1.000}$) across `select_zinb()` ($\widehat\pi_0 = 0.37$ vs. true $0.35$), `select_dm()` (zero pseudocounts), `select_student_t()` (7.5% spikes), `select_tobit()` (LOD = 0, $\eta\,r = 1.000$), and 15% multichannel `NA`s without dropping partially observed rows.
-- **Harmonised FWER & FDR post-selection inference:** `validate_groups()` (split-sample universal e-values), `selective_inference()` (exact quadratic-ray $\chi$/Beta conditioning), `select_fission()` (arbitrary-dimension Gaussian data fission), `confirm_thinning()` (single & pooled Poisson count thinning), and `sandwich_inference()` (cluster-robust Liang–Zeger Wald CIs).
+- **Inference after selection.** `gselect_holdout()` (partial F tests and parametric bootstraps), `validate_groups()` (split-sample universal e-values), `selective_inference()` (exact quadratic-ray $\chi$/Beta conditioning), `select_fission()` (arbitrary-dimension Gaussian data fission), `confirm_thinning()` (single & pooled Poisson count thinning), and `sandwich_inference()` (cluster-robust Liang–Zeger Wald CIs).
 
 ![Flagship 1M-Variable Dense ISIS and 10k x 10k x 550 GC/MS Deconvolution](autoSelect/man/figures/fig1_million_and_deconv.png)
 
@@ -48,7 +48,7 @@ install.packages(
 library(autoSelect)
 ```
 
-**autoSelect 0.1.3** · [R 4.5 ZIP](https://tomwenseleers.github.io/autoSelect/bin/windows/contrib/4.5/autoSelect_0.1.3.zip) · [R 4.6 ZIP](https://tomwenseleers.github.io/autoSelect/bin/windows/contrib/4.6/autoSelect_0.1.3.zip) · [Source](https://tomwenseleers.github.io/autoSelect/src/contrib/autoSelect_0.1.3.tar.gz)
+**autoSelect 0.1.4** · [R 4.5 ZIP](https://tomwenseleers.github.io/autoSelect/bin/windows/contrib/4.5/autoSelect_0.1.4.zip) · [R 4.6 ZIP](https://tomwenseleers.github.io/autoSelect/bin/windows/contrib/4.6/autoSelect_0.1.4.zip) · [Source](https://tomwenseleers.github.io/autoSelect/src/contrib/autoSelect_0.1.4.tar.gz)
 
 **Build from source**
 
@@ -58,6 +58,37 @@ To install the development version from GitHub, use R 4.1 or later and a C++17 c
 install.packages("remotes")
 remotes::install_github("tomwenseleers/autoSelect", subdir = "autoSelect")
 ```
+
+## Which selected predictors hold up on new data?
+
+`gselect_holdout()` repeats the complete search on discovery rows and tests
+each selected group on the remaining rows. For example, to test groups in
+a negative binomial regression with a known size parameter, run
+
+```r
+library(autoSelect)
+set.seed(37)
+X <- matrix(rnorm(500 * 12), 500, 12)
+y <- rnbinom(500, size = 4, mu = exp(1 + 0.6 * X[, 3] - 0.5 * X[, 7]))
+
+out <- gselect_holdout(X, y, select_nb(4), folds = 3, ic = "support",
+                       B = 1999, seed = 41, ncores = 4)
+out$groups
+```
+
+Gaussian linear models use exact partial F tests. Other outcomes use a
+multithreaded parametric bootstrap under the fitted model without the group.
+With an independent validation set, call
+`validate_groups(fit, X_val, y_val, method = "auto")`.
+The [inference guide](https://tomwenseleers.github.io/autoSelect/articles/inference.html#held-out-tests)
+explains the model assumptions and the adjustments across groups and folds.
+
+In [15,000 null simulations](https://tomwenseleers.github.io/autoSelect/articles/benchmarks.html#held-out-calibration),
+one prespecified group was rejected in **4.2–6.0%** of trials across the
+15 outcome families at a nominal 5%. In a second set of 15,000 simulations, AIC selected among six null
+candidates. With three folds, the probability of any false rejection
+was **2.6%** for Gaussian and **2.2%** for binomial responses.
+[See all 15 families](https://tomwenseleers.github.io/autoSelect/articles/benchmarks.html#held-out-calibration).
 
 ## Repository Structure
 

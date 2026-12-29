@@ -1,3 +1,22 @@
+# autoSelect 0.1.4
+
+* `gselect_holdout()` repeats screening and group selection on discovery
+  rows and tests the selected groups on independent validation rows.
+  Supply validation indices, a fold count or fold labels. The interface
+  accepts dense and sparse matrices. Single-response GLMs and Cox models
+  can stream PLINK genotypes, including survival data in two columns.
+* `validate_groups(..., method = "auto")` refits nested models on an
+  external validation sample. The existing default remains `"universal"`.
+* Gaussian linear models use exact partial F tests, including weighted
+  models and GLS with known covariance up to scale. All 15 outcome
+  families support a parallel parametric null bootstrap. The output
+  includes failed draws and Monte Carlo intervals. Quasi-likelihood and
+  survival fits make explicit sampling assumptions.
+* Holm and Benjamini–Yekutieli adjustments account for the selected groups
+  in each fold. The combined result accounts for all validation folds.
+* Dirichlet-multinomial discovery retains category offsets. Tobit fits
+  record the censoring limit used for each outcome.
+
 # autoSelect 0.1.3
 
 * Add `ordered = TRUE` to `gselect()` for sparse deconvolution with a

@@ -51,6 +51,94 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// holdout_folds_cpp
+Rcpp::IntegerVector holdout_folds_cpp(int n, int K, int seed);
+RcppExport SEXP _autoSelect_holdout_folds_cpp(SEXP nSEXP, SEXP KSEXP, SEXP seedSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< int >::type K(KSEXP);
+    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
+    rcpp_result_gen = Rcpp::wrap(holdout_folds_cpp(n, K, seed));
+    return rcpp_result_gen;
+END_RCPP
+}
+// partial_ss_cpp
+Rcpp::NumericVector partial_ss_cpp(Rcpp::NumericMatrix R, Rcpp::NumericVector qty, Rcpp::IntegerVector group, int ng, int ncores);
+RcppExport SEXP _autoSelect_partial_ss_cpp(SEXP RSEXP, SEXP qtySEXP, SEXP groupSEXP, SEXP ngSEXP, SEXP ncoresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type R(RSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type qty(qtySEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type group(groupSEXP);
+    Rcpp::traits::input_parameter< int >::type ng(ngSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    rcpp_result_gen = Rcpp::wrap(partial_ss_cpp(R, qty, group, ng, ncores));
+    return rcpp_result_gen;
+END_RCPP
+}
+// bootstrap_f_cpp
+Rcpp::IntegerVector bootstrap_f_cpp(Rcpp::NumericVector stat, Rcpp::IntegerVector df1, int df2, int B, int seed, int ncores);
+RcppExport SEXP _autoSelect_bootstrap_f_cpp(SEXP statSEXP, SEXP df1SEXP, SEXP df2SEXP, SEXP BSEXP, SEXP seedSEXP, SEXP ncoresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type stat(statSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type df1(df1SEXP);
+    Rcpp::traits::input_parameter< int >::type df2(df2SEXP);
+    Rcpp::traits::input_parameter< int >::type B(BSEXP);
+    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    rcpp_result_gen = Rcpp::wrap(bootstrap_f_cpp(stat, df1, df2, B, seed, ncores));
+    return rcpp_result_gen;
+END_RCPP
+}
+// bootstrap_lrt_cpp
+Rcpp::List bootstrap_lrt_cpp(Rcpp::NumericMatrix Q, int p0, Rcpp::NumericVector y, Rcpp::NumericVector offset, Rcpp::NumericVector trials, int family, int link, double theta, int law, int B, int seed, int stream, int ncores);
+RcppExport SEXP _autoSelect_bootstrap_lrt_cpp(SEXP QSEXP, SEXP p0SEXP, SEXP ySEXP, SEXP offsetSEXP, SEXP trialsSEXP, SEXP familySEXP, SEXP linkSEXP, SEXP thetaSEXP, SEXP lawSEXP, SEXP BSEXP, SEXP seedSEXP, SEXP streamSEXP, SEXP ncoresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type Q(QSEXP);
+    Rcpp::traits::input_parameter< int >::type p0(p0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type offset(offsetSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type trials(trialsSEXP);
+    Rcpp::traits::input_parameter< int >::type family(familySEXP);
+    Rcpp::traits::input_parameter< int >::type link(linkSEXP);
+    Rcpp::traits::input_parameter< double >::type theta(thetaSEXP);
+    Rcpp::traits::input_parameter< int >::type law(lawSEXP);
+    Rcpp::traits::input_parameter< int >::type B(BSEXP);
+    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
+    Rcpp::traits::input_parameter< int >::type stream(streamSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    rcpp_result_gen = Rcpp::wrap(bootstrap_lrt_cpp(Q, p0, y, offset, trials, family, link, theta, law, B, seed, stream, ncores));
+    return rcpp_result_gen;
+END_RCPP
+}
+// bootstrap_model_cpp
+Rcpp::List bootstrap_model_cpp(Rcpp::NumericMatrix Q, int p0, Rcpp::NumericMatrix y, Rcpp::NumericMatrix offset, Rcpp::NumericVector weights, int family, int link, int law, double theta, double nu, double lod, Rcpp::NumericVector initial, int B, int seed, int stream, int ncores);
+RcppExport SEXP _autoSelect_bootstrap_model_cpp(SEXP QSEXP, SEXP p0SEXP, SEXP ySEXP, SEXP offsetSEXP, SEXP weightsSEXP, SEXP familySEXP, SEXP linkSEXP, SEXP lawSEXP, SEXP thetaSEXP, SEXP nuSEXP, SEXP lodSEXP, SEXP initialSEXP, SEXP BSEXP, SEXP seedSEXP, SEXP streamSEXP, SEXP ncoresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type Q(QSEXP);
+    Rcpp::traits::input_parameter< int >::type p0(p0SEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type y(ySEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericMatrix >::type offset(offsetSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type weights(weightsSEXP);
+    Rcpp::traits::input_parameter< int >::type family(familySEXP);
+    Rcpp::traits::input_parameter< int >::type link(linkSEXP);
+    Rcpp::traits::input_parameter< int >::type law(lawSEXP);
+    Rcpp::traits::input_parameter< double >::type theta(thetaSEXP);
+    Rcpp::traits::input_parameter< double >::type nu(nuSEXP);
+    Rcpp::traits::input_parameter< double >::type lod(lodSEXP);
+    Rcpp::traits::input_parameter< Rcpp::NumericVector >::type initial(initialSEXP);
+    Rcpp::traits::input_parameter< int >::type B(BSEXP);
+    Rcpp::traits::input_parameter< int >::type seed(seedSEXP);
+    Rcpp::traits::input_parameter< int >::type stream(streamSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    rcpp_result_gen = Rcpp::wrap(bootstrap_model_cpp(Q, p0, y, offset, weights, family, link, law, theta, nu, lod, initial, B, seed, stream, ncores));
+    return rcpp_result_gen;
+END_RCPP
+}
 // read_plink_bed_cpp
 List read_plink_bed_cpp(const std::string& bed_path, int n, int p, bool as_sparse, int impute_mode);
 RcppExport SEXP _autoSelect_read_plink_bed_cpp(SEXP bed_pathSEXP, SEXP nSEXP, SEXP pSEXP, SEXP as_sparseSEXP, SEXP impute_modeSEXP) {
@@ -222,6 +310,11 @@ END_RCPP
 
 static const R_CallMethodDef CallEntries[] = {
     {"_autoSelect_active_splicing_cpp", (DL_FUNC) &_autoSelect_active_splicing_cpp, 31},
+    {"_autoSelect_holdout_folds_cpp", (DL_FUNC) &_autoSelect_holdout_folds_cpp, 3},
+    {"_autoSelect_partial_ss_cpp", (DL_FUNC) &_autoSelect_partial_ss_cpp, 5},
+    {"_autoSelect_bootstrap_f_cpp", (DL_FUNC) &_autoSelect_bootstrap_f_cpp, 6},
+    {"_autoSelect_bootstrap_lrt_cpp", (DL_FUNC) &_autoSelect_bootstrap_lrt_cpp, 13},
+    {"_autoSelect_bootstrap_model_cpp", (DL_FUNC) &_autoSelect_bootstrap_model_cpp, 16},
     {"_autoSelect_read_plink_bed_cpp", (DL_FUNC) &_autoSelect_read_plink_bed_cpp, 5},
     {"_autoSelect_write_plink_bed_cpp", (DL_FUNC) &_autoSelect_write_plink_bed_cpp, 7},
     {"_autoSelect_screen_plink_topk_cpp", (DL_FUNC) &_autoSelect_screen_plink_topk_cpp, 10},

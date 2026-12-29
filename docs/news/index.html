@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">autoSelect</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -36,6 +36,16 @@
       <small>Source: <a href="https://github.com/tomwenseleers/autoSelect/blob/main/autoSelect/NEWS.md" class="external-link"><code>NEWS.md</code></a></small>
     </div>
 
+    <div class="section level2">
+<h2 class="pkg-version" data-toc-text="0.1.4" id="autoselect-014">autoSelect 0.1.4<a class="anchor" aria-label="anchor" href="#autoselect-014"></a></h2>
+<ul><li>
+<code><a href="../reference/gselect_holdout.html">gselect_holdout()</a></code> repeats screening and group selection on discovery rows and tests the selected groups on independent validation rows. Supply validation indices, a fold count or fold labels. The interface accepts dense and sparse matrices. Single-response GLMs and Cox models can stream PLINK genotypes, including survival data in two columns.</li>
+<li>
+<code>validate_groups(..., method = "auto")</code> refits nested models on an external validation sample. The existing default remains <code>"universal"</code>.</li>
+<li>Gaussian linear models use exact partial F tests, including weighted models and GLS with known covariance up to scale. All 15 outcome families support a parallel parametric null bootstrap. The output includes failed draws and Monte Carlo intervals. Quasi-likelihood and survival fits make explicit sampling assumptions.</li>
+<li>Holm and Benjamini–Yekutieli adjustments account for the selected groups in each fold. The combined result accounts for all validation folds.</li>
+<li>Dirichlet-multinomial discovery retains category offsets. Tobit fits record the censoring limit used for each outcome.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="0.1.3" id="autoselect-013">autoSelect 0.1.3<a class="anchor" aria-label="anchor" href="#autoselect-013"></a></h2>
 <ul><li>Add <code>ordered = TRUE</code> to <code><a href="../reference/gselect.html">gselect()</a></code> for sparse deconvolution with a series of shifted kernels. Joint peak moves refit direct neighbours and score the full affected range.</li>

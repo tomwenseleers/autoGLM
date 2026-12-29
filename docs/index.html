@@ -13,8 +13,8 @@
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
 <meta property="og:title" content="autoSelect — Unified best subset and group selection for GLMs, GLS, and GEE">
-<meta name="description" content="One lean, OpenMP-parallelised R/C++17 framework for best subset and best subset of groups selection across 13 GLM &amp; extended families (including ZIP, ZINB, Dirichlet-Multinomial, Student-t, Tobit), CLR multinomial, Cox survival, native NA responses, Phylogenetic GLS, clustered/phylogenetic GEE, 1M-variable dense ISIS, 10k x 10k x 550 nonnegative GC/MS deconvolution, and exact universal/selective inference.">
-<meta property="og:description" content="One lean, OpenMP-parallelised R/C++17 framework for best subset and best subset of groups selection across 13 GLM &amp; extended families (including ZIP, ZINB, Dirichlet-Multinomial, Student-t, Tobit), CLR multinomial, Cox survival, native NA responses, Phylogenetic GLS, clustered/phylogenetic GEE, 1M-variable dense ISIS, 10k x 10k x 550 nonnegative GC/MS deconvolution, and exact universal/selective inference.">
+<meta name="description" content="Best subset and group selection in R for 15 outcome families, GLS and GEE. Test selected predictors on held-out data with partial F tests or multithreaded parametric bootstraps.">
+<meta property="og:description" content="Best subset and group selection in R for 15 outcome families, GLS and GEE. Test selected predictors on held-out data with partial F tests or multithreaded parametric bootstraps.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="index.html">autoSelect</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -55,14 +55,15 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="autoselect">autoSelect<a class="anchor" aria-label="anchor" href="#autoselect"></a>
 </h1></div>
-<p><strong>Unified Best Subset and Best Subset of Groups Selection for GLMs, GLS, and GEE with Selective and Universal Inference</strong></p>
+<p><strong>Best subset and group selection with held-out tests for 15 outcome families</strong></p>
 <p><code>autoSelect</code> (<code><a href="reference/gselect.html">gselect()</a></code> / <code><a href="reference/gselect.html">auto_select()</a></code>) is a lean, OpenMP-parallelised R/C++17 package that unifies <strong>best subset selection (BSS)</strong> and <strong>best subset of groups selection (BSGS)</strong> across univariate and multichannel exponential dispersion families, class-symmetric multinomial logistic regression, Cox proportional hazards survival models, generalised least squares (including <strong>Phylogenetic GLS</strong> with REML Pagel’s <span class="math inline">\lambda</span>), clustered and <strong>Phylogenetic GEEs</strong>, and large-scale sparse nonnegative multichannel deconvolution—all under <strong>one</strong> Fisher-information and Kraft-coded penalised-deviance objective without requiring cross-validation grids.</p>
 <p>Part of the unified five-package <strong><code>auto</code>-suite</strong> alongside <a href="https://tomwenseleers.github.io/autoGMF/" class="external-link"><code>autoGMF</code></a>, <a href="https://tomwenseleers.github.io/autoGTF/" class="external-link"><code>autoGTF</code></a>, <a href="https://tomwenseleers.github.io/autoGRRR/" class="external-link"><code>autoGRRR</code></a>, and <a href="https://tomwenseleers.github.io/autoCluster/" class="external-link"><code>autoCluster</code></a>.</p>
 <hr>
+<p><a id="one-unified-interface-eleven-scientific-workflows"></a></p>
 <div class="section level2">
-<h2 id="one-unified-interface-eleven-scientific-workflows">One Unified Interface, Eleven Scientific Workflows<a class="anchor" aria-label="anchor" href="#one-unified-interface-eleven-scientific-workflows"></a>
+<h2 id="choosing-a-workflow">Choosing a workflow<a class="anchor" aria-label="anchor" href="#choosing-a-workflow"></a>
 </h2>
-<p>All models minimise a single scaled penalised-deviance objective targeting either <strong>minimax predictive risk</strong> (<code>ic = "prediction"</code>), <strong>FWER-calibrated support recovery</strong> (<code>ic = "support"</code> with exact Studentized <span class="math inline">F</span>, nonnegative <span class="math inline">\bar\chi^2</span> cone, and GEE sandwich inflation), or <strong>FDR-calibrated hierarchical support recovery</strong> (<code>ic = "fdr"</code> via ABDJ/SLOPE):</p>
+<p>Choose a penalty for <strong>prediction</strong> (<code>ic = "prediction"</code>), <strong>family-wise screening</strong> (<code>ic = "support"</code>) or <strong>FDR-oriented selection</strong> (<code>ic = "fdr"</code>). Use <a href="https://tomwenseleers.github.io/autoSelect/articles/inference.html#held-out-tests">held-out tests</a> to assess the selected groups on independent observations.</p>
 <table class="table">
 <colgroup>
 <col width="50%">
@@ -120,7 +121,13 @@
 </td>
 </tr>
 <tr>
-<td><strong>Exact Finite-Sample Universal / Selective / Thinning Inference</strong></td>
+<td><strong>Held-out group tests for all 15 families</strong></td>
+<td>
+<code>gselect_holdout(X, y, family, folds = 3)</code> or <code>validate_groups(fit, X_val, y_val, method = "auto")</code>
+</td>
+</tr>
+<tr>
+<td><strong>Universal and selective inference, data fission and count thinning</strong></td>
 <td>
 <code><a href="reference/validate_groups.html">validate_groups()</a></code>, <code><a href="reference/selective_inference.html">selective_inference()</a></code>, <code><a href="reference/select_fission.html">select_fission()</a></code>, <code><a href="reference/confirm_thinning.html">confirm_thinning()</a></code>
 </td>
@@ -143,13 +150,29 @@
 <span>  type <span class="op">=</span> <span class="st">"win.binary"</span></span>
 <span><span class="op">)</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoSelect/">autoSelect</a></span><span class="op">)</span></span></code></pre></div>
-<p><strong>autoSelect 0.1.3</strong> · <a href="https://tomwenseleers.github.io/autoSelect/bin/windows/contrib/4.5/autoSelect_0.1.3.zip">R 4.5 ZIP</a> · <a href="https://tomwenseleers.github.io/autoSelect/bin/windows/contrib/4.6/autoSelect_0.1.3.zip">R 4.6 ZIP</a> · <a href="https://tomwenseleers.github.io/autoSelect/src/contrib/autoSelect_0.1.3.tar.gz">Source</a></p>
+<p><strong>autoSelect 0.1.4</strong> · <a href="https://tomwenseleers.github.io/autoSelect/bin/windows/contrib/4.5/autoSelect_0.1.4.zip">R 4.5 ZIP</a> · <a href="https://tomwenseleers.github.io/autoSelect/bin/windows/contrib/4.6/autoSelect_0.1.4.zip">R 4.6 ZIP</a> · <a href="https://tomwenseleers.github.io/autoSelect/src/contrib/autoSelect_0.1.4.tar.gz">Source</a></p>
 <p><strong>Build from source</strong></p>
 <p>To install the development version from GitHub, use R 4.1 or later and a C++17 compiler.</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/utils/install.packages.html" class="external-link">install.packages</a></span><span class="op">(</span><span class="st">"remotes"</span><span class="op">)</span></span>
 <span><span class="fu">remotes</span><span class="fu">::</span><span class="fu"><a href="https://remotes.r-lib.org/reference/install_github.html" class="external-link">install_github</a></span><span class="op">(</span><span class="st">"tomwenseleers/autoSelect"</span>, subdir <span class="op">=</span> <span class="st">"autoSelect"</span><span class="op">)</span></span></code></pre></div>
 <hr>
+</div>
+<div class="section level2">
+<h2 id="which-selected-predictors-hold-up-on-new-data">Which selected predictors hold up on new data?<a class="anchor" aria-label="anchor" href="#which-selected-predictors-hold-up-on-new-data"></a>
+</h2>
+<p><code><a href="reference/gselect_holdout.html">gselect_holdout()</a></code> repeats the complete search on discovery rows and tests each selected group on the remaining rows. For example, to test groups in a negative binomial regression with a known size parameter, run</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoSelect/">autoSelect</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">37</span><span class="op">)</span></span>
+<span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span> <span class="op">*</span> <span class="fl">12</span><span class="op">)</span>, <span class="fl">500</span>, <span class="fl">12</span><span class="op">)</span></span>
+<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/NegBinomial.html" class="external-link">rnbinom</a></span><span class="op">(</span><span class="fl">500</span>, size <span class="op">=</span> <span class="fl">4</span>, mu <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fl">0.6</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span>, <span class="fl">3</span><span class="op">]</span> <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span>, <span class="fl">7</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
+<span></span>
+<span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gselect_holdout.html">gselect_holdout</a></span><span class="op">(</span><span class="va">X</span>, <span class="va">y</span>, <span class="fu"><a href="reference/select_nb.html">select_nb</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span>, folds <span class="op">=</span> <span class="fl">3</span>, ic <span class="op">=</span> <span class="st">"support"</span>,</span>
+<span>                       B <span class="op">=</span> <span class="fl">1999</span>, seed <span class="op">=</span> <span class="fl">41</span>, ncores <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
+<span><span class="va">out</span><span class="op">$</span><span class="va">groups</span></span></code></pre></div>
+<p>Gaussian linear models use exact partial F tests. Other outcomes use a multithreaded parametric bootstrap under the fitted model without the group. With an independent validation set, call <code>validate_groups(fit, X_val, y_val, method = "auto")</code>. The <a href="https://tomwenseleers.github.io/autoSelect/articles/inference.html#held-out-tests">inference guide</a> explains the model assumptions and the adjustments across groups and folds.</p>
+<p>In <a href="https://tomwenseleers.github.io/autoSelect/articles/benchmarks.html#held-out-calibration">15,000 null simulations</a>, one prespecified group was rejected in <strong>4.2–6.0%</strong> of trials across the 15 outcome families at a nominal 5%. In a second set of 15,000 simulations, AIC selected among six null candidates. With three folds, the probability of any false rejection was <strong>2.6%</strong> for Gaussian and <strong>2.2%</strong> for binomial responses. <a href="https://tomwenseleers.github.io/autoSelect/articles/benchmarks.html#held-out-calibration">See all 15 families</a>.</p>
 </div>
 <div class="section level2">
 <h2 id="flagship-speed--accuracy-showcase">Flagship Speed &amp; Accuracy Showcase<a class="anchor" aria-label="anchor" href="#flagship-speed--accuracy-showcase"></a>
@@ -222,7 +245,7 @@
 <div class="section level2">
 <h2 id="quick-example">Quick Example<a class="anchor" aria-label="anchor" href="#quick-example"></a>
 </h2>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoSelect/">autoSelect</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># 1. Sparse high-dimensional regression (zero CV grid!)</span></span>
@@ -252,12 +275,8 @@
 <li>
 <strong>Website &amp; Vignettes:</strong> <a href="https://tomwenseleers.github.io/autoSelect/">https://tomwenseleers.github.io/autoSelect/</a>
 </li>
-<li>
-<strong>JMLR Preprint:</strong> <code>autoSelect-paper/autoSelect.pdf</code>
-</li>
-<li>
-<strong>Reproducible Benchmarks:</strong> <code>benchmarks/</code>
-</li>
+<li><a href="https://github.com/tomwenseleers/autoSelect/blob/main/autoSelect-paper/autoSelect.pdf" class="external-link">JMLR preprint</a></li>
+<li><a href="https://github.com/tomwenseleers/autoSelect/tree/main/benchmarks" class="external-link">Reproducible benchmarks</a></li>
 </ul>
 </div>
 <div class="section level2">

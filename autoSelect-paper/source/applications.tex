@@ -8,7 +8,7 @@ We first examine recovery of linked SNPs in a controlled simulation and on the g
 
 Genome-wide association studies (GWAS) feature tens of thousands of correlated diploid genotypes ($G_{ij} \in \{0, 1, 2\}$) organised into linkage disequilibrium (LD) blocks. We simulate $n_{\text{train}} = 600$, $n_{\text{test}} = 300$ individuals across $p = 25{,}000$ SNPs partitioned into $5{,}000$ LD blocks ($5$ SNPs per block, within-block LD $r \approx 0.72$, MAF $\in [0.10, 0.45]$) with $12$ causal variants in distinct LD blocks driving both a quantitative trait ($h^2 = 0.65$) and a binary case--control liability trait. Table~\ref{tab:gwas} and Figure~\ref{fig:gwas_scrna}A benchmark \auto\ (single adaptive pass) against 5-fold cross-validated \pkg{glmnet} \citep{friedman2010}.
 
-\begin{table}[t]
+\begin{table}[hbtp]
 \centering
 \caption{\textbf{Predictive GWAS benchmark ($n_{\text{train}} = 600$, $n_{\text{test}} = 300$, $p = 25{,}000$ SNPs in $5{,}000$ LD blocks, $12$ causal blocks).} \auto\ achieves higher out-of-sample $R^2$ and AUC, 30--38$\times$ faster runtime, and near-zero false-positive LD blocks compared to 5-fold CV LASSO.}
 \label{tab:gwas}
@@ -137,17 +137,28 @@ The effect of sample size was most pronounced in the binary example.
 Nine of the original 12 selections in the full panel reappeared in at least
 one split and three passed the universal test. With PCs in the founders,
 only one of the nine reappeared. Its adjusted universal value was one.
-A parametric null bootstrap that refitted both logistic models on the
-validation fold yielded 17 exceedances in 19,999 simulations, giving
-$(17+1)/20{,}000=0.00090$ and $0.0027$ after correction across folds.
-We applied Holm's correction within folds and a factor of three to the
-smallest adjusted value. A probit link gave an adjusted bootstrap value of 0.0039 for this marker. The eight remaining SNPs were untested.
+Refitting the two logistic models on the held-out rows gave 20
+exceedances in 19,999 parametric null draws. The raw bootstrap
+$p$-value was $(20+1)/20{,}000=0.00105$ (95\% Monte Carlo interval
+0.00061--0.00154 for the simulated tail probability). After Holm
+adjustment within folds and multiplication of the minimum adjusted
+value by three, the result was 0.00315. A probit link gave an adjusted bootstrap value of 0.0039 for this marker. The eight remaining SNPs were untested.
 In the full panel, the bootstrap supported all nine binary SNPs that
 reappeared. For the one marker in the founder analysis the refitted logistic model
 gained 5.43 log-likelihood units, but freezing all discovery coefficients
 cost 5.36. The log e-value was therefore only 0.076. In a separate
 diagnostic, refitting the intercept and ten PCs with the SNP coefficient
 held fixed recovered 4.99 units.
+
+Across 316 fold-specific comparisons, the observed statistics differed
+from direct R calculations by less than $1.3\times10^{-11}$ and all
+adjusted bootstrap decisions agreed with independent R simulations.
+The Gaussian partial tests confirmed all 49 reselected quantitative
+markers in each panel, including the proxy in the founders.
+As a computational check, on eight threads the 297 Gaussian tests took
+0.75\,s with 99,999 simulated $F$ pivots per test. The 19 logistic tests
+with 19,999 bootstrap draws each took 95.3\,s. These validation times
+exclude discovery. No simulated refit failed.
 
 We checked the logistic bootstrap on the first selected marker in the first validation fold for each panel. For each fixed design, we generated 1,000 outcomes from the fitted reduced logistic model. At a nominal 5\%, the single-test rejection rates were 5.0\% (founders) and 5.7\% (all individuals) with up to 999 bootstrap draws per outcome. The corresponding asymptotic likelihood-ratio tests rejected 5.8\% and 6.5\%. These checks concern two specified nulls before multiplicity adjustment.
 
@@ -217,7 +228,7 @@ The contrast across these three oncology tasks is illuminating and scientificall
 \label{sec:phylo}
 
 \paragraph{Multi-Species Ecological Counts with Spatial Confounders.}
-The classic \code{vegan::mite} dataset \citep{borcard1992} records abundances of $m = 35$ oribatid mite species across $n = 70$ peatland cores together with five environmental variables (substrate density, water content, a 7-level categorical substrate type, 3-level shrub cover, and 2-level microtopography) and four spatial PCNM eigenvectors. Using a single grouped negative-binomial call—\code{gselect(X, Y\_mite, family = select\_nb(), group = env\_grp, always = spatial\_pcnm, grouped = TRUE, ic = "support")}—\auto\ automatically estimates per-species NB2 dispersion (median $\widehat\theta = 3.08$), forces all four spatial eigenvectors into the model unpenalised, and tests each grouped habitat factor jointly across all 35 species in \textbf{0.20\,s}, selecting all five ecological niche gradients (\code{SubsDens}, \code{WatrCont}, \code{Substrate}, \code{Shrub}, \code{Topo}) above spatial structure.
+The classic \code{vegan::mite} dataset \citep{borcard1992} records abundances of $m = 35$ oribatid mite species across $n = 70$ peatland cores together with five environmental variables (substrate density, water content, a 7-level categorical substrate type, 3-level shrub cover, and 2-level microtopography) and four spatial PCNM eigenvectors. We fitted a grouped negative binomial model with \code{select\_nb()} and kept the spatial terms in every model. The fit estimates per-species NB2 dispersion (median $\widehat\theta = 3.08$), forces all four spatial eigenvectors into the model unpenalised, and tests each grouped habitat factor jointly across all 35 species in \textbf{0.20\,s}, selecting all five ecological niche gradients (\code{SubsDens}, \code{WatrCont}, \code{Substrate}, \code{Shrub}, \code{Topo}) above spatial structure.
 
 \paragraph{Phylogenetic GLS and Exact Selective Inference on \code{ape::carnivora}.}
 Finally, we analyse life-history evolution across $n = 91$ carnivore species with complete records in \code{ape::carnivora} \citep{gittleman1986,paradis2019}, modelling log gestation length (\code{log(GL)}) from five candidate allometric and reproductive traits: female body mass (\code{log\_FW}), species body mass (\code{log\_SW}), female brain mass (\code{log\_FB}), species brain mass (\code{log\_SB}), and litter size (\code{log\_LS}), with Grafen branch lengths on the taxonomic phylogeny \code{~SuperFamily/Family/Genus/Species}.
@@ -231,8 +242,16 @@ Finally, we analyse life-history evolution across $n = 91$ carnivore species wit
 
 Figure~\ref{fig:cancer_phylo}B reveals a striking double confirmation of why both phylogenetic whitening and selective inference matter in evolutionary biology:
 \begin{enumerate}
-  \item Under \textbf{ordinary OLS} (ignoring phylogeny), exact best subset selection (\code{ic = "support"}) selects \emph{two} predictors: female body mass (\code{log\_FW}, $\widehat\beta = +0.1255$) and litter size (\code{log\_LS}, $\widehat\beta = -0.2242$, $R^2 = 0.463$). Yet running exact conditional Beta-ray \code{selective\_inference()} already flags that \code{log\_LS} is \emph{not} selectively significant ($p_{\text{sel}} = 0.338$), whereas \code{log\_FW} is highly significant ($p_{\text{sel}} = 1.90 \times 10^{-8}$).
-  \item Under \textbf{Phylogenetic GLS} (\code{phylo = tree, phylo\_model = "lambda"}), \auto\ estimates substantial phylogenetic signal via exact REML ($\widehat\lambda = 0.492$) in 0.02\,s. Because litter size exhibits strong clade-level inertia (canids bear large litters while felids and ursids bear small litters), phylogenetic whitening removes \code{log\_LS} entirely from the selected model, retaining \emph{only} female body mass (\code{log\_FW}, $\widehat\beta = +0.1224$)—which is decisively confirmed by exact conditional Beta-ray \code{selective\_inference()} using 100\% of the 91 species ($F = 34.79$, exact selective $p = 7.25 \times 10^{-6}$).
+  \item Ordinary least squares selects female body mass
+  ($\widehat\beta=0.1255$) and litter size ($\widehat\beta=-0.2242$),
+  with $R^2=0.463$. Conditional selective inference gives
+  $p_{\rm sel}=1.90\times10^{-8}$ for body mass and $p_{\rm sel}=0.338$
+  for litter size.
+  \item Phylogenetic GLS with REML $\widehat\lambda=0.492$ selects
+  only female body mass ($\widehat\beta=0.1224$) in 0.02\,s. Treating
+  the fitted covariance as fixed, the conditional calculation for the
+  91 species gives $F=34.79$ and $p_{\rm sel}=7.25\times10^{-6}$.
+  This calculation omits uncertainty in the estimated $\lambda$.
 \end{enumerate}
 
 \subsection{Cross-Suite Harmonised Families and Native Missing-Response Support}
@@ -242,7 +261,7 @@ To align \auto\ seamlessly with the broader five-package \pkg{auto}-suite for si
 \begin{itemize}
   \item \textbf{Zero-inflated counts (\code{select\_zip()}, \code{select\_zinb()}):} Structural-zero EM weights $(1 - \tau_{ik})$ isolate true covariate effects on biological expression counts under heavy technical dropout ($\pi_0$) while profiling NB2 dispersion automatically.
   \item \textbf{Overdispersed Dirichlet--Multinomial regression (\code{select\_dm()}):} Exact CRT-Poisson MM \citep{zhou2018crt} selects shared environmental or clinical drivers across an overdispersed compositional count matrix $Y$ with zero pseudocounts.
-  \item \textbf{Outlier-robust and left-censored selection (\code{select\_student\_t(df)}, \code{select\_tobit(lod)}):} Scale-mixture EM neutralises gross technical spikes, while exact inverse-Mills-ratio EM handles left-censored assay detection limits.
+  \item \textbf{Robust and censored regression.} Scale-mixture EM neutralises gross technical spikes, while exact inverse-Mills-ratio EM handles left-censored assay detection limits.
   \item \textbf{Native missing-response handling (\code{NA} in $y$ or multichannel $Y$):} Univariate missing entries are cleanly masked during estimation while returning full-$n$ predictions; multichannel matrices with entrywise \code{NA}s assign zero observation weight ($w_{ik} = 0$) to unobserved cells inside the compiled C++17 solver and dispersion estimator, retaining every partially observed sample without listwise deletion.
 \end{itemize}
 
@@ -251,16 +270,16 @@ To align \auto\ seamlessly with the broader five-package \pkg{auto}-suite for si
 \caption{\textbf{Cross-suite harmonised family and native \code{NA} benchmarks in \auto} ($n = 240, p = 25$, \code{ic = "support"}, 2 OpenMP threads; \code{cross\_suite\_harmonisation.csv}). Every task achieves exact support recovery ($F_1 = 1.000$).}
 \label{tab:sel_harm}
 \scriptsize
-\setlength{\tabcolsep}{4.5pt}
+\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}llrrl@{}}
 \toprule
-Regression Task & Specification & Time (s) & Support $F_1$ & Recovered Support \& Diagnostics \\
+Regression Task & Specification & Time (s) & $F_1$ & Support and diagnostics \\
 \midrule
-ZINB selection (35\% dropout) & \code{select\_zinb()} & 0.19 & \textbf{1.000} & Exact $\{x_2,x_7,x_{15}\}$, $\widehat\pi_0 = 0.37$ (true $0.35$) \\
-DM compositional drivers ($m=6$) & \code{select\_dm()} & 0.66 & \textbf{1.000} & Exact $\{x_1,x_5\}$, zero pseudocounts \\
-Student-$t$ robust (7.5\% spikes) & \code{select\_student\_t(4)} & $<0.01$ & \textbf{1.000} & Exact $\{x_3,x_{11}\}$ under $\pm 24\sigma$ outliers \\
-Tobit LOD (left-censored at 0) & \code{select\_tobit(lod=0)} & 0.01 & \textbf{1.000} & Exact $\{x_3,x_{11}\}$, latent $\eta$ $r = 1.000$ \\
-Multichannel native \code{NA} (15\% NA) & \code{gaussian(), grouped=TRUE} & $<0.01$ & \textbf{1.000} & Exact $\{x_4,x_{12}\}$, zero rows dropped \\
+ZINB (35\% dropout) & \code{select\_zinb()} & 0.19 & \textbf{1.000} & Exact $\{x_2,x_7,x_{15}\}$, $\widehat\pi_0 = 0.37$ (true $0.35$) \\
+DM ($m=6$) & \code{select\_dm()} & 0.66 & \textbf{1.000} & Exact $\{x_1,x_5\}$, zero pseudocounts \\
+Student $t$ (7.5\% spikes) & \code{select\_student\_t(4)} & $<0.01$ & \textbf{1.000} & Exact $\{x_3,x_{11}\}$ under $\pm 24\sigma$ outliers \\
+Tobit (limit 0) & \code{select\_tobit(lod=0)} & 0.01 & \textbf{1.000} & Exact $\{x_3,x_{11}\}$, latent $\eta$ $r = 1.000$ \\
+Multichannel (15\% missing) & Grouped Gaussian & $<0.01$ & \textbf{1.000} & Exact $\{x_4,x_{12}\}$, zero rows dropped \\
 \bottomrule
 \end{tabular}
 \end{table}

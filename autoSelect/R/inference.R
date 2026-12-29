@@ -50,38 +50,97 @@
   out
 }
 
-#' Split-Sample Universal Inference for Selected Groups
+#' Test selected groups on independent validation data
 #'
-#' Computes exact finite-sample likelihood-ratio e-values on an independent
-#' validation sample \code{(X_val, y_val)} for every group selected in
-#' \code{fit}, controlling exact finite-sample FWER (weighted Bonferroni) or
-#' FDR (weighted e-BH; Wang & Ramdas 2022) under arbitrary inter-test dependence
-#' and without regularity or post-selection conditioning assumptions.
+#' Compare each selected model with its group-deletion models. The default
+#' universal test freezes the discovery prediction. To refit both models
+#' on validation data, request \code{method = "auto"}. To perform discovery
+#' and validation in one call, see \code{\link{gselect_holdout}}.
 #'
 #' @param fit A fitted \code{"autoSelect"} object trained on independent data.
-#' @param X_val Validation design matrix matching \code{fit}'s predictor columns.
-#' @param y_val Validation response matching \code{fit}'s outcome format.
-#' @param offset_val Optional validation offset.
-#' @param weights_val Optional validation observation weights.
-#' @param null Composite null hypothesis for each tested group \eqn{g}:
-#'   \code{"fixed"} (frozen deleted predictive density \eqn{p_{-g}}),
-#'   \code{"scale"} (profiled unknown Gaussian variance under deletion), or
-#'   \code{"subspace"} (profiled refit of surviving active groups + mandatory
-#'   terms on validation data, yielding exact universal e-values under
-#'   \eqn{\beta_g = 0} with free amplitudes on surviving groups).
-#' @param control Error rate to control: \code{"FWER"} or \code{"FDR"}.
-#' @param alpha Nominal error level in \code{(0, 1)}.
-#' @param weights Optional positive prior test weights (normalised to sum to 1).
-#' @return A data frame of tested groups with \code{gain} (signed validation
-#'   deviance improvement), \code{log_e}, \code{p_value}, \code{adjusted}, and
-#'   \code{confirmed}.
+#' @param X_val Validation design matching the training predictors, without
+#'   an intercept. For refits, a named matrix containing just the selected
+#'   and mandatory columns, including any covariates, is also sufficient.
+#'   For a full design with separate training covariates, supply
+#'   \code{cbind(covariates_val, X_val)} in training order.
+#' @param y_val Independent response in the fitted outcome format.
+#' @param offset_val,weights_val Validation offsets and observation weights.
+#'   See \code{\link{gselect_holdout}} for the refit conventions.
+#'   With several outcomes, preserve their training order and column names.
+#' @param null For universal inference, \code{"subspace"} profiles the
+#'   surviving selected and mandatory terms, \code{"fixed"} freezes the
+#'   reduced prediction and \code{"scale"} profiles Gaussian variance.
+#'   Refitted tests use the subspace null.
+#' @param control \code{"FWER"} or \code{"FDR"}. Refits use Holm or
+#'   Benjamini--Yekutieli respectively. Universal tests use weighted
+#'   e-Bonferroni or weighted e-BH.
+#' @param alpha Nominal validation error level in \eqn{(0,1)}.
+#' @param weights Optional positive prior multiplicity weights for universal
+#'   tests. Observation weights belong in \code{weights_val}.
+#' @param method \code{"universal"} retains the original frozen-prediction
+#'   test. Use \code{"auto"} for an exact Gaussian linear-model F test or a
+#'   fitted-null bootstrap for any other outcome. \code{"bootstrap"} and
+#'   \code{"partial_F"} use the conventions of \code{\link{gselect_holdout}}.
+#' @param B Number of draws per bootstrap test.
+#' @param seed Nonnegative integer seed for the native bootstrap.
+#' @param ncores Number of OpenMP threads for held-out refits.
+#' @param cov_val Known Gaussian validation covariance up to scale, for
+#'   validation data independent of discovery. Use \code{gselect_holdout}
+#'   when the covariance also links discovery and validation rows.
+#'
+#' @details
+#' A universal e-value requires a proper discovery density and a valid
+#' bound for the reduced likelihood. A parametric bootstrap estimates
+#' a tail probability under a fitted null. Its calibration depends on the
+#' fitted sampling law. Even if discovery used GEE, validation refits assume
+#' independent validation rows unless a Gaussian covariance is supplied.
+#' See \code{\link{gselect_holdout}} for the nulls,
+#' supported families, simulation assumptions and F-type statistics.
+#'
+#' @return A data frame with \code{group}, \code{p_value}, \code{adjusted},
+#'   \code{confirmed}, \code{method}, \code{target} and \code{control}.
+#'   Universal tests also report \code{gain} and \code{log_e}.
+#'   Single-response and joint refits report the row count \code{n}, test
+#'   statistic \code{stat}, restrictions \code{df1}, Gaussian residual
+#'   degrees of freedom \code{df2}, \code{calibration}, \code{scale},
+#'   \code{B}, successful \code{exceedances}, \code{failed} and \code{status}.
+#'   The bootstrap p-value is \eqn{(1+b+f)/(1+B)} for \eqn{b} successful
+#'   exceedances and \eqn{f} failed draws. The columns \code{mc_lower} and
+#'   \code{mc_upper} give the 95 percent Clopper--Pearson interval for the
+#'   unadjusted simulated tail probability, allowing failed draws to fall on
+#'   either side. It measures Monte Carlo error only.
+#'   The scale is the null dispersion
+#'   or beta-binomial intraclass correlation where relevant. An untestable
+#'   observed comparison has a missing p-value and cannot be confirmed.
+#'   For separate outcome columns see \code{attr(result, "by_response")}.
+#' @examples
+#' set.seed(37)
+#' X <- matrix(rnorm(300 * 5), 300, 5)
+#' y <- rbinom(300, 1, plogis(X[, 3]))
+#' fit <- gselect(X[1:200, ], y[1:200], binomial(), ic = "support", ncores = 1)
+#' validate_groups(fit, X[201:300, ], y[201:300], method = "auto",
+#'                 B = 199, ncores = 2)
 #' @export
 validate_groups <- function(fit, X_val, y_val, offset_val = NULL,
                             weights_val = NULL,
                             null = c("subspace", "fixed", "scale"),
                             control = c("FWER", "FDR"), alpha = 0.05,
-                            weights = NULL) {
+                            weights = NULL,
+                            method = c("universal", "auto", "partial_F", "bootstrap"),
+                            B = 9999L, seed = 1L, ncores = NULL, cov_val = NULL) {
   stopifnot(inherits(fit, "autoSelect"))
+  method <- match.arg(method)
+  if (method != "universal") {
+    if (match.arg(null) != "subspace" || !is.null(weights))
+      stop("Held-out refits use the subspace null and unweighted multiplicity adjustment.")
+    opt <- .holdout_options(fit$fspec, method, match.arg(control), alpha, B, seed, ncores)
+    spec <- .holdout_columns(fit)
+    x <- .holdout_design(fit, X_val, spec)
+    dat <- .holdout_data(y_val, nrow(x), fit$m, offset_val, weights_val, opt,
+                         colnames(fit$coefficients))
+    return(.holdout_refit(fit, x, spec$group, dat, opt, cov_val))
+  }
+  if (!is.null(cov_val)) stop("cov_val is available for held-out refits only.")
   null <- match.arg(null)
   control <- match.arg(control)
   supp <- fit$support

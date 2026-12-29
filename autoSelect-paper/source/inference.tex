@@ -1,26 +1,158 @@
-\section{Harmonised Post-Selection and Selective Inference}
+\section{Inference after variable selection}
 \label{sec:inference}
 
-Selecting a sparse subset $\widehat S$ and then computing ordinary Wald or likelihood-ratio $p$-values on the same dataset is statistically invalid: because the winning predictors were chosen specifically for having large empirical effects, naive $p$-values suffer severe "winner's curse" Type~I error inflation \citep{berk2013,taylor2015}. Yet no single post-selection inference procedure works for every scientific design: splitting observations randomly destroys peak continuity in a single GC/MS chromatogram; exact polyhedral/quadratic conditioning requires enumerating the selection event (feasible for small-$G$ comparative biology, infeasible at $p = 10^6$); and asymptotic Wald approximations break down under non-regular boundaries or clustered dependence.
+A marker that survives a genome-wide search has already been selected for
+its association with the response. Testing it on the same observations as
+if it had been specified a priori can severely inflate the type~I error
+rate \citep{berk2013,taylor2015}. When independent observations are
+available, we can repeat the entire search on discovery rows and test
+the resulting groups on held-out rows \citep{meinshausen2009split}. This
+allows screening and subset search to be as adaptive as needed. Other
+sampling designs call for different procedures (Table~\ref{tab:inference}).
 
-Following the universal-inference architecture adopted across \pkg{autoGMF}, \pkg{autoGTF}, and \pkg{autoGRRR}, \auto\ provides \textbf{four exact, complementary inference engines} plus cluster-robust sandwich inference, all sharing a single uniform user interface with \code{control = "FWER"} or \code{"FDR"} at level $\alpha$ (Table~\ref{tab:inference}).
+\subsection{Held-out partial tests and parametric null bootstrap}
+\label{sec:holdout}
 
-\subsection{Split-Sample Universal Likelihood-Ratio Inference (\texorpdfstring{\code{validate\_groups()}}{validate\_groups()})}
+Let $D$ and $H$ index discovery and held-out observations. Write $S$ for
+the groups selected using $D$ and $W$ for the compulsory covariates.
+For each $g\in S$, compare the full validation model on $[W,X_S]$ with
+its restriction to $[W,X_{S\setminus\{g\}}]$. The null is that the
+restricted model describes the conditional distribution of the response
+(or the specified mean model under a working law). Both fits re-estimate
+all remaining coefficients on $H$, without a selection penalty or sign
+constraint. Thus even a two-sided test after nonnegative selection has
+an ordinary linear subspace as its alternative in a Gaussian linear model.
+A correlated proxy can improve the fit if the causal variable is absent.
+
+\paragraph{Gaussian linear models.}
+After subtraction of the offset and whitening, let $P_0$ and $P_1$ be
+the orthogonal projection matrices of the two models, of ranks $r_0$ and
+$r_1$. Put $d=r_1-r_0$ and $n_H=|H|$. Under the reduced model the two
+orthogonal projectors $P_1-P_0$ and $I-P_1$ annihilate the conditional
+mean. For independent Gaussian errors of common variance $\sigma^2$,
+their quadratic forms divided by $\sigma^2$ are independent chi-squares
+with $d$ and $n_H-r_1$ degrees of freedom. Consequently
+\begin{equation}
+  F_g=\frac{y^\top(P_1-P_0)y/d}{y^\top(I-P_1)y/(n_H-r_1)}
+  \ \sim\ F_{d,n_H-r_1}\qquad \text{conditional on discovery}.
+  \label{eq:heldoutF}
+\end{equation}
+We use the actual rank loss, including under partial aliasing. Zero rank
+loss or no residual degrees of freedom leaves the test unavailable.
+For a full-rank design $QR$ the numerator sum of squares is the squared
+norm of the projection of $Q^\top y$ onto the span of $R^{-\top}E_g$,
+where $E_g$ contains the coordinate vectors for the deleted columns.
+Indeed $E_g^\top R^{-1}Q^\top\mu=0$ characterises the restricted
+mean within the full column space. One QR decomposition therefore serves
+all deletion tests, with the contrasts computed in parallel.
+
+For Gaussian rows with covariance $\sigma^2 V$ and known $V$, write
+$A=V_{HD}V_{DD}^{-1}$. Transform the response, offset and every design
+column (including the intercept) by $z_H-Az_D$. The resulting error has
+zero covariance with the discovery error, hence is independent of it by
+joint normality. Whitening by the Schur complement $V_{HH}-AV_{DH}$
+recovers \eqref{eq:heldoutF}. The exact reference requires a fixed
+covariance shape and a correctly specified reduced mean.
+
+\paragraph{Simulation under group deletion.}
+For other outcomes let $T_g=2(\ell_1-\ell_0)$ denote the improvement
+in twice the fitted log likelihood, partial log likelihood or the
+corresponding decrease in unit deviance. Holding the design and selected
+groups fixed, we generate $B$ validation responses from the fitted
+deletion model and refit both models for each draw \citep{davison1997}.
+With $b$ successful replicates satisfying $T_g^\ast\geq T_g$ and $f$
+failed fits we use
+\[
+  \widehat p_g=\frac{1+b+f}{B+1}.
+\]
+Counting failed draws in the upper tail prevents failures from improving
+the evidence. A failed observed fit produces no decision. We report
+binomial Monte Carlo intervals \citep{clopper1934} for the unadjusted
+tail probability, allowing failed draws to fall on either side.
+These intervals measure simulation uncertainty conditional on the fitted
+null. Estimating nuisance parameters makes the bootstrap approximate.
+Only the Gaussian linear model uses an analytic $F$ law. For other
+families the optional $F$-type statistic divides the gain by the number
+of restrictions and, where appropriate, the fitted null dispersion.
+Applying the same positive divisor to every replicate preserves the tail
+count. For \eqref{eq:heldoutF} we can simulate the pivot directly.
+
+We preserve binomial trial counts, compositional row totals and offsets.
+Multinomial and Dirichlet--multinomial models give one joint test across
+categories. Negative binomial size is fixed from discovery. For mixtures
+we refit the structural-zero fraction, and for Student and Tobit models
+we refit the scale. Quasi-likelihood specifies moments only. We use
+$\phi\,\mathrm{Poisson}(\mu/\phi)$ for quasi-Poisson responses and
+Bernoulli, beta-binomial or beta draws for binary, grouped or continuous
+proportions, respectively. Cox simulations use a piecewise exponential
+baseline from Breslow hazard increments and an independent censoring
+distribution fitted by reverse Kaplan--Meier. These working assumptions
+affect calibration. A GEE working correlation alone cannot specify a
+joint outcome distribution for bootstrap sampling.
+
+\paragraph{Multiple outcomes, groups and folds.}
+For separate outcome columns we use a Bonferroni test of the joint null
+across channels for each selected group. Within validation fold $k$,
+Holm's procedure \citep{holm1979} controls family-wise error or the
+Benjamini--Yekutieli procedure \citep{benjamini2001by} controls the
+false discovery rate, given conditionally valid $p$-values.
+For $K$ prespecified folds we use level $\alpha/K$ per fold. Equivalently,
+multiply the smallest within-fold adjusted value for each group by $K$
+and cap at one. Empty folds still count. A group never selected remains
+untested.
+
+To see why overlap of the discovery samples is allowed, consider groups
+that are null in every relevant deletion model. Let $R_k$ be the set
+rejected in fold $k$, $V_k$ its number of false rejections, $R=\bigcup_k R_k$
+and $V$ the number of false rejections in $R$. Then
+\[
+  \Prob(V>0)\leq\sum_k\Prob(V_k>0),\qquad
+  \frac{V}{\max(1,|R|)}
+  \leq\sum_k\frac{V_k}{\max(1,|R_k|)}.
+\]
+The first inequality yields the family-wise bound. Taking expectations
+in the second gives the false discovery rate bound when that criterion
+is used within folds. Neither argument uses independence across folds.
+For the parametric bootstrap the bounds inherit the approximation in
+the individual tests.
+
+\paragraph{Implementation.}
+\code{gselect\_holdout()} runs selection within each split, including the
+iterative screen for packed PLINK input. Only active and compulsory
+genotypes are needed for validation. With a separate validation cohort
+\code{validate\_groups()} performs these refits when passed
+\code{method = "auto"}. The native C++17 code partitions the simulations
+into fixed blocks with a separate random stream per block. OpenMP
+schedules these blocks across workers without changing the draws when
+the thread count changes on the same build.
+
+\subsection{Split-sample universal likelihood ratios}
 \label{sec:universal}
 
-Whenever independent validation samples $(X_{\text{val}}, Y_{\text{val}})$ are available (e.g.\ via sample splitting in GWAS, clinical cohorts, or ecological surveys), \code{validate\_groups(fit, X\_val, y\_val)} computes exact finite-sample likelihood-ratio \emph{universal e-values} \citep{wasserman2020} for every selected group $g \in \widehat S$:
+An alternative question is how well the prediction fixed in discovery
+performs relative to the best deletion model on new data.
+The default \code{method = "universal"} of \code{validate\_groups()}
+uses the split likelihood ratio \citep{wasserman2020}
 \begin{equation}
-  E_g \;=\; \frac{L_{\text{val}}\big(\widehat\theta_{\text{tr}}\big)}{\sup_{\theta \in \Theta_{0,g}} L_{\text{val}}(\theta)} \;=\; \exp\!\left(\tfrac{1}{2}\Big[\inf_{\theta \in \Theta_{0,g}} D_{\text{val}}(\theta) / \phi - D_{\text{val}}(\widehat\theta_{\text{tr}}) / \phi\Big]\right).
+  E_g = \frac{L_{\mathrm{val}}(\widehat\theta_{\mathrm{tr}})}
+                   {\sup_{\theta\in\Theta_{0,g}} L_{\mathrm{val}}(\theta)}.
   \label{eq:evalue}
 \end{equation}
-Because $\widehat\theta_{\text{tr}}$ is frozen from the training data while the denominator maximises the validation likelihood over the composite null $\Theta_{0,g}$, Markov's inequality guarantees $\E_{H_{0,g}}[E_g] \le 1$ in \emph{exact finite samples}—with zero asymptotic approximations, zero regularity requirements, and complete validity under arbitrary post-selection conditioning, nonnegativity constraints, and misspecified active-set sizes (Theorem~\ref{thm:universal} in Appendix~\ref{app:inference}).
+For a proper predictive density, a reduced family containing the true
+null distribution and a denominator at least as large as its likelihood,
+$\E_{H_{0,g}}[E_g\mid D]\leq 1$
+(Theorem~\ref{thm:universal} in Appendix~\ref{app:inference}).
+A quasi-deviance or an unconverged nuisance fit alone cannot provide
+this guarantee.
 
-\auto\ supports three nested null hypotheses $\Theta_{0,g}$:
-\begin{itemize}
-  \item \code{null = "subspace"} (default): profiles the validation MLE over all surviving active groups $\widehat S \setminus \{g\}$ plus mandatory terms $W$ (using exact QR projection for Gaussian/GLS—with unknown-variance profiling when $\phi$ was estimated—and compiled C++ fixed-support IRLS for all other families), testing the strict conditional null $H_{0,g}: \beta_g = 0$ with free nuisance amplitudes on all other selected predictors.
-  \item \code{null = "scale"}: keeps deleted linear predictors frozen but profiles unknown Gaussian residual variance.
-  \item \code{null = "fixed"}: evaluates the exact deleted frozen density $p_{-g}$. For large sparse multichannel matrices (such as $10{,}000\times 550$ GC/MS chromatograms), \code{validate\_groups()} exploits an $O(\mathrm{nnz}(X_g)\cdot m)$ local row-update path that touches only the $\sim 25$ non-zero rows affected by peak $g$ rather than recomputing the full $5.5\times 10^6$-entry matrix product—evaluating all $1{,}000$ peaks in seconds!
-\end{itemize}
+The default \code{null = "subspace"} profiles the coefficients of the
+other selected and mandatory terms. For Gaussian data with unknown
+variance we also profile the residual variance. With
+\code{null = "scale"} the deletion prediction is fixed and only the
+Gaussian scale varies. With \code{null = "fixed"} both predictions are
+fixed, which permits local evaluation on the rows affected by a sparse
+group. These hypotheses differ in the freedom given to the nuisance
+parameters.
 
 Given prior test weights $w_g > 0$ ($\sum_{g\in\widehat S} w_g = 1$, default uniform $1/|\widehat S|$), multiplicity control is exact under \emph{arbitrary} inter-test dependence:
 \begin{itemize}
@@ -31,7 +163,12 @@ Given prior test weights $w_g > 0$ ($\sum_{g\in\widehat S} w_g = 1$, default uni
 \subsection{Exact Conditional Quadratic-Ray Selective Inference (\texorpdfstring{\code{selective\_inference()}}{selective\_inference()})}
 \label{sec:selective}
 
-In small-sample comparative biology (such as the $n = 112$ \code{ape::carnivora} phylogeny in Section~\ref{sec:phylo}), splitting the dataset discards half the species and severely erodes power. For any enumerated signed Gaussian or GLS / Phylogenetic GLS fit (\code{exact = TRUE}, or automatic for $G \le 10$), \code{selective\_inference(fit)} uses 100\% of the data with zero sample splitting by conditioning on the \emph{exact} selection event $\{\widehat S(Y) = S_{\text{obs}}\}$ \citep{lee2016,tibshirani2016}.
+Splitting a small comparative data set, such as the 91 species in
+Section~\ref{sec:phylo}, leaves few observations in each analysis.
+For enumerated signed Gaussian or GLS fits with fixed covariance shape,
+\code{selective\_inference()} conditions on the entire selection event
+$\{\widehat S(Y) = S_{\mathrm{obs}}\}$ using all the data
+\citep{lee2016,tibshirani2016}.
 
 Working in whitened coordinates $\widetilde Y$ and orthogonalising group $g$ against the remaining nuisance predictors ($X_{-g}$ within either \code{target = "selected"} or \code{target = "full"}) produces an orthonormal basis $Q_g$ of dimension $r_g$. Decompose $\widetilde Y = y_\perp + t_{\text{obs}} u$, where $t_{\text{obs}} = \|Q_g^\top \widetilde Y\|_F \ge 0$ and $u = Q_g Q_g^\top \widetilde Y / t_{\text{obs}}$ is the unit direction. Perturbing $\widetilde Y(t) = y_\perp + t u$ along the ray $t \ge 0$ leaves all competing model scores $\|Q_r^\top \widetilde Y(t)\|_F^2$ strictly \emph{quadratic} in $t$. Consequently, the exact conditioning set
 \begin{equation}
@@ -58,7 +195,7 @@ which are \emph{strictly independent} conditional on the true mean $\mu = X\beta
 \subsection{Exact Poisson Count Thinning (\texorpdfstring{\code{confirm\_thinning()}}{confirm\_thinning()})}
 \label{sec:thinning}
 
-For single-sample count matrices—notably a $10{,}000 \times 550$ GC/MS chromatogram or a single-cell RNA-seq dataset where deleting rows destroys peak shapes or cell states—\code{confirm\_thinning(X, y, train\_frac)} exploits classical Poisson binomial thinning \citep{neufeld2024}: drawing $Y_{\text{tr}} \sim \mathrm{Binomial}(Y, \rho)$ and setting $Y_{\text{val}} = Y - Y_{\text{tr}}$. Because independent thinning of $Y_{ik} \sim \mathrm{Poisson}(\mu_{ik})$ produces strictly independent $Y_{\text{tr},ik} \sim \mathrm{Poisson}(\rho \mu_{ik})$ and $Y_{\text{val},ik} \sim \mathrm{Poisson}((1-\rho)\mu_{ik})$ on the \emph{exact same} design matrix $X$, \auto\ fits \code{gselect()} on $Y_{\text{tr}}$, rescales the frozen intensity estimates cleanly by $(1-\rho)/\rho$ (for identity link) or adds offset $\log((1-\rho)/\rho)$ (for log link), and runs fast $O(\mathrm{nnz})$ universal validation on $Y_{\text{val}}$. Moreover, passing a vector of thinning fractions \code{train\_frac = c(0.5, 0.5, ...)} pools per-split e-values via $E_g^{\text{pool}} = B^{-1} \sum_{b=1}^B (E_{b,g} / |\widehat S_b|)$, reducing Monte Carlo thinning variance while preserving exact finite-sample FWER/FDR validity (Theorem~\ref{thm:thinning} in Appendix~\ref{app:inference}).
+A random split of the rows can break a chromatographic peak across two samples. For independent Poisson counts, \code{confirm\_thinning()} instead uses binomial thinning \citep{neufeld2024}. It draws $Y_{\text{tr}} \sim \mathrm{Binomial}(Y, \rho)$ and sets $Y_{\text{val}} = Y - Y_{\text{tr}}$. Because independent thinning of $Y_{ik} \sim \mathrm{Poisson}(\mu_{ik})$ produces strictly independent $Y_{\text{tr},ik} \sim \mathrm{Poisson}(\rho \mu_{ik})$ and $Y_{\text{val},ik} \sim \mathrm{Poisson}((1-\rho)\mu_{ik})$ on the \emph{exact same} design matrix $X$, \auto\ fits \code{gselect()} on $Y_{\text{tr}}$, rescales the frozen intensity estimates cleanly by $(1-\rho)/\rho$ (for identity link) or adds offset $\log((1-\rho)/\rho)$ (for log link), and runs fast $O(\mathrm{nnz})$ universal validation on $Y_{\text{val}}$. Moreover, passing a vector of thinning fractions \code{train\_frac = c(0.5, 0.5, ...)} pools per-split e-values via $E_g^{\text{pool}} = B^{-1} \sum_{b=1}^B (E_{b,g} / |\widehat S_b|)$, reducing Monte Carlo thinning variance while preserving exact finite-sample FWER/FDR validity (Theorem~\ref{thm:thinning} in Appendix~\ref{app:inference}).
 
 \subsection{Cluster-Robust Liang--Zeger Sandwich Wald (\texorpdfstring{\code{sandwich\_inference()}}{sandwich\_inference()})}
 \label{sec:sandwich}
@@ -72,15 +209,16 @@ where $H = X_A^\top W X_A$ is the model bread and $U_c = \sum_{i\in c} x_{i,A} r
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Harmonised post-selection inference suite in \auto.} All five functions share a uniform \code{control = "FWER" | "FDR"} interface and return standardised decision tables.}
+\caption{\textbf{Inference after selection in \auto.} The choice depends on the available independent observations and the sampling model.}
 \label{tab:inference}
 \scriptsize
 \renewcommand{\arraystretch}{1.16}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.05cm} >{\raggedright\arraybackslash}p{2.35cm} >{\raggedright\arraybackslash}p{2.45cm} >{\raggedright\arraybackslash}X@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{2.35cm} >{\raggedright\arraybackslash}p{2.45cm} >{\raggedright\arraybackslash}X@{}}
 \toprule
-\textbf{Function} & \textbf{Best Use Case} & \textbf{Error Guarantee} & \textbf{Mechanism \& Requirements} \\
+\textbf{Function} & \textbf{Best Use Case} & \textbf{Calibration} & \textbf{Mechanism \& Requirements} \\
 \midrule
-\code{validate\_groups()} & External validation / sample split (any family) & Exact finite-sample FWER / FDR (any dep.) & Universal LRT e-values (\code{"subspace"}, \code{"scale"}, \code{"fixed"}); weighted e-Bonf.\ / e-BH; $O(\mathrm{nnz})$ sparse deletion \\
+\code{gselect\_holdout()} & Split or rotate folds & Exact Gaussian $F$ or fitted-null bootstrap & Repeat selection on discovery rows, refit both models on validation rows and adjust across groups and folds \\
+\code{validate\_groups()} & External validation & Refitted tests or universal e-values & \code{"auto"} refits both models. Universal inference uses a fixed predictive density and a valid null likelihood bound \\
 \code{selective\_inference()} & Small-$G$ Gaussian / GLS / Phylo-GLS (100\% data) & Exact conditional FWER / FDR & Closed-form quadratic-ray intersection; truncated $\chi_{r_g}$ (known $\phi$) or $\mathrm{Beta}(r_g/2, \nu/2)$ (unknown $\phi$) \\
 \code{select\_fission()} & Single Gaussian / GLS dataset at any $p \gg n$ & Exact finite-sample FWER / FDR & Independent noisy split $Y \pm \gamma^{\pm 1} Z$; known variance $\phi$; universal e-values on $Y_{\text{val}}$ \\
 \code{confirm\_thinning()} & Single Poisson count matrix (GC/MS, scRNA) & Exact finite-sample FWER / FDR & Exact binomial count thinning $Y_{\text{tr}} \sim \mathrm{Bin}(Y, \rho)$; single or multi-split e-value pooling \\

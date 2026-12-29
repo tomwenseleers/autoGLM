@@ -11,7 +11,7 @@ destination: ../docs
 home:
   title: "autoSelect — Unified best subset and group selection for GLMs, GLS, and GEE"
   description: >-
-    One lean, OpenMP-parallelised R/C++17 framework for best subset and best subset of groups selection across 13 GLM & extended families (including ZIP, ZINB, Dirichlet-Multinomial, Student-t, Tobit), CLR multinomial, Cox survival, native NA responses, Phylogenetic GLS, clustered/phylogenetic GEE, 1M-variable dense ISIS, 10k x 10k x 550 nonnegative GC/MS deconvolution, and exact universal/selective inference.
+    Best subset and group selection in R for 15 outcome families, GLS and GEE. Test selected predictors on held-out data with partial F tests or multithreaded parametric bootstraps.
 template:
   bootstrap: 5
   math-rendering: katex
@@ -61,8 +61,9 @@ reference:
   - select_cox
   - phylo_cov
 - title: Harmonised Post-Selection & Selective Inference
-  desc: Exact finite-sample FWER and FDR confirmation via split-sample universal e-values, exact quadratic-ray selective conditioning, Gaussian data fission, Poisson count thinning, and cluster-robust sandwich Wald tests.
+  desc: Test selected groups on independent observations or use conditional inference, data fission, Poisson thinning and cluster-robust Wald tests.
   contents:
+  - gselect_holdout
   - validate_groups
   - selective_inference
   - select_fission

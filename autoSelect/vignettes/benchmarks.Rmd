@@ -61,18 +61,33 @@ Use `family = binomial()` and a 0/1 response for the binary trait. The scan read
 
 For each of three folds we repeated the entire genome-wide screen on the other two folds, keeping recorded relatives together. We tested the selected SNPs using only the held-out outcomes. Here we show how many SNPs from each original fit were **reselected** at least once and how many of those passed each test after adjustment at 5%.
 
-| Trait and panel | Original calls | Reselected | Universal | Null simulation |
+| Trait and panel | Original calls | Reselected | Universal | Held-out refit |
 |:---|---:|---:|---:|---:|
 | Quantitative, all individuals | 49 | 49 | 49 | 49 |
 | Quantitative, founders and PCs | 49 | 49 | 48 | 49 |
 | Binary, all individuals | 12 | 9 | 3 | 9 |
 | Binary, founders and PCs | 9 | 1 | 0 | 1 |
 
-The universal test compares predictions from discovery with the best reduced model fitted on the validation fold. The null simulation compares models refitted on that fold. It uses the exact Gaussian $F$ distribution for quantitative outcomes and a parametric bootstrap for binary outcomes. See [the calculation and assumptions](https://tomwenseleers.github.io/autoSelect/articles/inference.html#plink-inference).
+The universal test compares predictions from discovery with the best reduced model fitted on the validation fold. The held-out test compares two models refitted on that fold. It uses the exact Gaussian $F$ distribution for quantitative outcomes and a parametric bootstrap for binary outcomes. See [the calculation and assumptions](https://tomwenseleers.github.io/autoSelect/articles/inference.html#plink-inference).
 
 All 49 quantitative selections in the full panel had adjusted universal $P\leq 7.1\times10^{-9}$. The proxy in the founder analysis also passed ($P=0.00253$). Across the three discovery fits, 55 distinct SNPs entered for the full-panel quantitative trait. The universal test supported 52, including three outside the planted set. As a diagnostic, we added the missed simulated SNP to each validation model for the founder sample. The proxy’s partial $R^2$ fell from 8.9–10.0% to at most 0.12%, and its three unadjusted partial-test p-values rose from below $3\times10^{-18}$ to 0.54, 0.34 and 0.87. The proxy carried the signal of the omitted SNP.
 
-In the adjusted binary example, the three discovery fits selected one, zero and zero SNPs. The sole reselected marker had a bootstrap $P=0.00090$ from 17 exceedances in 19,999 draws, or $0.0027$ after adjustment across folds. The exact 95% binomial interval for the simulated tail probability was 0.00050–0.00136. It quantifies Monte Carlo uncertainty. The other eight original calls were **untested**. Splitting the data costs power, particularly with few cases.
+In the founder analysis with ten PCs, the binary discovery fits selected
+one, zero and zero SNPs. For the sole test, 20 of 19,999 simulated
+likelihood gains reached the observed value. The raw bootstrap p-value
+was **0.00105** and the three-fold adjusted value was **0.00315**. The
+95% binomial interval for the raw tail probability was 0.00061–0.00154.
+The other eight original calls were **untested**. Splitting the data costs
+power, particularly with few cases.
+
+We reran the [native refits](https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/plink_gwas/results/native_validation.csv)
+on the saved validation designs. Across all **316 fold-specific tests**,
+the adjusted decisions agreed with independent R simulations. On eight
+threads, 297 quantitative tests took **0.75 s** with 99,999 simulated F
+pivots per test. The 19 logistic tests took **95.3 s** with 19,999
+simulated outcomes and two refits per draw. These times exclude discovery.
+No bootstrap draw failed. For routine Gaussian analyses the default
+analytical F test avoids simulation.
 
 Why did the universal test give an adjusted p-value of one for that SNP? The validation fit gained 5.43 log-likelihood units by including the marker. Freezing the discovery coefficients cost 5.36 units. Refitting just the intercept and ten PCs with the SNP coefficient held fixed recovered 4.99 units. The universal test therefore had little evidence from the frozen predictions even though the SNP improved the refitted model.
 
@@ -95,6 +110,79 @@ We then asked how often **any SNP in a validation fold** would pass Holm's test 
 The intervals describe Monte Carlo uncertainty in the bootstrap rejection rates. The [checks](https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/plink_gwas/results/family_null.csv) used fixed discovery sets and a smaller simulation budget per test. They quantify errors within a fold under the specified logistic models. They cannot establish genome-wide error control when relevant predictors are missing or the model is misspecified.
 
 The [reproduction scripts](https://github.com/tomwenseleers/autoSelect/tree/main/benchmarks/plink_gwas) include the [24 results](https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/plink_gwas/results/observed.csv), LD checks and the [held-out tests](https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/plink_gwas/results/confirmation.csv). Timings are wall seconds per fit or scan with up to 12 threads on an Intel Core i9-11950H running Windows with 64 GB RAM. They exclude common file preparation, PC calculation, clumping, scoring and the separate validation fits. These are two simulated traits with equal positive nonzero entries in the supplied effect files. They illustrate recovery of a known support on correlated genotypes. They do not establish genome-wide error rates or associations with real traits.
+
+## Calibration across 15 outcome families {#held-out-calibration}
+
+**How often does an uninformative predictor pass the test?** We simulated
+1,000 independent validation responses for each family on a fixed design
+of 160 rows. One covariate affected the response. A second, prespecified
+predictor had zero effect. At a nominal 5%, the tests rejected it in
+**4.2–6.0%** of trials. All 15 pointwise 95% binomial intervals included
+5%. We used `validate_groups(..., method = "auto")`, giving an analytic
+partial F test for Gaussian linear regression and 199 parametric bootstrap
+draws per test for the other families. All 15,000 observed comparisons
+and 2,786,000 null draws completed successfully.
+
+![Observed rejection rates and pointwise 95% intervals across 15 families. A shows one prespecified null group. B and C show the probability of any false rejection after selecting from six null candidates using one split and three folds.](figures/holdout_calibration.png){width=100%}
+
+**What changes when the data choose the subset?** We ran
+[`gselect_holdout()`](https://tomwenseleers.github.io/autoSelect/reference/gselect_holdout.html)
+on another 15,000 data sets. Each had one mandatory effect, six correlated
+null candidates and 300 observations. AIC selected a subset on 200 rows.
+We tested each selected group on the remaining 100 using Holm adjustment,
+with 599 draws per non-Gaussian test. We compared the first split at 5%
+with three rotating folds at 5% divided by three per fold. A data set in
+which no candidate entered counts as no rejection.
+
+The table gives **counts out of 1,000 data sets per family**. A selection
+means at least one group entered the discovery model. A rejection means
+at least one such group passed the held-out test. For three folds, each
+data set still counts once.
+
+| Outcome | Selected, one split | Rejected, one split | Selected, three folds | Rejected, three folds |
+|:---|---:|---:|---:|---:|
+| Gaussian | 644 | 43 | 940 | 26 |
+| Student t | 655 | 34 | 933 | 18 |
+| Tobit | 714 | 24 | 959 | 24 |
+| Gamma | 659 | 29 | 933 | 30 |
+| Inverse Gaussian | 635 | 31 | 940 | 29 |
+| Binomial | 664 | 27 | 937 | 22 |
+| Quasi-binomial | 641 | 34 | 936 | 23 |
+| Poisson | 653 | 34 | 926 | 32 |
+| Quasi-Poisson | 653 | 35 | 934 | 20 |
+| Negative binomial | 612 | 30 | 920 | 26 |
+| Zero-inflated Poisson | 669 | 34 | 929 | 25 |
+| Zero-inflated NB | 667 | 27 | 937 | 31 |
+| Multinomial | 579 | 31 | 888 | 36 |
+| Dirichlet-multinomial | 0 | 0 | 2 | 0 |
+| Cox | 644 | 25 | 929 | 35 |
+
+Across the three folds, 40,596 tests and 22,584,696 bootstrap draws
+completed successfully. For the Dirichlet–multinomial, AIC selected a
+candidate in only two of the 1,000 data sets. The zero rejections here
+mainly reflect sparse selection. Panel A gives a more informative check
+of the test itself for this family.
+The [full results](https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/holdout/results/pipeline_null.csv)
+include the number of tests, simulation draws and binomial intervals.
+These family-wise error rates apply when all six candidates are null.
+
+**Does a genuine group survive validation?** We then simulated two active
+predictors as one group, four inactive predictors and a compulsory
+covariate. Using one split, AIC selected the active group in all 1,500
+simulations. The held-out tests confirmed it in **1,480** of them,
+including 81 of 100 binomial and 99 of 100 Cox data sets. These [positive
+controls](https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/holdout/results/positive_control.csv)
+used a partial F statistic for linear Gaussian outcomes and its
+bootstrap-calibrated analogue with 199 draws for the other families.
+Power depends on the simulated effects, trial counts and noise level.
+
+The [scripts and results](https://github.com/tomwenseleers/autoSelect/tree/main/benchmarks/holdout)
+also compare 64 observed statistics for single predictors and two-column
+groups across 32 combinations of family, link and response format.
+The largest absolute difference from independent R fits was below
+$7.4\times10^{-11}$. See the [inference guide](https://tomwenseleers.github.io/autoSelect/articles/inference.html#held-out-tests)
+for the sampling assumptions. These simulations do not cover every degree
+of overdispersion, dependence or model misspecification.
 
 ## 1. One-Million-Variable Dense Gaussian & $10{,}000 \times 10{,}000 \times 550$ GC/MS Deconvolution
 

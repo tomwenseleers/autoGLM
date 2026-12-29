@@ -18,6 +18,7 @@ The [benchmark article](https://tomwenseleers.github.io/autoSelect/articles/benc
 | [marginal_overlap.csv](results/marginal_overlap.csv) | How many of the joint selections pass each marginal cutoff |
 | [fold_counts.csv](results/fold_counts.csv) | Discovery sample sizes, selected counts and held-out tests by fold |
 | [confirmation.csv](results/confirmation.csv) | Universal and classical tests across folds, with and without restricting the summary to the original selections |
+| [native_validation.csv](results/native_validation.csv) | Held-out refits in autoSelect 0.1.4, with run times and numerical checks against R |
 | [bootstrap_counts.csv](results/bootstrap_counts.csv) | Null simulation results for the same hypotheses |
 | [calibration.csv](results/calibration.csv) | Single-test rejection frequencies under two specified logistic null models |
 | [proxy_check.csv](results/proxy_check.csv) | Partial associations of the linked proxy before and after restoring the missed simulated marker |
@@ -57,11 +58,13 @@ Rscript --vanilla pack_report.R
 python validate_private.py
 Rscript --vanilla proxy_diagnostic.R
 Rscript --vanilla probit_check.R
+Rscript --vanilla native_validation.R 8
+Rscript --vanilla check_holdout.R
 Rscript --vanilla calibration.R 4
 Rscript --vanilla family_null.R 4
 ```
 
-Use a fresh private directory when changing an input or a setting. Completed PLINK and discovery steps are reused. The published runs used a Windows laptop with an Intel Core i9-11950H and 64 GB RAM, up to 12 threads per scan or fit, PLINK 2 v2.0.0-b.1.6 AVX2 (8 December 2026), R 4.5.0 with autoSelect 0.1.3, Python 3.13.9 and zstandard 0.24.0. Timings exclude QC, format conversion, PC estimation, clumping, scoring and the subsequent validation experiments.
+Use a fresh private directory when changing an input or a setting. Completed PLINK and discovery steps are reused. The original genome-wide runs used a Windows laptop with an Intel Core i9-11950H and 64 GB RAM, up to 12 threads per scan or fit, PLINK 2 v2.0.0-b.1.6 AVX2 (8 December 2026), R 4.5.0 with autoSelect 0.1.3, Python 3.13.9 and zstandard 0.24.0. Timings exclude QC, format conversion, PC estimation, clumping, scoring and the subsequent validation experiments.
 
 ## What was fitted
 
@@ -79,6 +82,10 @@ Inference on the original selection would have to account for the genome-wide sc
 In each rotation, `infer.R` hides the validation outcomes before rerunning the whole genome-wide selection. `validate_groups()` tests the selected model by comparing the frozen discovery likelihood with the largest validation likelihood in the model omitting the tested SNP. The small design passed to validation contains the intercept, all mandatory PCs where applicable and the selected SNPs. We reconstruct its predictions and check the likelihoods independently by QR projection or logistic regression. For binomial data we also use the entropy dual bound on the reduced-model likelihood and take the more conservative e-value. The Gaussian calculation profiles the unknown variance.
 
 The three-fold universal adjustment allocates equal weight to selected SNPs within each split and averages their weighted e-values across *all three* folds, with zero contribution from a fold that did not select the SNP. Classical held-out tests use a Gaussian partial F test or a logistic likelihood-ratio test. `bootstrap.R` simulates the exact Gaussian null pivot (99,999 draws) or simulates binary outcomes under the fitted reduced logistic model and refits both models (19,999 draws). The bootstrap tail probability is $(1+b)/(1+B)$ for $b$ exceedances in $B$ draws. We use Holm within each fold and a factor of three for the minimum across folds, separately for each trait and panel.
+
+The [native implementation](native_validation.R) in autoSelect 0.1.4 reuses those held-out designs. On eight OpenMP threads the Gaussian comparison took 0.75 s for 297 group tests with 99,999 simulated pivots each. The 19 logistic comparisons took 95.30 s with 19,999 refitted draws each. Across all 316 tests the largest discrepancy between the observed statistics and the independent R fits was below $1.3 \times 10^{-11}$. All adjusted decisions agreed. In the founder analysis the native random stream gave 20 exceedances for the sole binary test, hence $21/20{,}000=0.00105$ and an adjusted p-value of 0.00315. The R reference used a separate stream and gave 17 exceedances.
+
+For a new analysis `gselect_holdout("cohort.bed", y, folds = pedigree, ic = "support", ncores = 8)` runs discovery and validation in one call. Supply fold labels in `.fam` order, a 0/1 phenotype and `family = binomial()` for case-control data. The optional [packed-input check](check_holdout.R) exercises this interface on each 10,000-variant candidate panel and verifies the held-out statistics against direct R fits. The [inference guide](https://tomwenseleers.github.io/autoSelect/articles/inference.html#held-out-tests) describes the error adjustment and the working distributions for other outcomes.
 
 `private_*_full_selections.csv` contains the original selections. A blank p-value means the SNP never entered a discovery model in the three rotations. `private_*_boot_results.csv` includes the full union of discovery sets. A low adjusted p-value can support an LD proxy if the corresponding planted SNP was absent from the model. The reported tests condition on discovery in the split fits, with the usual independence and model assumptions. They do not condition on the complete initial selection event or test biological causality.
 

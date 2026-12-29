@@ -33,7 +33,7 @@ NumericMatrix screen_dense_cpp(const NumericMatrix& X,
   const double* hp = use_pre_h ? REAL(col_h) : nullptr;
   const int* gp = INTEGER(group_id);
 
-  int nt = 1;
+  [[maybe_unused]] int nt = 1;
 #ifdef _OPENMP
   nt = std::max(1, std::min(ncores, omp_get_max_threads()));
 #endif
@@ -186,7 +186,7 @@ NumericVector dense_col_norms_cpp(const NumericMatrix& X,
   const double* wp = has_w ? REAL(wt) : nullptr;
   NumericVector out(p);
   double* op = REAL(out);
-  int nt = 1;
+  [[maybe_unused]] int nt = 1;
 #ifdef _OPENMP
   nt = std::max(1, std::min(ncores, omp_get_max_threads()));
 #endif
@@ -230,7 +230,7 @@ List screen_dense_topk_cpp(const NumericMatrix& X,
   const double* wp = REAL(W_work);
   const int* gp = INTEGER(group_id);
 
-  int nt = 1;
+  [[maybe_unused]] int nt = 1;
 #ifdef _OPENMP
   nt = std::max(1, std::min(ncores, omp_get_max_threads()));
 #endif
@@ -366,7 +366,7 @@ NumericMatrix screen_sparse_cpp(const IntegerVector& p_ptr,
   const double* wp = REAL(W_work);
   const int* gp = INTEGER(group_id);
 
-  int nt = 1;
+  [[maybe_unused]] int nt = 1;
 #ifdef _OPENMP
   nt = std::max(1, std::min(ncores, omp_get_max_threads()));
 #endif

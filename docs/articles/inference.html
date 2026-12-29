@@ -22,7 +22,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">autoSelect</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -65,12 +65,11 @@
 
 
 
-<p>Standard <span class="math inline">p</span>-values computed on the
-same dataset used to select a sparse model suffer from severe
-post-selection (“winner’s curse”) Type~I error inflation. Choose an
-inference procedure according to the response family, the search and the
-availability of independent observations. The procedures below support
-<code>control = "FWER"</code> or <code>control = "FDR"</code>.</p>
+<p>Selecting predictors and then testing them on the same responses can
+give very small p-values even when all candidate effects are zero. When
+independent observations are available, reserve some for testing before
+screening any predictors. This also works when discovery uses iterative
+screening, a sparse design or an out-of-core genotype file.</p>
 <table class="table">
 <colgroup>
 <col width="33%">
@@ -79,39 +78,259 @@ availability of independent observations. The procedures below support
 </colgroup>
 <thead><tr class="header">
 <th>Function</th>
-<th>Ideal Data Regime</th>
-<th>Exact Guarantee</th>
+<th>When to use it</th>
+<th>Reference distribution or adjustment</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
-<td><code><a href="../reference/validate_groups.html">validate_groups()</a></code></td>
-<td>Independent validation set / sample split (any family)</td>
-<td>Finite-sample FWER (e-Bonferroni) &amp; FDR (weighted e-BH)</td>
+<td><code><a href="../reference/gselect_holdout.html">gselect_holdout()</a></code></td>
+<td>Repeat discovery and test on unused rows</td>
+<td>Partial F or fitted-null bootstrap, then Holm or
+Benjamini–Yekutieli</td>
+</tr>
+<tr class="even">
+<td><code>validate_groups(..., method = "auto")</code></td>
+<td>A trained model and a separate cohort</td>
+<td>The same refitted tests</td>
+</tr>
+<tr class="odd">
+<td><code>validate_groups(..., method = "universal")</code></td>
+<td>Assess the frozen discovery prediction</td>
+<td>Split likelihood ratios and e-value adjustment</td>
 </tr>
 <tr class="even">
 <td><code><a href="../reference/selective_inference.html">selective_inference()</a></code></td>
-<td>Enumerated Gaussian / GLS / Phylo-GLS (100% of data)</td>
-<td>Exact conditional quadratic-ray (<span class="math inline">\chi</span> or Beta) <span class="math inline">p</span>-values</td>
+<td>Enumerated Gaussian or GLS search</td>
+<td>Conditional quadratic-ray <span class="math inline">\chi</span> or
+beta law</td>
 </tr>
 <tr class="odd">
 <td><code><a href="../reference/select_fission.html">select_fission()</a></code></td>
-<td>Single Gaussian / GLS dataset at arbitrary <span class="math inline">p \gg n</span>
-</td>
-<td>Finite-sample FWER / FDR via independent Gaussian split</td>
+<td>One Gaussian or GLS sample</td>
+<td>Gaussian data fission</td>
 </tr>
 <tr class="even">
 <td><code><a href="../reference/confirm_thinning.html">confirm_thinning()</a></code></td>
-<td>Single Poisson count matrix (GC/MS, scRNA-seq)</td>
-<td>Finite-sample FWER / FDR via binomial count thinning &amp;
-pooling</td>
+<td>Independent Poisson counts</td>
+<td>Binomial count thinning</td>
 </tr>
 <tr class="odd">
 <td><code><a href="../reference/sandwich_inference.html">sandwich_inference()</a></code></td>
-<td>Clustered / Phylogenetic GEE</td>
-<td>Cluster-robust Liang–Zeger sandwich Wald tests &amp; CIs</td>
+<td>Clustered or phylogenetic GEE</td>
+<td>Cluster-robust Wald tests and confidence intervals</td>
 </tr>
 </tbody>
 </table>
+<div class="section level2">
+<h2 id="held-out-tests">Held-out group tests<a class="anchor" aria-label="anchor" href="#held-out-tests"></a>
+</h2>
+<p>Suppose the first column is a compulsory adjustment variable, and
+columns two and three code a single term. We want to know whether that
+term improves the model once we have adjusted for the other selected
+predictors.</p>
+<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoSelect/">autoSelect</a></span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">173</span><span class="op">)</span></span>
+<span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">480</span> <span class="op">*</span> <span class="fl">8</span><span class="op">)</span>, <span class="fl">480</span>, <span class="fl">8</span><span class="op">)</span></span>
+<span><span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"age"</span>, <span class="st">"b1"</span>, <span class="st">"b2"</span>, <span class="st">"c"</span>, <span class="st">"d"</span>, <span class="st">"e"</span>, <span class="st">"f"</span>, <span class="st">"g"</span><span class="op">)</span></span>
+<span><span class="va">blocks</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"age"</span>, <span class="st">"block"</span>, <span class="st">"block"</span>, <span class="st">"c"</span>, <span class="st">"d"</span>, <span class="st">"e"</span>, <span class="st">"f"</span>, <span class="st">"g"</span><span class="op">)</span></span>
+<span><span class="va">eta</span> <span class="op">&lt;-</span> <span class="fl">0.3</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">+</span> <span class="fl">0.7</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span> <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span>, <span class="fl">3</span><span class="op">]</span> <span class="op">+</span> <span class="fl">0.6</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span>, <span class="fl">4</span><span class="op">]</span></span>
+<span><span class="va">y</span> <span class="op">&lt;-</span> <span class="va">eta</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gselect_holdout.html">gselect_holdout</a></span><span class="op">(</span><span class="va">X</span>, <span class="va">y</span>, group <span class="op">=</span> <span class="va">blocks</span>, always <span class="op">=</span> <span class="st">"age"</span>,</span>
+<span>                       ic <span class="op">=</span> <span class="st">"support"</span>, folds <span class="op">=</span> <span class="fl">3</span>, seed <span class="op">=</span> <span class="fl">41</span>, ncores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">out</span><span class="op">$</span><span class="va">groups</span></span>
+<span><span class="co">#&gt;   group times_selected times_tested      p_value     adjusted confirmed</span></span>
+<span><span class="co">#&gt; 1 block              3            3 7.034025e-23 1.406805e-22      TRUE</span></span>
+<span><span class="co">#&gt; 2     c              3            3 4.128101e-11 4.128101e-11      TRUE</span></span>
+<span><span class="va">out</span><span class="op">$</span><span class="va">tests</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"fold"</span>, <span class="st">"group"</span>, <span class="st">"stat"</span>, <span class="st">"df1"</span>, <span class="st">"df2"</span>, <span class="st">"p_value"</span>, <span class="st">"adjusted"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;   fold group     stat df1 df2      p_value     adjusted</span></span>
+<span><span class="co">#&gt; 1    1 block 74.31009   2 155 2.344675e-23 4.689350e-23</span></span>
+<span><span class="co">#&gt; 2    1     c 53.34869   1 155 1.376034e-11 1.376034e-11</span></span>
+<span><span class="co">#&gt; 3    2 block 49.49867   2 155 2.379287e-17 4.758575e-17</span></span>
+<span><span class="co">#&gt; 4    2     c 40.89641   1 155 1.798768e-09 1.798768e-09</span></span>
+<span><span class="co">#&gt; 5    3 block 57.71763   2 155 1.844168e-19 3.688336e-19</span></span>
+<span><span class="co">#&gt; 6    3     c 44.07397   1 155 5.027274e-10 5.027274e-10</span></span></code></pre></div>
+<p>By default <code><a href="../reference/gselect_holdout.html">gselect_holdout()</a></code> holds out a random third of
+the rows once. Use <code>validation = 321:480</code> to specify those
+rows, or <code>folds = 3</code> to rotate the validation fold. A vector
+of fold labels keeps all observations on a subject or pedigree together.
+Choose folds independently of the outcomes. Perform supervised
+preprocessing and tuning on discovery rows only. A covariate such as an
+ancestry PC can be supplied separately in <code>covariates</code>.</p>
+<p><strong>What does a small p-value mean?</strong> Each comparison
+holds the selected groups fixed. We refit their coefficients on
+validation rows with and without the focal group. Both models retain the
+mandatory terms. A small p-value is evidence against the reduced model
+in this sample. An LD proxy for an omitted causal SNP can pass this
+test. A predictor that never entered a discovery fit has no test.
+Fitting on all rows first and restricting discovery to the resulting
+shortlist would invalidate the split.</p>
+<div class="section level3">
+<h3 id="an-independent-cohort">An independent cohort<a class="anchor" aria-label="anchor" href="#an-independent-cohort"></a>
+</h3>
+<p>If discovery has already been completed on a separate sample, pass
+its <code><a href="../reference/gselect.html">gselect()</a></code> fit to <code><a href="../reference/validate_groups.html">validate_groups()</a></code>. A
+named validation design can contain just the selected and mandatory
+columns. Here we test counts with a log exposure offset and a negative
+binomial model.</p>
+<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">log_exposure</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">log</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Uniform.html" class="external-link">runif</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span>, <span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/NegBinomial.html" class="external-link">rnbinom</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/nrow.html" class="external-link">nrow</a></span><span class="op">(</span><span class="va">X</span><span class="op">)</span>, size <span class="op">=</span> <span class="fl">4</span>, mu <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="va">log_exposure</span> <span class="op">+</span> <span class="va">eta</span><span class="op">)</span><span class="op">)</span></span>
+<span><span class="va">tr</span> <span class="op">&lt;-</span> <span class="fl">1</span><span class="op">:</span><span class="fl">320</span></span>
+<span><span class="va">va</span> <span class="op">&lt;-</span> <span class="fl">321</span><span class="op">:</span><span class="fl">480</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gselect.html">gselect</a></span><span class="op">(</span><span class="va">X</span><span class="op">[</span><span class="va">tr</span>, <span class="op">]</span>, <span class="va">counts</span><span class="op">[</span><span class="va">tr</span><span class="op">]</span>, <span class="fu"><a href="../reference/select_nb.html">select_nb</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span>, offset <span class="op">=</span> <span class="va">log_exposure</span><span class="op">[</span><span class="va">tr</span><span class="op">]</span>,</span>
+<span>               group <span class="op">=</span> <span class="va">blocks</span>, always <span class="op">=</span> <span class="st">"age"</span>, ic <span class="op">=</span> <span class="st">"support"</span>, ncores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">z</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/validate_groups.html">validate_groups</a></span><span class="op">(</span><span class="va">fit</span>, <span class="va">X</span><span class="op">[</span><span class="va">va</span>, <span class="op">]</span>, <span class="va">counts</span><span class="op">[</span><span class="va">va</span><span class="op">]</span>, offset_val <span class="op">=</span> <span class="va">log_exposure</span><span class="op">[</span><span class="va">va</span><span class="op">]</span>,</span>
+<span>                     method <span class="op">=</span> <span class="st">"auto"</span>, B <span class="op">=</span> <span class="fl">999</span>, seed <span class="op">=</span> <span class="fl">41</span>, ncores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
+<span><span class="va">z</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"group"</span>, <span class="st">"stat"</span>, <span class="st">"df1"</span>, <span class="st">"p_value"</span>, <span class="st">"mc_lower"</span>, <span class="st">"mc_upper"</span>,</span>
+<span>      <span class="st">"adjusted"</span>, <span class="st">"failed"</span>, <span class="st">"status"</span><span class="op">)</span><span class="op">]</span></span>
+<span><span class="co">#&gt;   group      stat df1 p_value mc_lower    mc_upper adjusted failed status</span></span>
+<span><span class="co">#&gt; 1 block 197.76073   2   0.001        0 0.003685763    0.002      0     ok</span></span>
+<span><span class="co">#&gt; 2     c  87.40459   1   0.001        0 0.003685763    0.002      0     ok</span></span></code></pre></div>
+<p>The discovery fit determines the active columns and any fixed shape
+parameters. Coefficient signs can be constrained during discovery.
+Validation refits are unpenalised and two-sided. For ordinary
+multichannel responses we test the union of selected terms on each
+channel and use Bonferroni across channels. See
+<code>out$by_response</code> or <code>attr(z, "by_response")</code>.
+Preserve the order of the training outcomes. Multinomial and
+Dirichlet-multinomial models use a single joint test.</p>
+</div>
+<div class="section level3">
+<h3 id="test-statistic-and-reference-law">Test statistic and reference law<a class="anchor" aria-label="anchor" href="#test-statistic-and-reference-law"></a>
+</h3>
+<p>For Gaussian linear models let <span class="math inline">S_0,S_1</span> denote the residual sums of squares
+for the reduced and full validation models and <span class="math inline">r_0,r_1</span> their design ranks. Under the null
+and independent normal errors with common variance after whitening,</p>
+<p><span class="math display">
+F = \frac{(S_0-S_1)/(r_1-r_0)}{S_1/(n-r_1)}
+\ \sim\ F_{r_1-r_0,\,n-r_1}.
+</span></p>
+<p><code>method = "auto"</code> uses this exact tail probability for an
+identity link. <code>method = "bootstrap"</code> simulates the same
+pivot directly. Relative precision weights enter both refits. With known
+row covariance up to scale, <code><a href="../reference/gselect_holdout.html">gselect_holdout()</a></code> also accounts
+for covariance across the split. For discovery rows <span class="math inline">D</span> and held-out rows <span class="math inline">H</span> it subtracts <span class="math inline">V_{HD}V_{DD}^{-1}</span> times the discovery values
+from the held-out response, offset and each predictor including the
+intercept. It then whitens with <span class="math inline">V_{HH}-V_{HD}V_{DD}^{-1}V_{DH}</span>. For an
+independent external cohort supply <code>cov_val</code>. Estimating the
+covariance from the same validation outcomes would lose the exact F
+reference.</p>
+<p>For other outcomes <code>"auto"</code> uses the gain in twice the log
+likelihood, partial log likelihood or unit deviance. The bootstrap fits
+the deletion model, simulates a new response under it and refits both
+models on every draw. <code>method = "partial_F"</code> reports the gain
+per independent restriction, scaled by the null dispersion where
+appropriate. This uses the same fixed positive divisor for the observed
+and simulated gains, so they give the same tail probability. These rows
+are marked <code>bootstrap_F</code> and have no denominator degrees of
+freedom. Only Gaussian linear models use F tables.</p>
+<table class="table">
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead><tr class="header">
+<th>Outcome</th>
+<th>What the fitted null simulates</th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td>Gaussian with another link, Gamma, inverse Gaussian</td>
+<td>The fitted mean and null Pearson dispersion, with relative precision
+weights</td>
+</tr>
+<tr class="even">
+<td>Poisson and binomial</td>
+<td>Counts, binary 0/1 outcomes, or proportions with integer trial
+counts as <code>weights</code>
+</td>
+</tr>
+<tr class="odd">
+<td>Negative binomial</td>
+<td>NB2 with the size supplied or estimated in discovery</td>
+</tr>
+<tr class="even">
+<td>ZIP and ZINB</td>
+<td>Structural zeros plus a count law. Both models re-estimate the zero
+fraction in every draw</td>
+</tr>
+<tr class="odd">
+<td>Quasi-Poisson</td>
+<td>A scaled Poisson working law <span class="math inline">\phi\,\mathrm{Poisson}(\mu/\phi)</span>
+</td>
+</tr>
+<tr class="even">
+<td>Quasi-binomial</td>
+<td>Bernoulli for binary outcomes, beta-binomial for grouped trials,
+beta for fractional unit-weight data</td>
+</tr>
+<tr class="odd">
+<td>Student <span class="math inline">t</span> and Tobit</td>
+<td>Fitted scale, fixed degrees of freedom or left censoring limit.
+Supply a known limit with <code>select_tobit(lod = ...)</code>
+</td>
+</tr>
+<tr class="even">
+<td>Multinomial and Dirichlet-multinomial</td>
+<td>Joint count vectors with the observed row totals. The latter also
+fits concentration</td>
+</tr>
+<tr class="odd">
+<td>Cox</td>
+<td>Piecewise exponential event times from Breslow hazard increments and
+independent censoring estimated by reverse Kaplan–Meier, capped at the
+last follow-up</td>
+</tr>
+</tbody>
+</table>
+<p>The fitted-null bootstrap is approximate. Quasi-likelihood specifies
+moments, so its calibration also depends on the chosen working
+distribution. In particular, a single binary trial cannot identify
+extra-binomial variation. The Cox simulation assumes a common
+independent censoring law. Keep validation rows independent after any
+Gaussian whitening. A GEE working correlation alone cannot define a
+joint bootstrap. Use <code><a href="../reference/sandwich_inference.html">sandwich_inference()</a></code> for
+cluster-robust standard errors in the GEE model.</p>
+</div>
+<div class="section level3">
+<h3 id="choosing-the-number-of-draws-and-reading-the-output">Choosing the number of draws and reading the output<a class="anchor" aria-label="anchor" href="#choosing-the-number-of-draws-and-reading-the-output"></a>
+</h3>
+<p>With <span class="math inline">B</span> draws, <span class="math inline">b</span> successful gains at least as large as
+observed and <span class="math inline">f</span> failed refits, we report
+<span class="math inline">(1+b+f)/(1+B)</span>. Failed draws count
+towards the upper tail. Check <code>failed</code> and
+<code>status</code>. An unestimable observed test, for example a
+completely aliased group, has a missing p-value and still counts towards
+multiplicity. <code>mc_lower</code> and <code>mc_upper</code> bound the
+raw simulated tail probability using a 95% binomial interval, allowing
+the failed draws to be on either side. They quantify Monte Carlo
+uncertainty conditional on the fitted null. The same seed gives the same
+draws across thread counts on a given build.</p>
+<p>Within a fold, <code>control = "FWER"</code> uses Holm’s step-down
+adjustment. <code>control = "FDR"</code> uses Benjamini–Yekutieli. For
+<span class="math inline">K</span> folds, <code>out$groups</code>
+reports <span class="math inline">K</span> times the smallest
+within-fold value, capped at one, separately for raw and adjusted
+p-values. <code>out$tests</code> gives the individual fold values. Its
+decisions use <span class="math inline">\alpha/K</span>. Empty folds
+still count. For a group null in each relevant selected model, this rule
+allows dependence between folds provided the underlying tests are valid.
+A bootstrap inherits the accuracy of its fitted null.</p>
+<p>The smallest possible raw Monte Carlo p-value is <span class="math inline">1/(B+1)</span>. With <span class="math inline">m</span> groups in a fold and one outcome, the first
+Holm threshold is <span class="math inline">\alpha/(Km)</span>. For
+example, <span class="math inline">K=3</span>, <span class="math inline">m=50</span> and <span class="math inline">\alpha=0.05</span> require at least 2,999 draws to
+make a rejection possible. Use more for precision near the cutoff. The
+<a href="https://tomwenseleers.github.io/autoSelect/articles/benchmarks.html#held-out-calibration">calibration
+experiments</a> cover all 15 families. A <a href="https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/holdout/estimated_nuisance.R" class="external-link">further
+simulation</a> estimated negative-binomial size or the Tobit limit anew
+on each discovery sample. The <a href="https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/holdout/results/estimated_nuisance.csv" class="external-link">observed
+rejection rates</a> were 4.8% for NB2, 5.3% for zero-inflated NB2 and
+4.5% for Tobit at a nominal 5%. Validation holds the discovery estimate
+of size or censoring limit fixed. Use a known detection limit whenever
+possible.</p>
+</div>
+</div>
 <div class="section level2">
 <h2 id="plink-inference">Genome-wide selection with a separate validation fold<a class="anchor" aria-label="anchor" href="#plink-inference"></a>
 </h2>
@@ -122,11 +341,25 @@ on the surviving columns alone would ignore the screen and would give
 the wrong conditioning event.</p>
 <p>We kept recorded relatives in the same fold and rotated the
 validation fold three times. Each run of <code><a href="../reference/gselect.html">gselect()</a></code> sees
-only the discovery outcomes. The ten genotype PCs in the founder
-analysis enter every model. We retain the discovery coefficients and
-decode the selected SNPs for the held-out individuals. This lets
-<code>validate_groups(null = "subspace")</code> compare the frozen model
-with the best validation fit after dropping one SNP at a time.</p>
+only the discovery outcomes. With a packed file in <code>.fam</code>
+order, the current refitted analysis takes one call.</p>
+<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">gwas</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gselect_holdout.html">gselect_holdout</a></span><span class="op">(</span><span class="st">"cohort.bed"</span>, <span class="va">phenotype</span>, <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span><span class="op">)</span>, folds <span class="op">=</span> <span class="va">fold_id</span>,</span>
+<span>                        covariates <span class="op">=</span> <span class="va">pcs</span>, ic <span class="op">=</span> <span class="st">"support"</span>, B <span class="op">=</span> <span class="fl">19999</span>,</span>
+<span>                        seed <span class="op">=</span> <span class="fl">41</span>, ncores <span class="op">=</span> <span class="fl">8</span><span class="op">)</span></span>
+<span><span class="va">gwas</span><span class="op">$</span><span class="va">groups</span></span></code></pre></div>
+<p>The streaming <code>.bed</code> path is for one GLM response or a
+right-censored Cox outcome. For multichannel, joint, censored Gaussian
+or mixture models, pass a matrix. For example, on a small panel use
+<code>X &lt;- read_plink("cohort", impute = "mean")</code> to obtain the
+design. Keep the phenotype, fold assignments and any compulsory
+covariates in the same row order.</p>
+<p>For the universal test we keep the discovery fits. The ten genotype
+PCs in the founder analysis enter every model. We retain the discovery
+coefficients and decode the selected SNPs for the held-out individuals.
+This lets <code>validate_groups(null = "subspace")</code> compare the
+frozen model with the best validation fit after dropping one SNP at a
+time.</p>
 <p>Write <span class="math inline">S_b</span> for the selection from the
 two training folds and <span class="math inline">L_b</span> for the
 likelihood on fold <span class="math inline">b</span>. For <span class="math inline">j \in S_b</span> the split likelihood ratio is</p>
@@ -185,17 +418,17 @@ a direct biological effect or condition on having obtained the original
 model using all outcomes.</p>
 </div>
 <div class="section level2">
-<h2 id="split-sample-universal-e-values-validate_groups">1. Split-Sample Universal E-Values
+<h2 id="split-sample-universal-e-values-validate_groups">Split-Sample Universal E-Values
 (<code>validate_groups()</code>)<a class="anchor" aria-label="anchor" href="#split-sample-universal-e-values-validate_groups"></a>
 </h2>
-<p>Given an independent validation sample <code>(X_val, y_val)</code>,
-<code><a href="../reference/validate_groups.html">validate_groups()</a></code> evaluates exact likelihood-ratio
-universal e-values (Wasserman et al. 2020) against composite nulls
-(<code>"subspace"</code>, <code>"scale"</code>, or <code>"fixed"</code>)
-and controls exact finite-sample FWER (weighted e-Bonferroni) or FDR
-(weighted e-BH; Wang &amp; Ramdas 2022) under arbitrary inter-test
-dependence:</p>
-<div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
+<p>By default <code><a href="../reference/validate_groups.html">validate_groups()</a></code> freezes the discovery
+prediction. For a proper predictive density and a valid upper bound on
+the reduced likelihood, the split ratio is an e-value (Wasserman et
+al. 2020). Weighted e-Bonferroni and e-BH (Wang &amp; Ramdas 2022) then
+control FWER and FDR respectively. A quasi-deviance alone does not
+provide this density argument. Use <code>method = "auto"</code> for the
+refitted tests described above.</p>
+<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoSelect/">autoSelect</a></span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sim_select.html">sim_select</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">400</span>, p <span class="op">=</span> <span class="fl">100</span>, s <span class="op">=</span> <span class="fl">5</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span><span class="op">)</span>, signal <span class="op">=</span> <span class="fl">1.1</span>, seed <span class="op">=</span> <span class="fl">101</span><span class="op">)</span></span>
@@ -220,7 +453,7 @@ dependence:</p>
 <span><span class="co">#&gt; 9   x92 -33.994511 -16.9972554 1.000000000     FALSE</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="exact-conditional-quadratic-ray-selective-inference-selective_inference">2. Exact Conditional Quadratic-Ray Selective Inference
+<h2 id="exact-conditional-quadratic-ray-selective-inference-selective_inference">Exact Conditional Quadratic-Ray Selective Inference
 (<code>selective_inference()</code>)<a class="anchor" aria-label="anchor" href="#exact-conditional-quadratic-ray-selective-inference-selective_inference"></a>
 </h2>
 <p>When <span class="math inline">G</span> is small (<span class="math inline">G \le 10</span> or <code>exact = TRUE</code>) and
@@ -230,7 +463,7 @@ quadratic-ray conditioning set <span class="math inline">\{\widehat
 S(y(t)) = S_{\text{obs}}\}</span> in closed form—yielding exact
 truncated <span class="math inline">\chi</span> (known variance) or
 exact truncated Beta (unknown variance) post-selection <span class="math inline">p</span>-values:</p>
-<div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">202</span><span class="op">)</span></span>
 <span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">120</span> <span class="op">*</span> <span class="fl">8</span><span class="op">)</span>, <span class="fl">120</span>, <span class="fl">8</span>, dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="cn">NULL</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"x"</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">8</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">0.9</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span>, <span class="fl">1</span><span class="op">]</span> <span class="op">-</span> <span class="fl">0.7</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">120</span><span class="op">)</span></span>
@@ -252,14 +485,14 @@ exact truncated Beta (unknown variance) post-selection <span class="math inline"
 <span><span class="co">#&gt; 4   full FWER (Holm)</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="arbitrary-dimension-gaussian-data-fission-select_fission">3. Arbitrary-Dimension Gaussian Data Fission
+<h2 id="arbitrary-dimension-gaussian-data-fission-select_fission">Arbitrary-Dimension Gaussian Data Fission
 (<code>select_fission()</code>)<a class="anchor" aria-label="anchor" href="#arbitrary-dimension-gaussian-data-fission-select_fission"></a>
 </h2>
 <p>For a single high-dimensional Gaussian dataset (<span class="math inline">p \gg n</span>) with known variance <span class="math inline">\phi</span>, <code><a href="../reference/select_fission.html">select_fission()</a></code>
 constructs two independent noisy copies <span class="math inline">Y_{\text{tr}} = Y + \gamma Z</span> and <span class="math inline">Y_{\text{val}} = Y - \gamma^{-1} Z</span>, selects
 on <span class="math inline">Y_{\text{tr}}</span>, and runs exact
 subspace universal validation on <span class="math inline">Y_{\text{val}}</span>:</p>
-<div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">sim_hd</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sim_select.html">sim_select</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">250</span>, p <span class="op">=</span> <span class="fl">500</span>, s <span class="op">=</span> <span class="fl">5</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian</a></span><span class="op">(</span><span class="op">)</span>, signal <span class="op">=</span> <span class="fl">0.9</span>, seed <span class="op">=</span> <span class="fl">303</span><span class="op">)</span></span>
 <span><span class="va">fis</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/select_fission.html">select_fission</a></span><span class="op">(</span><span class="va">sim_hd</span><span class="op">$</span><span class="va">X</span>, <span class="va">sim_hd</span><span class="op">$</span><span class="va">y</span>, dispersion <span class="op">=</span> <span class="fl">1.0</span>, gamma <span class="op">=</span> <span class="fl">1.0</span>,</span>
 <span>                      ic <span class="op">=</span> <span class="st">"fdr"</span>, control <span class="op">=</span> <span class="st">"FWER"</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>, ncores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>
@@ -272,8 +505,7 @@ subspace universal validation on <span class="math inline">Y_{\text{val}}</span>
 <span><span class="co">#&gt; 5  x364 26.68028 1.293817e-11      TRUE</span></span></code></pre></div>
 </div>
 <div class="section level2">
-<h2 id="exact-poisson-count-thinning-confirm_thinning">4. Exact Poisson Count Thinning
-(<code>confirm_thinning()</code>)<a class="anchor" aria-label="anchor" href="#exact-poisson-count-thinning-confirm_thinning"></a>
+<h2 id="exact-poisson-count-thinning-confirm_thinning">Exact Poisson Count Thinning (<code>confirm_thinning()</code>)<a class="anchor" aria-label="anchor" href="#exact-poisson-count-thinning-confirm_thinning"></a>
 </h2>
 <p>For single-sample count matrices—such as a GC/MS chromatogram or a
 bulk RNA-seq count matrix where dropping rows would break peak
@@ -282,7 +514,7 @@ shapes—<code><a href="../reference/confirm_thinning.html">confirm_thinning()</
 \rho)</span> and validates on the exact independent complement <span class="math inline">Y_{\text{val}} = Y - Y_{\text{tr}}</span>. Passing a
 vector of fractions pools e-values across multiple thinnings with exact
 finite-sample FWER/FDR control:</p>
-<div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<div class="sourceCode" id="cb7"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">dc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/sim_deconv.html">sim_deconv</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">200</span>, p <span class="op">=</span> <span class="fl">200</span>, k <span class="op">=</span> <span class="fl">10</span>, m <span class="op">=</span> <span class="fl">20</span>, seed <span class="op">=</span> <span class="fl">404</span><span class="op">)</span></span>
 <span><span class="va">ct</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/confirm_thinning.html">confirm_thinning</a></span><span class="op">(</span><span class="va">dc</span><span class="op">$</span><span class="va">X</span>, <span class="va">dc</span><span class="op">$</span><span class="va">Y</span>, train_frac <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.5</span>, <span class="fl">0.5</span><span class="op">)</span>,</span>
 <span>                       family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="st">"identity"</span><span class="op">)</span>, intercept <span class="op">=</span> <span class="cn">FALSE</span>,</span>

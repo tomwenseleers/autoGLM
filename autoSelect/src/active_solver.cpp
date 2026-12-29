@@ -714,7 +714,7 @@ struct ProblemCtx {
         }
       }
     }
-    int nt = 1;
+    [[maybe_unused]] int nt = 1;
 #ifdef _OPENMP
     nt = std::max(1, std::min(ncores, omp_get_max_threads()));
 #endif

@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">autoSelect</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.3</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.4</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -117,7 +117,7 @@
       </dl></div><div class="section level2">
       <h2 id="harmonised-post-selection-selective-inference">Harmonised Post-Selection &amp; Selective Inference<a class="anchor" aria-label="anchor" href="#harmonised-post-selection-selective-inference"></a></h2>
 
-      <div class="section-desc"><p>Exact finite-sample FWER and FDR confirmation via split-sample universal e-values, exact quadratic-ray selective conditioning, Gaussian data fission, Poisson count thinning, and cluster-robust sandwich Wald tests.</p></div>
+      <div class="section-desc"><p>Test selected groups on independent observations or use conditional inference, data fission, Poisson thinning and cluster-robust Wald tests.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -126,10 +126,17 @@
 
       <dl><dt>
 
+          <code><a href="gselect_holdout.html">gselect_holdout()</a></code>
+
+        </dt>
+        <dd>Select and test groups on disjoint rows</dd>
+
+        <dt>
+
           <code><a href="validate_groups.html">validate_groups()</a></code>
 
         </dt>
-        <dd>Split-Sample Universal Inference for Selected Groups</dd>
+        <dd>Test selected groups on independent validation data</dd>
 
         <dt>
 

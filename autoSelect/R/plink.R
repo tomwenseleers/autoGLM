@@ -151,7 +151,8 @@ write_plink <- function(G, prefix, fam = NULL, bim = NULL) {
   is_ext <- !is.function(family) && !is.null(attr(family, "as_ext"))
   is_multi_y <- (is.matrix(y) && !inherits(y, "Surv") && ncol(y) > 1L)
   fspec <- if (!is_ext) .parse_family(family) else NULL
-  can_stream <- (!is_ext && !is_multi_y && is.null(group) && is.null(cov) &&
+  # Time and status describe one survival outcome, as with a Surv object.
+  can_stream <- (!is_ext && (!is_multi_y || fspec$id == 7L) && is.null(group) && is.null(cov) &&
                  is.null(prec) && is.null(phylo) && is.null(cluster) &&
                  !(fspec$id == 6L))
 

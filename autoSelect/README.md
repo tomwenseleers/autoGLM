@@ -1,6 +1,6 @@
 # autoSelect
 
-**Unified Best Subset and Best Subset of Groups Selection for GLMs, GLS, and GEE with Selective and Universal Inference**
+**Best subset and group selection with held-out tests for 15 outcome families**
 
 `autoSelect` (`gselect()` / `auto_select()`) is a lean, OpenMP-parallelised R/C++17 package that unifies **best subset selection (BSS)** and **best subset of groups selection (BSGS)** across univariate and multichannel exponential dispersion families, class-symmetric multinomial logistic regression, Cox proportional hazards survival models, generalised least squares (including **Phylogenetic GLS** with REML Pagel's $\lambda$), clustered and **Phylogenetic GEEs**, and large-scale sparse nonnegative multichannel deconvolution—all under **one** Fisher-information and Kraft-coded penalised-deviance objective without requiring cross-validation grids.
 
@@ -8,9 +8,11 @@ Part of the unified five-package **`auto`-suite** alongside [`autoGMF`](https://
 
 ---
 
-## One Unified Interface, Eleven Scientific Workflows
+<a id="one-unified-interface-eleven-scientific-workflows"></a>
 
-All models minimise a single scaled penalised-deviance objective targeting either **minimax predictive risk** (`ic = "prediction"`), **FWER-calibrated support recovery** (`ic = "support"` with exact Studentized $F$, nonnegative $\bar\chi^2$ cone, and GEE sandwich inflation), or **FDR-calibrated hierarchical support recovery** (`ic = "fdr"` via ABDJ/SLOPE):
+## Choosing a workflow
+
+Choose a penalty for **prediction** (`ic = "prediction"`), **family-wise screening** (`ic = "support"`) or **FDR-oriented selection** (`ic = "fdr"`). Use [held-out tests](https://tomwenseleers.github.io/autoSelect/articles/inference.html#held-out-tests) to assess the selected groups on independent observations.
 
 | Scientific Workflow | Unified `autoSelect` Call |
 |---|---|
@@ -24,7 +26,8 @@ All models minimise a single scaled penalised-deviance objective targeting eithe
 | **Phylogenetic GLS (REML Pagel's $\lambda$ / Brownian / OU)** | `gselect(X, y, phylo = tree, phylo_model = "lambda", exact = TRUE)` |
 | **Clustered & Phylogenetic GEE + Sandwich** | `gselect(X, y, binomial(), cluster = id, corstr = "exchangeable")` |
 | **Zero-Inflated, DM CoDA, Robust, Tobit & Native `NA`s** | `select_zip()`, `select_zinb()`, `select_dm()`, `select_student_t()`, `select_tobit()`, native `NA` in $y$/$Y$ |
-| **Exact Finite-Sample Universal / Selective / Thinning Inference** | `validate_groups()`, `selective_inference()`, `select_fission()`, `confirm_thinning()` |
+| **Held-out group tests for all 15 families** | `gselect_holdout(X, y, family, folds = 3)` or `validate_groups(fit, X_val, y_val, method = "auto")` |
+| **Universal and selective inference, data fission and count thinning** | `validate_groups()`, `selective_inference()`, `select_fission()`, `confirm_thinning()` |
 
 ---
 
@@ -51,7 +54,7 @@ install.packages(
 library(autoSelect)
 ```
 
-**autoSelect 0.1.3** · [R 4.5 ZIP](https://tomwenseleers.github.io/autoSelect/bin/windows/contrib/4.5/autoSelect_0.1.3.zip) · [R 4.6 ZIP](https://tomwenseleers.github.io/autoSelect/bin/windows/contrib/4.6/autoSelect_0.1.3.zip) · [Source](https://tomwenseleers.github.io/autoSelect/src/contrib/autoSelect_0.1.3.tar.gz)
+**autoSelect 0.1.4** · [R 4.5 ZIP](https://tomwenseleers.github.io/autoSelect/bin/windows/contrib/4.5/autoSelect_0.1.4.zip) · [R 4.6 ZIP](https://tomwenseleers.github.io/autoSelect/bin/windows/contrib/4.6/autoSelect_0.1.4.zip) · [Source](https://tomwenseleers.github.io/autoSelect/src/contrib/autoSelect_0.1.4.tar.gz)
 
 **Build from source**
 
@@ -63,6 +66,37 @@ remotes::install_github("tomwenseleers/autoSelect", subdir = "autoSelect")
 ```
 
 ---
+
+## Which selected predictors hold up on new data?
+
+`gselect_holdout()` repeats the complete search on discovery rows and tests
+each selected group on the remaining rows. For example, to test groups in
+a negative binomial regression with a known size parameter, run
+
+```r
+library(autoSelect)
+set.seed(37)
+X <- matrix(rnorm(500 * 12), 500, 12)
+y <- rnbinom(500, size = 4, mu = exp(1 + 0.6 * X[, 3] - 0.5 * X[, 7]))
+
+out <- gselect_holdout(X, y, select_nb(4), folds = 3, ic = "support",
+                       B = 1999, seed = 41, ncores = 4)
+out$groups
+```
+
+Gaussian linear models use exact partial F tests. Other outcomes use a
+multithreaded parametric bootstrap under the fitted model without the group.
+With an independent validation set, call
+`validate_groups(fit, X_val, y_val, method = "auto")`.
+The [inference guide](https://tomwenseleers.github.io/autoSelect/articles/inference.html#held-out-tests)
+explains the model assumptions and the adjustments across groups and folds.
+
+In [15,000 null simulations](https://tomwenseleers.github.io/autoSelect/articles/benchmarks.html#held-out-calibration),
+one prespecified group was rejected in **4.2–6.0%** of trials across the
+15 outcome families at a nominal 5%. In a second set of 15,000 simulations, AIC selected among six null
+candidates. With three folds, the probability of any false rejection
+was **2.6%** for Gaussian and **2.2%** for binomial responses.
+[See all 15 families](https://tomwenseleers.github.io/autoSelect/articles/benchmarks.html#held-out-calibration).
 
 ## Flagship Speed & Accuracy Showcase
 
@@ -137,8 +171,8 @@ ct <- confirm_thinning(X_psf_sparse, Y_counts, train_frac = 0.5,
 ## Documentation & Preprint
 
 - **Website & Vignettes:** [https://tomwenseleers.github.io/autoSelect/](https://tomwenseleers.github.io/autoSelect/)
-- **JMLR Preprint:** `autoSelect-paper/autoSelect.pdf`
-- **Reproducible Benchmarks:** `benchmarks/`
+- [JMLR preprint](https://github.com/tomwenseleers/autoSelect/blob/main/autoSelect-paper/autoSelect.pdf)
+- [Reproducible benchmarks](https://github.com/tomwenseleers/autoSelect/tree/main/benchmarks)
 
 ## Acknowledgements
 

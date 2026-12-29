@@ -19,3 +19,4 @@ results/*
 !results/family_null.csv
 !results/probit_check.csv
 !results/repeat_scans.csv
+!results/native_validation.csv

@@ -30,7 +30,7 @@ freedom per group (e.g., \eqn{d_g \times m_{\mathrm{eff}}}).}
 \item{alpha}{Nominal FWER (\code{"support"}) or FDR (\code{"fdr"}) level in
 \code{(0, 1)}.}
 
-\item{nonnegative}{Logical; apply exact nonnegative half-space cone
+\item{nonnegative}{Logical; apply the nonnegative half-space cone
 adjustment (\eqn{r_{\mathrm{eff}} = r_g / 2} mean / \eqn{\bar\chi^2} tail).}
 
 \item{nu}{Optional residual degrees of freedom for Studentized \eqn{F}
@@ -56,22 +56,25 @@ for all criteria unified in \code{\link{gselect}}.
 }
 \details{
 \describe{
-  \item{\code{"prediction"}}{Minimax predictive-risk penalty combining the
-    group degrees of freedom \eqn{r_g} with the adaptive Kraft subset-search
-    complexity \eqn{\ell_s = \log(G / \max(1, s))}:
-    \eqn{\tau^{\mathrm{P}}_g(s) = 2 r_{\mathrm{eff},g} + 2\sqrt{r_{\mathrm{eff},g}\,\ell_s} + 2\ell_s}.
-    Reduces identically to Mallows \eqn{C_p} / AIC (\eqn{2 r_g}) when
-    \eqn{s = G} and matches the Foster--George / Abramovich--Benjamini--Donoho--Johnstone
-    minimax rate \eqn{2\log(G/s)} in high dimensions.}
-  \item{\code{"support"}}{FWER-calibrated exact \eqn{\chi^2_{r_g}} (or
-    Studentized \eqn{r_g F_{r_g, \nu}} when dispersion is estimated with
-    \eqn{\nu} residual d.f.) threshold at tail level \eqn{\alpha / G},
-    accounting for nonnegative cone halving (\eqn{\bar\chi^2}) and GEE
-    sandwich variance inflation when present.}
-  \item{\code{"fdr"}}{FDR-calibrated hierarchical Benjamini--Hochberg /
-    SLOPE sequential group threshold \eqn{q_{r_g}(\alpha k / G)} for the
-    \eqn{k}-th included group.}
+  \item{\code{"prediction"}}{In the signed unit-inflation case with known
+    variance, charge \eqn{2r_g} per group plus \eqn{2\log {G \choose s}}
+    for a subset of size \eqn{s}. For median group dimension \eqn{r > 1}
+    add \eqn{\sum_{k=1}^s \sqrt{2r \log(G/k)}}. For singletons the full
+    model costs \eqn{2G}, as in Mallows' \eqn{C_p}.}
+  \item{\code{"support"}}{Use the upper \eqn{\alpha/G} tail of
+    \eqn{\chi^2_{r_g}}, or of \eqn{r_g F_{r_g, \nu}} with estimated
+    variance and residual degrees of freedom \eqn{\nu}. These reference
+    laws are exact for a signed full-rank Gaussian group at a fixed
+    step with known or independently estimated variance. Nonnegative
+    groups use a cone correction, with moment matching for larger groups.}
+  \item{\code{"fdr"}}{Reduce the marginal cost of each additional group
+    using a sequence of Benjamini--Hochberg quantiles, with a floor on
+    the cost for groups of median dimension.}
   \item{\code{"gic"}, \code{"bic"}, \code{"ebic"}, \code{"aic"}}{Classical
     information criteria on the scaled deviance scale.}
 }
+
+These penalties guide selection. To obtain group p-values after selection,
+use \code{\link{gselect_holdout}} or \code{\link{validate_groups}}
+with \code{method = "auto"} and independent validation observations.
 }

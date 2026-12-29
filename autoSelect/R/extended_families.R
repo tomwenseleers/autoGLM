@@ -162,7 +162,7 @@ select_tobit <- function(lod = NULL) {
     N_row <- rowSums(Y0)
     p_bar <- pmax(colSums(Y0) / max(1, sum(Y0)), 1e-4)
     init_A <- min(40, max(2, m * 0.4))
-    eta_cur <- matrix(log(init_A * p_bar), n, m, byrow = TRUE)
+    eta_cur <- matrix(log(init_A * p_bar), n, m, byrow = TRUE) + O_base
     fit <- NULL
     for (it in seq_len(max_em)) {
       A_c <- exp(pmax(pmin(eta_cur, 12), -12))
@@ -170,7 +170,7 @@ select_tobit <- function(lod = NULL) {
       y_crt <- ifelse(obs & Y0 > 0, A_c * (digamma(Y0 + A_c) - digamma(A_c)), 0.0)
       e_crt <- pmax(digamma(N_row + A_r) - digamma(A_r), 1e-8)
       off_mm <- matrix(log(e_crt), n, m)
-      fit <- gselect(X, y_crt, family = stats::poisson("log"), weights = W_base, offset = off_mm, ...)
+      fit <- gselect(X, y_crt, family = stats::poisson("log"), weights = W_base, offset = off_mm + O_base, ...)
       eta_new <- fit$eta - off_mm
       if (it > 1L && max(abs(eta_new - eta_cur)) < 1e-3) { eta_cur <- eta_new; break }
       eta_cur <- eta_new
@@ -221,5 +221,6 @@ select_tobit <- function(lod = NULL) {
   }
   fit$family <- family
   fit$fspec$name <- ext
+  if (!is_t) fit$lod <- lod
   fit
 }

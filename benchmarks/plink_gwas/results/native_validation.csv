@@ -1,0 +1,5 @@
+"panel","outcome","tests","draws_per_test","max_stat_error","max_reference_p_error","failed","tested","confirmed","full_fit","full_retested","full_confirmed","different_decisions","threads","seconds","adjusted_single_test"
+"founders","quant1",149,99999,8.5265128291212e-13,1.56819002228303e-15,0,58,57,49,49,49,0,8,0.39,
+"founders","qual1",1,19999,5.15143483426073e-14,9.10729824887824e-17,0,1,1,9,1,1,0,8,6.25,0.00315
+"qwas","quant1",148,99999,7.95807864051312e-13,1.37725571990079e-22,0,55,55,49,49,49,0,8,0.359999999999998,
+"qwas","qual1",18,19999,1.23066001833649e-11,8.87397794135936e-15,0,10,10,12,9,9,0,8,89.05,

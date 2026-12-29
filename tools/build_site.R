@@ -12,12 +12,13 @@ if (!"--finish-only" %in% commandArgs(TRUE)) {
 stopifnot(file.exists("docs/index.html"), file.exists("docs/articles/benchmarks.html"))
 if (!file.exists("docs/.nojekyll")) stopifnot(file.create("docs/.nojekyll"))
 
-# Clean whitespace-only lines left by pkgdown between HTML blocks
-for (page in list.files("docs/articles", pattern = "\\.html$", full.names = TRUE)) {
+# Remove stray whitespace from generated pages for clean versioned diffs.
+for (page in list.files("docs", pattern = "\\.html$", full.names = TRUE, recursive = TRUE)) {
   html <- readLines(page, encoding = "UTF-8", warn = FALSE)
   blank <- grepl("^[ \t]+$", html)
-  if (any(blank)) {
+  if (any(blank) || !nzchar(tail(html, 1L))) {
     html[blank] <- ""
+    html <- head(html, max(which(nzchar(html))))
     writeBin(charToRaw(paste0(paste(enc2utf8(html), collapse = "\n"), "\n")), page)
   }
 }

@@ -37,7 +37,7 @@ Next we stress-test Path~B (\code{sparse\_deconv\_cpp}) on a full-scale multicha
 \caption{\textbf{Sparse multichannel nonnegative Poisson GC/MS deconvolution ($n = p = 10{,}000$, $1{,}000$ overlapping peaks).} Reported are exact-scan recovery, $\pm 1$-scan tolerance recovery, reconstructed spectral cosine correlation, and wall-clock time.}
 \label{tab:deconv}
 \scriptsize
-\setlength{\tabcolsep}{4pt}
+\setlength{\tabcolsep}{3.3pt}
 \begin{tabular}{@{}llrrrrrrr@{}}
 \toprule
 \textbf{Chromatogram} & \textbf{Method} & \textbf{Time (s)} & \textbf{TP} & \textbf{FP} & \textbf{Exact $F_1$} & \textbf{$\pm 1$ TP} & \textbf{$\pm 1\; F_1$} & \textbf{Spec.\ $r$} \\
@@ -83,5 +83,65 @@ Figure~\ref{fig:calibration} summarises the seven checks:
 \begin{itemize}
   \item \textbf{Gaussian known vs.\ Studentized unknown variance:} \code{ic = "support"} achieves $3.5\%$ (known $\phi$) and \textbf{5.0\%} (Studentized $F$ with estimated $\widehat\phi$) empirical FWER across 200 replicates—confirming Proposition~\ref{prop:fwer}.
   \item \textbf{Clustered GEE sandwich inflation:} Ignoring cluster correlation ($\mathrm{ICC} = 0.6$) under naive OLS causes an alarming \textbf{48.0\%} false-positive FWER; enabling \code{cluster = id, corstr = "exchangeable", cluster\_adjust = TRUE} cuts FWER 6-fold down to \textbf{8.0\%}.
-  \item \textbf{Exact conditional selective, universal, and fission inference:} Across 83 null noise variables admitted into active sets by permissive AIC selection, exact conditional quadratic-ray \code{selective\_inference()} rejects at \textbf{6.0\%} (95\% CI $[2.0\%, 13.5\%]$, tightly aligned with nominal $5\%$). Split-sample \code{validate\_groups(..., null = "subspace", control = "FWER")} and \code{select\_fission(..., control = "FWER")} both achieve \textbf{0.0\%} empirical FWER across 120 replicates (strictly respecting the finite-sample Theorem~\ref{thm:universal} bound).
+  \item \textbf{Exact conditional selective, universal, and fission inference:} Across 83 null noise variables admitted into active sets by permissive AIC selection, exact conditional quadratic-ray \code{selective\_inference()} rejects at \textbf{6.0\%} (95\% CI $[2.0\%, 13.5\%]$, tightly aligned with nominal $5\%$). The split likelihood ratio and Gaussian fission both gave \textbf{0.0\%} empirical FWER across 120 replicates (strictly respecting the finite-sample Theorem~\ref{thm:universal} bound).
 \end{itemize}
+
+\subsection{Calibration of held-out tests across 15 outcome families}
+\label{sec:holdout_exp}
+
+We first checked the numerical accuracy of the nested fits in
+Section~\ref{sec:holdout}. Each discovery sample contained 400 rows
+and each validation sample 240. A compulsory covariate, a two-column
+group and a singleton let us compare two group deletions for each of
+32 combinations of family, link and response format. We set the cost
+of adding a group to zero to keep both groups in the model. The largest
+absolute discrepancy across the 64 statistics was below
+$7.4\times10^{-11}$ when compared with direct fits using \code{glm.fit},
+\code{survival::coxph} or a separate likelihood optimisation in R.
+
+\begin{figure}[tbp]
+  \centering
+  \fig[1.0]{holdout_calibration.pdf}
+  \caption{\textbf{Held-out tests at a nominal 5\% level.}
+    Each point summarises 1,000 data sets. Whiskers give pointwise
+    95\% binomial intervals. \textbf{A}~Rejection of a prespecified null
+    group. \textbf{B, C}~At least one false rejection after AIC selection
+    from six null candidates, using one split or three rotating validation
+    folds. Every model includes the covariate with a nonzero effect.}
+  \label{fig:holdout}
+\end{figure}
+
+For a calibration check we generated 1,000 independent validation
+responses per family on a fixed design of 160 observations. One
+covariate had a nonzero effect. The candidate had zero effect.
+We used the analytic Gaussian test and 199 bootstrap draws per test for
+the other families. Rejection rates ranged from 4.2\% to 6.0\%
+(Figure~\ref{fig:holdout}A). All 15 pointwise intervals included 5\%.
+All 15,000 observed tests and 2,786,000 null draws completed successfully.
+These experiments check particular sampling laws, including a scaled
+Poisson with dispersion two, a beta-binomial with ten trials per row and
+a proportional hazards model with independent exponential censoring.
+
+We then repeated selection in 1,000 new data sets per family, each
+with one compulsory effect and six correlated null candidates. AIC chose
+the subset on 200 rows and Holm's procedure tested it on the remaining
+100, using 599 null draws for each non-Gaussian test. We recorded any
+false rejection on the first split at 5\% (Figure~\ref{fig:holdout}B)
+and across the three rotating folds at $5\%/3$ per fold
+(Figure~\ref{fig:holdout}C). An empty selection counts as no rejection.
+For Gaussian outcomes the two rates were 4.3\% and 2.6\%.
+For binary outcomes they were 2.7\% and 2.2\%.
+The highest observed rates across the 15 families were 4.3\% for the
+single split and 3.6\% for three folds. In the Dirichlet--multinomial
+case, selection yielded a group to test in only two of the 1,000 data
+sets across the three folds, making panel A more informative for this
+family.
+
+As a positive control we gave a pair of predictors a joint effect, kept
+the adjustment covariate and included four inactive candidates. We drew
+100 data sets per family and used one split with a partial $F$ statistic
+or its bootstrap-calibrated analogue (199 draws). AIC selected the active
+group in all 1,500 simulations. The held-out test confirmed it in 81 of
+100 binary data sets, 99 of 100 survival data sets and all 100 for each
+remaining family. These counts describe the chosen effects and sampling
+laws. The information per observation differs across outcomes.

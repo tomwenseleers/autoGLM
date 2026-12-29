@@ -37,16 +37,14 @@
   \scriptsize $\widehat S, \widehat B$, \code{predict(shrink=TRUE)}\\
   \scriptsize \code{plot()}, \code{coef()}, \code{summary()}\\[5pt]
   \color{coralink}\rule{2.85cm}{0.5pt}\\[4pt]
-  \textbf{Harmonised Inference}\\
-  \scriptsize (FWER \& FDR Control)\\[2pt]
-  \scriptsize $\bullet$ \code{validate\_groups()}: Split-LRT\\[-1pt]
-  \scriptsize \quad universal e-values (Bonf./e-BH)\\[1pt]
-  \scriptsize $\bullet$ \code{selective\_inference()}: Exact\\[-1pt]
-  \scriptsize \quad quadratic-ray ($\chi$/Beta)\\[1pt]
-  \scriptsize $\bullet$ \code{select\_fission()}: Data fission\\[1pt]
-  \scriptsize $\bullet$ \code{confirm\_thinning()}: Poisson\\[-1pt]
-  \scriptsize \quad count thinning (single/pooled)\\[1pt]
-  \scriptsize $\bullet$ \code{sandwich\_inference()}: GEE Wald
+  \textbf{Inference after selection}\\
+  \scriptsize FWER or FDR adjustment\\[2pt]
+  \scriptsize \code{gselect\_holdout()}\\[-1pt]
+  \scriptsize Partial $F$ or null bootstrap\\[2pt]
+  \scriptsize \code{validate\_groups()}\\[-1pt]
+  \scriptsize Refits or universal e-values\\[2pt]
+  \scriptsize Conditional tests, fission,\\
+  \scriptsize thinning or GEE Wald tests
 };
 
 \draw[->, line width=0.85pt, ink] (in) -- (chk);

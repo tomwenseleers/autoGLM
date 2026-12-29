@@ -19,11 +19,13 @@ knitr::opts_chunk$set(
 
 `autoSelect` unifies **best subset selection (BSS)** and **best subset of groups selection (BSGS)** across univariate and multichannel generalised linear models (GLMs), generalised least squares (GLS / Phylogenetic GLS), clustered and phylogenetic GEEs, and sparse nonnegative multichannel deconvolution inside one lean R/C++17 function: `gselect()` (aliased as `auto_select()`).
 
-All models optimise **one** Fisher-information and Kraft-coded penalised-deviance objective without requiring cross-validation grids:
+Choose the penalty according to the purpose of the analysis.
 
-- `ic = "prediction"`: minimax predictive risk (generalised Mallows $C_p$ / Foster–George / Birgé–Massart Kraft complexity)
-- `ic = "support"`: FWER-calibrated support recovery at level `alpha = 0.05` (exact $\chi^2$, Studentized $F$, nonnegative $\bar\chi^2$ cone, and GEE sandwich inflation)
-- `ic = "fdr"`: hierarchical ABDJ / SLOPE Benjamini–Hochberg FDR control
+- `ic = "prediction"` charges for the fitted coefficients and the subset search.
+- `ic = "support"` uses a family-wise entry threshold for candidate groups.
+- `ic = "fdr"` reduces the entry cost as additional groups enter the model.
+
+For a p-value after selection, use [held-out group tests](https://tomwenseleers.github.io/autoSelect/articles/inference.html#held-out-tests). The discovery penalty and the testing level can be set independently.
 
 ## 1. Univariate & High-Dimensional Best Subset Selection
 
@@ -186,5 +188,26 @@ write_plink(G_demo, pref)
 fit_bed <- gselect(paste0(pref, ".bed"), y = y_demo, covariates = pop_pc,
                    family = gaussian(), ic = "fdr", alpha = 0.05, ncores = 2L)
 list(engine = fit_bed$engine, selected = fit_bed$selected, bim = fit_bed$bim_selected)
+```
+
+### Test each selected SNP on held-out individuals
+
+To obtain adjusted p-values, repeat the screen and joint selection within
+each discovery sample. Each person contributes to validation once. The
+ancestry covariate stays in both models when testing a SNP.
+
+```{r plink-holdout}
+h <- gselect_holdout(pref, y_demo, covariates = pop_pc, folds = 3,
+                     ic = "support", seed = 41, ncores = 2L)
+h$groups
 unlink(paste0(pref, c(".bed", ".bim", ".fam")))
 ```
+
+For relatives, supply one predefined fold label per individual so that a
+family stays in one fold. With a binary 0/1 phenotype add `family = binomial()`
+and choose the number of bootstrap draws, e.g. `B = 19999`. For a count
+outcome, use `poisson()`, `select_nb()` or another suitable family. The
+[held-out inference tutorial](https://tomwenseleers.github.io/autoSelect/articles/inference.html#held-out-tests)
+covers the 15 families and shows how to use a separate validation cohort.
+The [genome-wide example](https://tomwenseleers.github.io/autoSelect/articles/benchmarks.html#plink-validation)
+reports how many of the original SNPs were reselected and confirmed.
