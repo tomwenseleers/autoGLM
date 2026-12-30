@@ -152,27 +152,37 @@ When \code{X} is a sparse \code{dgCMatrix}, \code{nonnegative = TRUE}, identity 
 
 The crucial algorithmic insight in Algorithm~2 is Step~3 (\emph{neighbor-coupled peak-shift alignment}). Testing a single peak shift $j \to j \pm 1$ while holding overlapping neighbors frozen fails whenever two true peaks sit 2--4 scans apart, leaving $\sim 25\%$ of peaks shifted by one scan. Jointly updating the tiny local window ($|j' - j| \le 5$ active peaks) during each shift test costs only microseconds per peak yet raises exact-scan recovery on $10{,}000\times 10{,}000\times 550$ GC/MS mixtures from $\sim 70\%$ to $>96\%$ with $<1.5\%$ false positives (Section~\ref{sec:deconv}).
 
+\subsection{High-Speed C++17 OpenMP GLM, GLMM, and PGLMM Kernels and Ecosystem Interoperability}
+\label{sec:glmm_engine}
+
+To make \auto\ immediately discoverable to applied biostatisticians and competitive even when selection is disabled (\code{ic = "none"}), v0.2.0 exposes task-specific wrappers---\code{autoglm()}, \code{autoglmm()}, \code{autopglmm()}, \code{autogls()}, \code{autopgls()}, \code{autogee()}, and \code{autopgee()}---each supporting both standard R formulas (with strong marginality hierarchy enforcement \code{hierarchy = "strong"} for interactions and polynomials, plus optional covariate-dependent \code{dispformula} and \code{ziformula}) and zero-formula-overhead dense/sparse/PLINK matrix interfaces, alongside mass-univariate multi-outcome screening loops (\code{autoglm\_many()}, \code{autoglmm\_many()}).
+
+Under the hood, two additional compiled C++17/OpenMP engines complement Paths~A and~B:
+\begin{itemize}
+  \item \textbf{Cache-tiled OpenMP GLM kernel (\code{autoglm\_fit()}):} Whereas \pkg{fastglm} \citep{huling2024fastglm} uses single-threaded \pkg{Eigen} pivoted QR ($2np^2$) or Cholesky LLT, \code{fast\_glm\_dense\_cpp} fuses linear-predictor evaluation, exact likelihood/working-weight computation (covering all standard EDFs plus compiled \code{nbinom2}, \code{nbinom1}, \code{beta\_family}, \code{betabinomial}, and exact Dunn--Smyth \code{tweedie}), and upper-triangle $X^\top W X$ accumulation into L1/L2-cache-tiled 256-row OpenMP blocks (dispatching to BLAS \code{dsyrk} for $p \ge 20$), uses a single-shot Gaussian OLS fast path, solves via equilibrated LAPACK \code{dpotrf} with automatic pivoted $LDL^\top$ fallback, safeguards step sizes by Marschner likelihood step-halving, and supports Firth/Jeffreys separation guards (\code{separation\_guard = TRUE}).
+  \item \textbf{Four-path OpenMP GLMM and PGLMM engine (\code{autoglmm\_fit()}, \code{autoglmm()}, \code{autopglmm()}):} Parsing \pkg{lme4}-style random-effect formulas (\code{(1|g)}, correlated slopes \code{(1+x|g)}, nested \code{(1|a/b)}, and crossed \code{(1|a)+(1|b)}) with zero external mixed-model dependencies, \code{src/fast\_glmm.cpp} routes each design to the optimal specialised solver: (i)~for single-level or nested block-diagonal random effects, an exact $O(qp^2)$ profiled Gaussian REML/ML fast path or OpenMP block-diagonal Schur--Newton solver with Fellner--Schall REML \citep{wood2017fs}, fast 1-D exact Laplace polish, and optional 9-point adaptive Gauss--Hermite quadrature (\code{nAGQ = 9}); (ii)~for moderate two-way crossed designs, exact OpenMP Block-Schur elimination of the larger grouping factor in $O(n)$ followed by dense LAPACK Cholesky on the reduced factor; (iii)~for ultra-large crossed designs ($M > 2{,}000$, e.g.\ $3{,}000 \times 3{,}000$ crossed effects on $10^5$ rows), a matrix-free OpenMP Block-Jacobi Preconditioned Conjugate Gradient (PCG) solver coupled with fixed-seed Rademacher Hutchinson trace estimation for REML variance-component updates; and (iv)~for phylogenetic or pedigree correlation kernels $K$ (\code{autopglmm()}), exact spectral-decomposition Gaussian REML and Laplace--Newton spectral-EM REML. When \code{ic != "none"}, outer $L_0$ selection alternates active-set fixed-effect splicing (with the estimated random-effect offset fixed, and strictly phylogenetic BLUPs in \code{autopglmm()}) with exact GLMM refitting until support convergence.
+  \item \textbf{Native \pkg{emmeans}, \pkg{marginaleffects}, and \pkg{DHARMa} integration with post-selection guardrails:} Every fitted class implements standard \pkg{stats} extractors (\code{vcov()}, \code{confint()}, \code{logLik()}, \code{residuals()}, \code{simulate()}, \code{ranef()}, \code{VarCorr()}), registers directly with \pkg{emmeans} \citep{lenth2024emmeans}, \pkg{marginaleffects} \citep{arelbundock2024marginaleffects}, \pkg{DHARMa} \citep{hartig2022dharma}, and \pkg{generics} (\code{tidy()}/\code{glance()}), provides exact 9-point Gauss--Hermite population-averaged GLMM contrasts (\code{average\_effects()}), warns when naïve standard errors are extracted from in-sample selected models, and supplies \code{refit\_holdout()} to refit the selected formula on independent validation data for valid post-selection \pkg{emmeans}/\pkg{marginaleffects} intervals.
+\end{itemize}
+
 \begin{table}[t]
 \centering
-\caption{\textbf{Feature and algorithmic comparison of \auto\ against leading sparse regression R packages.} Symbols: $\checkmark$ native support; $\circ$ partial or requires manual wrapper/CV; -- not supported.}
+\caption{\textbf{Feature and algorithmic comparison of \auto\ against leading sparse regression and fast GLM/GLMM R packages.} Symbols: $\checkmark$ native support; $\circ$ partial or requires manual wrapper/CV; -- not supported.}
 \label{tab:compare}
 \scriptsize
-\setlength{\tabcolsep}{3.5pt}
+\setlength{\tabcolsep}{3.0pt}
 \renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X cccccc@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X ccccccc@{}}
 \toprule
-\textbf{Capability} & \textbf{\auto} & \pkg{abess} & \pkg{L0Learn} & \pkg{glmnet} & \pkg{grpreg} & \pkg{ncvreg} \\
+\textbf{Capability} & \textbf{\auto} & \pkg{abess} & \pkg{L0Learn} & \pkg{glmnet} & \pkg{fastglm} & \pkg{turboglmm} & \pkg{glmmTMB} \\
 \midrule
-Exact $L_0$ / BSGS objective & $\checkmark$ & $\checkmark$ & $\checkmark$ & -- ($L_1$) & -- (MCP) & -- (MCP) \\
-CV-free Pred.\ / FWER / FDR targets & $\checkmark$ & $\circ$ (EBIC) & -- (CV) & -- (CV) & -- (CV) & -- (CV) \\
-All 15 outcome families in Figure~\ref{fig:holdout} & $\checkmark$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ \\
-Multichannel grouped / ungrouped & $\checkmark$ & $\circ$ & -- & $\circ$ & -- & -- \\
-Nonnegativity + $\bar\chi^2$ cone & $\checkmark$ & -- & -- & $\circ$ & -- & -- \\
-GLS \& Phylo-GLS (REML $\lambda$) & $\checkmark$ & -- & -- & -- & -- & -- \\
-Clustered \& Phylo-GEE + sandwich & $\checkmark$ & -- & -- & -- & -- & -- \\
-Dense $p = 10^6$ OpenMP ISIS ($<5$\,s) & $\checkmark$ & $\circ$ & -- & -- & -- & -- \\
-Sparse $10^4\!\times\!10^4\!\times\!550$ deconv. & $\checkmark$ & -- & -- & -- & -- & -- \\
-Held-out tests / universal inference / selective inference / fission / thinning & $\checkmark$ & -- & -- & -- & -- & -- \\
+Exact $L_0$ / BSGS + strong hierarchy & $\checkmark$ & $\checkmark$ & $\checkmark$ & -- ($L_1$) & -- & -- & -- \\
+CV-free Pred.\ / FWER / FDR targets & $\checkmark$ & $\circ$ (EBIC) & -- (CV) & -- (CV) & -- & -- & -- \\
+19 clean outcome families + \code{disp}/\code{zi} & $\checkmark$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\checkmark$ \\
+GLMMs (slopes, nested, crossed) & $\checkmark$ & -- & -- & -- & -- & $\checkmark$ & $\checkmark$ \\
+GLS, Phylo-GLS, Phylo-GLMM \& GEE & $\checkmark$ & -- & -- & -- & -- & -- & $\circ$ \\
+Dense $p = 10^6$ ISIS / Sparse $10^4\!\times\!550$ & $\checkmark$ & $\circ$ & -- & -- & -- & -- & -- \\
+\pkg{emmeans} / \pkg{marginaleffects} / \pkg{DHARMa} & $\checkmark$ & -- & -- & -- & $\circ$ & $\checkmark$ & $\checkmark$ \\
+Holdout / universal / selective / thinning & $\checkmark$ & -- & -- & -- & -- & -- & -- \\
 \bottomrule
 \end{tabularx}
 \end{table}

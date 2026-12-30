@@ -1,10 +1,15 @@
 # autoSelect
 
-**Best subset and group selection with held-out tests for 15 outcome families**
+**Fast GLMs, GLMMs, Phylogenetic GLMMs, GLS & GEEs with Automatic Feature Selection**
 
-`autoSelect` (`gselect()` / `auto_select()`) is a lean, OpenMP-parallelised R/C++17 package that unifies **best subset selection (BSS)** and **best subset of groups selection (BSGS)** across univariate and multichannel exponential dispersion families, class-symmetric multinomial logistic regression, Cox proportional hazards survival models, generalised least squares (including **Phylogenetic GLS** with REML Pagel's $\lambda$), clustered and **Phylogenetic GEEs**, and large-scale sparse nonnegative multichannel deconvolution—all under **one** Fisher-information and Kraft-coded penalised-deviance objective without requiring cross-validation grids.
+`autoSelect` (`autoglm()`, `autoglmm()`, `autopglmm()`, `autogls()`, `autopgls()`, `autogee()`, `autopgee()`, and `gselect()`) is a lean, OpenMP-parallelised R/C++17 package uniting:
 
-Part of the unified five-package **`auto`-suite** alongside [`autoGMF`](https://tomwenseleers.github.io/autoGMF/), [`autoGTF`](https://tomwenseleers.github.io/autoGTF/), [`autoGRRR`](https://tomwenseleers.github.io/autoGRRR/), and [`autoCluster`](https://tomwenseleers.github.io/autoCluster/).
+1. **Discoverable task-specific wrappers with dual formula & zero-overhead matrix APIs** (*Generalised linear [mixed] model with automatic feature selection*, default `ic = "prediction"`, or `ic = "none"` for raw unpenalised fits),
+2. **Ultra-fast compiled C++17 OpenMP GLM & GLMM kernels (`autoglm_fit()`, `autoglmm_fit()`)** that outperform `fastglm` (1.5–53×), 8-thread `turboglmm` (1.5–58.8×), `glmmTMB` (92–979×), and `lme4` (29–1,252×),
+3. **19 clean outcome families** (`gaussian`, `binomial`, `poisson`, `Gamma`, `inverse.gaussian`, `quasipoisson`, `quasibinomial`, `nbinom2`/`nb`, `nbinom1`, `beta_family`, `betabinomial`, `tweedie`, `zip`, `zinb`, `dirichlet_multinomial`/`dm`, `multinomial`, `cox`, `student_t`, `tobit`) with covariate-dependent `dispformula` / `ziformula` and strong marginality hierarchy enforcement,
+4. **Native `emmeans`, `marginaleffects`, `DHARMa`, `insight`, and `broom`/`generics` interoperability** with valid post-selection coverage via `refit_holdout()`, `gselect_holdout()`, `validate_groups()`, `selective_inference()`, `select_fission()`, `confirm_thinning()`, and `average_effects()`.
+
+Part of the unified **`auto`-suite** alongside [`autoGMF`](https://tomwenseleers.github.io/autoGMF/), [`autoGTF`](https://tomwenseleers.github.io/autoGTF/), [`autoGRRR`](https://tomwenseleers.github.io/autoGRRR/), [`autoCluster`](https://tomwenseleers.github.io/autoCluster/), [`autoPGLMM`](https://tomwenseleers.github.io/autoPGLMM/), [`autoSpatial`](https://tomwenseleers.github.io/autoSpatial/), [`autoSurv`](https://tomwenseleers.github.io/autoSurv/), and [`autoJSDM`](https://tomwenseleers.github.io/autoJSDM/).
 
 ---
 
@@ -16,18 +21,18 @@ Choose a penalty for **prediction** (`ic = "prediction"`), **family-wise screeni
 
 | Scientific Workflow | Unified `autoSelect` Call |
 |---|---|
+| **GLM with Automatic Selection (19 Families + Hierarchy)** | `autoglm(y ~ trt * x1 + x2, data = df, family = nbinom2())` |
+| **GLMM with Automatic Selection (Intercepts, Slopes, Nested, Crossed)** | `autoglmm(y ~ trt + x1 + (1 + x1 \| grp), data = df, family = binomial())` |
+| **Phylogenetic / Pedigree GLMM with Automatic Selection** | `autopglmm(y ~ x1 + x2, data = df, phylo = tree, family = poisson())` |
+| **Zero-Formula-Overhead Ultra-Fast GLM / GLMM & Omics Loops** | `autoglm_fit(X, y, binomial())`, `autoglmm_fit(X, y, grp)`, `autoglmm_many(~ trt + (1 \| grp), Y, df)` |
 | **Ultrahigh-dim. & Direct 2-Bit PLINK `.bed` GWAS (1,910,654 SNPs)** | `gselect("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")` |
-| **Best Subset of Groups (LD blocks, pathways, factors)** | `gselect(X, y, family, group = blocks)` or `gselect_formula()` |
-| **GC/MS Multichannel Deconvolution ($10^4 \times 10^4 \times 550$)** | `gselect(X_sp, Y, poisson("identity"), nonnegative = TRUE)` |
+| **GC/MS Multichannel Deconvolution ($10^4 \times 10^4 \times 550$)** | `gselect(X_sp, Y, poisson("identity"), nonnegative = TRUE, ordered = TRUE)` |
 | **scRNA-seq Bulk Deconvolution & 10x `.mtx`/`.h5` I/O** | `gselect("filtered_feature_bc_matrix.h5", y, ...)` / `read_10x()` |
-| **Multi-class Tumour Panels (CLR Multinomial)** | `gselect(X, subtype, select_multinom(), ic = "prediction")` |
-| **High-Dim. Oncology Survival (Cox PH)** | `gselect(X, Surv(time, status), select_cox(), ic = "support")` |
-| **Overdispersed Community Ecology (NB2 + spatial)** | `gselect(X, Y_sp, select_nb(), always = spatial, grouped = TRUE)` |
-| **Phylogenetic GLS (REML Pagel's $\lambda$ / Brownian / OU)** | `gselect(X, y, phylo = tree, phylo_model = "lambda", exact = TRUE)` |
-| **Clustered & Phylogenetic GEE + Sandwich** | `gselect(X, y, binomial(), cluster = id, corstr = "exchangeable")` |
-| **Zero-Inflated, DM CoDA, Robust, Tobit & Native `NA`s** | `select_zip()`, `select_zinb()`, `select_dm()`, `select_student_t()`, `select_tobit()`, native `NA` in $y$/$Y$ |
-| **Held-out group tests for all 15 families** | `gselect_holdout(X, y, family, folds = 3)` or `validate_groups(fit, X_val, y_val, method = "auto")` |
-| **Universal and selective inference, data fission and count thinning** | `validate_groups()`, `selective_inference()`, `select_fission()`, `confirm_thinning()` |
+| **Multi-class Tumour Panels (CLR Multinomial) & Cox Survival** | `autoglm(X, subtype, multinomial())` / `autoglm(X, Surv(t, s), cox())` |
+| **Overdispersed, Beta, Tweedie, Zero-Inflated & Compositional** | `nbinom2()`, `nbinom1()`, `beta_family()`, `betabinomial()`, `tweedie()`, `zip()`, `zinb()`, `dirichlet_multinomial()`, `student_t()`, `tobit()` |
+| **Phylogenetic GLS & Clustered / Phylogenetic GEE** | `autopgls(y ~ x1 + x2, data = df, phylo = tree)` / `autogee(..., cluster = id)` |
+| **Valid Post-Selection `emmeans`, `marginaleffects` & `DHARMa`** | `refit_holdout(fit, df_val)` → `emmeans::emmeans()`, `marginaleffects::avg_slopes()`, `average_effects()` |
+| **Held-Out Group Tests, Universal E-Values & Selective Inference** | `gselect_holdout()`, `validate_groups()`, `selective_inference()`, `select_fission()`, `confirm_thinning()` |
 
 ---
 
@@ -79,7 +84,7 @@ set.seed(37)
 X <- matrix(rnorm(500 * 12), 500, 12)
 y <- rnbinom(500, size = 4, mu = exp(1 + 0.6 * X[, 3] - 0.5 * X[, 7]))
 
-out <- gselect_holdout(X, y, select_nb(4), folds = 3, ic = "support",
+out <- gselect_holdout(X, y, nbinom2(4), folds = 3, ic = "support",
                        B = 1999, seed = 41, ncores = 4)
 out$groups
 ```
@@ -99,6 +104,15 @@ was **2.6%** for Gaussian and **2.2%** for binomial responses.
 [See all 15 families](https://tomwenseleers.github.io/autoSelect/articles/benchmarks.html#held-out-calibration).
 
 ## Flagship Speed & Accuracy Showcase
+
+### 0. High-Speed GLMs & GLMMs vs. `fastglm`, `turboglmm`, `glmmTMB` & `lme4`
+
+On an 8-core workstation (fair 8-thread budget for both `autoSelect` and `turboglmm`):
+- **GLMs (`autoglm_fit()`, zero formula overhead):** Beats `fastglm(LLT)` by **1.5–5×** and `fastglm(QR)` by **4.5–53×** across Gaussian ($100\text{k}\times 50$: `<0.01 s` vs. `0.05 s`/`0.48 s`), Binomial ($50\text{k}\times 50$: `0.03 s` vs. `0.10 s`/`0.44 s`), Poisson ($100\text{k}\times 30$: `0.03 s` vs. `0.11 s`/`0.45 s`), and Gamma-log ($50\text{k}\times 30$: `0.02 s` vs. `0.03 s`/`0.14 s`), matching coefficients to $\le 1.4 \times 10^{-6}$ ($\le 3.5 \times 10^{-10}$ on Gaussian/Binomial/Poisson).
+- **GLMMs (`autoglmm_fit()` / `autoglmm()`):** Beats 8-thread `turboglmm` across Binomial 1-level (`0.15 s` vs. `0.23 s`, **801× faster than `lme4`**), Poisson 1-level (`0.10 s` vs. `0.17 s`, **1,252× faster than `lme4`**), Binomial random slopes (`0.09 s` vs. `0.36 s`, **4.0× faster**), 2-way crossed Binomial (`0.28 s` vs. `0.56 s`, **2.0× faster**), and ultra-large $100\text{k}$ $3{,}000 \times 3{,}000$ crossed Binomial via matrix-free OpenMP PCG (**`0.55 s` vs. `32.02 s` — 58.8× faster than `turboglmm`**).
+- **GLMM $L_0$ selection & holdout `emmeans`:** Recovers $F_1 = \mathbf{1.000}$ (0.00 FP) in `0.20 s` on $p=40$ Binomial GLMMs, with **100% 95% CI coverage** (20/20) via `refit_holdout()` + `emmeans::emmeans()`.
+
+![Head-to-head GLM speed vs. fastglm and GLMM speed vs. turboglmm (8T), glmmTMB, and lme4](man/figures/fig4_fastglm_turboglmm_benchmarks.png)
 
 ### Genome-wide selection on real genotypes
 
@@ -138,7 +152,7 @@ Across 200 independent Monte Carlo replicates (nominal $\alpha = 0.05$), Student
 
 ### 5. Cross-Suite Harmonised Families & Native Missing-Response Support
 
-`autoSelect` achieves exact support recovery ($F_1 = \mathbf{1.000}$) in milliseconds across `select_zinb()` (35% dropout, $\widehat\pi_0 = 0.37$, `0.19 s`), `select_dm()` (overdispersed compositional driver selection with zero pseudocounts, `0.66 s`), `select_student_t(4)` (7.5% $\pm 24\sigma$ outliers, `<0.01 s`), `select_tobit(lod = 0)` (left-censored LOD, $\eta\,r = 1.000$), and 15% entrywise multichannel `NA`s without dropping partially observed rows.
+`autoSelect` achieves exact support recovery ($F_1 = \mathbf{1.000}$) in milliseconds across `zinb()` (35% dropout, $\widehat\pi_0 = 0.37$, `0.19 s`), `dirichlet_multinomial()` (overdispersed compositional driver selection with zero pseudocounts, `0.66 s`), `student_t(4)` (7.5% $\pm 24\sigma$ outliers, `<0.01 s`), `tobit(lod = 0)` (left-censored LOD, $\eta\,r = 1.000$), and 15% entrywise multichannel `NA`s without dropping partially observed rows—plus compiled C++17 `nbinom1()`, `beta_family()`, `betabinomial()`, and `tweedie()` families.
 
 ---
 
@@ -147,25 +161,30 @@ Across 200 independent Monte Carlo replicates (nominal $\alpha = 0.05$), Student
 ```r
 library(autoSelect)
 
-# 1. Sparse high-dimensional regression (zero CV grid!)
-sim <- sim_select(n = 300, p = 2000, s = 8, family = gaussian(), rho = 0.4, seed = 1)
-fit <- gselect(sim$X, sim$y, ic = "fdr")
-fit
+# 1. Formula GLMM with automatic feature selection + emmeans / marginaleffects
+fit_glmm <- autoglmm(y ~ trt * x1 + x2 + x3 + (1 | site), data = df_train,
+                     family = binomial(), ic = "support", always = ~ trt)
+fit_val  <- refit_holdout(fit_glmm, df_valid)
+emmeans::emmeans(fit_val, ~ trt, type = "response")
+marginaleffects::avg_slopes(fit_val, variables = "x1")
+average_effects(fit_val, variable = "trt") # exact GH population-averaged contrast
 
-# 2. Phylogenetic GLS (REML Pagel's lambda) + Exact Conditional Selective Inference
-fit_pgls <- gselect(X_traits, y_trait, phylo = tree, phylo_model = "lambda",
-                    exact = TRUE, ic = "support", keep_data = TRUE)
+# 2. Sparse high-dimensional regression (zero formula overhead, zero CV grid!)
+sim <- sim_select(n = 300, p = 2000, s = 8, family = gaussian(), rho = 0.4, seed = 1)
+fit <- autoglm(sim$X, sim$y, ic = "fdr")
+
+# 3. Phylogenetic GLS (REML Pagel's lambda) + Exact Conditional Selective Inference
+fit_pgls <- autopgls(X_traits, y_trait, phylo = tree, phylo_model = "lambda",
+                     exact = TRUE, ic = "support", keep_data = TRUE)
 selective_inference(fit_pgls, control = "FWER")
 
-# 3. Sparse multichannel nonnegative Poisson GC/MS deconvolution + Count-Thinning FWER
+# 4. Sparse multichannel nonnegative Poisson GC/MS deconvolution + Count-Thinning FWER
 fit_gcms <- gselect(X_psf_sparse, Y_counts, family = poisson("identity"),
-                    intercept = FALSE, nonnegative = TRUE, grouped = TRUE, ic = "support")
+                    intercept = FALSE, nonnegative = TRUE, grouped = TRUE,
+                    ordered = TRUE, ic = "support")
 ct <- confirm_thinning(X_psf_sparse, Y_counts, train_frac = 0.5,
                        family = poisson("identity"), intercept = FALSE,
                        nonnegative = TRUE, grouped = TRUE, control = "FWER")
-# 4. Direct 2-bit PLINK .bed multilocus GWAS (zero dense expansion, ancestry-adjusted!)
-# pop <- autoCluster::gcluster("cohort.bed", mode = "admixture")
-# fit_gwas <- gselect("cohort.bed", y = phenotype, covariates = pop$Q[, -1], ic = "fdr")
 ```
 
 ## Documentation & Preprint

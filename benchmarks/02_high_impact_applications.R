@@ -265,7 +265,7 @@ yte_tc <- factor(breast.TCGA$data.test$subtype, levels = levels(ytr_tc))
 
 for (crit in c("prediction", "support")) {
   t0 <- proc.time()[3L]
-  fm <- gselect(Xtr_tc, ytr_tc, family = select_multinom(), ic = crit,
+  fm <- gselect(Xtr_tc, ytr_tc, family = multinomial(), ic = crit,
                 max_groups = 15L, screen_k = 60L, ncores = 4L)
   el <- proc.time()[3L] - t0
   pred_cls <- predict(fm, Xte_tc, type = "class")
@@ -313,7 +313,7 @@ acc_as <- acc_gl <- numeric(5L); k_as <- k_gl <- numeric(5L); t_as <- t_gl <- 0
 for (f in 1:5) {
   tr_f <- which(folds_sr != f); te_f <- which(folds_sr == f)
   t0 <- proc.time()[3L]
-  fsr <- gselect(X_sr[tr_f, ], y_sr[tr_f], family = select_multinom(), ic = "prediction",
+  fsr <- gselect(X_sr[tr_f, ], y_sr[tr_f], family = multinomial(), ic = "prediction",
                  max_groups = 10L, screen_k = 50L, pair_swaps = FALSE, ncores = 4L)
   t_as <- t_as + (proc.time()[3L] - t0)
   acc_as[f] <- mean(predict(fsr, X_sr[te_f, ], type = "class") == as.character(y_sr[te_f])) * 100
@@ -344,7 +344,7 @@ cancer_rows[["srbct_gl"]] <- data.frame(
 )
 
 # 3C: High-dimensional Cox survival biomarker selection (n=400, p=2,000, s=6 true genes)
-scox <- sim_select(n = 600L, p = 2000L, s = 6L, family = select_cox(), rho = 0.4, signal = 0.75, seed = 3004L)
+scox <- sim_select(n = 600L, p = 2000L, s = 6L, family = cox(), rho = 0.4, signal = 0.75, seed = 3004L)
 tr_c <- 1:400; te_c <- 401:600
 cindex_fn <- function(time, status, risk) {
   # Harrell's C-index
@@ -359,7 +359,7 @@ cindex_fn <- function(time, status, risk) {
 }
 for (crit in c("prediction", "support")) {
   t0 <- proc.time()[3L]
-  fcox <- gselect(scox$X[tr_c, ], scox$y[tr_c, ], family = select_cox(), ic = crit,
+  fcox <- gselect(scox$X[tr_c, ], scox$y[tr_c, ], family = cox(), ic = crit,
                   max_groups = 20L, screen_k = 100L, pair_swaps = FALSE, ncores = 8L)
   el <- proc.time()[3L] - t0
   ci <- cindex_fn(scox$y[te_c, 1L], scox$y[te_c, 2L], predict(fcox, scox$X[te_c, ]))
@@ -413,7 +413,7 @@ X_mite <- cbind(X_env, W_sp)
 grp_mite <- c(env_grp, colnames(W_sp))
 
 t0 <- proc.time()[3L]
-f_mite_nb <- gselect(X_mite, Y_mite, family = select_nb(), group = grp_mite,
+f_mite_nb <- gselect(X_mite, Y_mite, family = nbinom2(), group = grp_mite,
                      always = colnames(W_sp), grouped = TRUE, ic = "support", ncores = 4L)
 el_mn <- proc.time()[3L] - t0
 cat("vegan::mite NB2 (spatial PCNM always): selected =", paste(f_mite_nb$selected, collapse = ", "),

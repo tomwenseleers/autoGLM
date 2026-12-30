@@ -3,7 +3,7 @@ source("benchmarks/holdout/calibrate.R")
 
 check_pilot <- function(name, reps = 1000L, B = 199L, ncores = 4L) {
   set.seed(68218L + match(name, names(families)))
-  family <- switch(name, NB2 = select_nb(), ZINB = select_zinb(), Tobit = select_tobit())
+  family <- switch(name, NB2 = nbinom2(), ZINB = zinb(), Tobit = tobit())
   n <- 480L
   X <- cbind(nuisance = runif(n, -1, 1), candidate = rnorm(n))
   sims <- vapply(seq_len(reps), function(i) {

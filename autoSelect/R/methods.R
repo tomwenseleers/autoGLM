@@ -6,6 +6,11 @@
 #' @param x,object A fitted \code{"autoSelect"} object.
 #' @param shrink Logical; if \code{TRUE}, apply optional empirical-Bayes /
 #'   James--Stein shrinkage to selected Gaussian slopes.
+#' @param drop Logical; for \code{coef.autoglm()}, drop single-column matrix
+#'   coefficients to a named numeric vector (default \code{TRUE}).
+#' @param type Residual type for \code{residuals.autoSelect()}:
+#'   \code{"response"} (default), \code{"pearson"}, \code{"deviance"}, or
+#'   \code{"working"}.
 #' @param ... Additional arguments passed to or from other methods.
 #' @return \code{coef()} returns the fitted coefficient matrix (sparse or
 #'   dense); \code{fitted()} returns fitted values on the response scale;
@@ -15,16 +20,20 @@
 #' @rdname coef.autoSelect
 #' @export
 print.autoSelect <- function(x, ...) {
-  cat("autoSelect fit (", x$fspec$name, " / ", x$fspec$link, ")\n", sep = "")
+  lbl <- if (!is.null(x$model_type)) x$model_type else "autoSelect"
+  cat(lbl, " fit (", x$fspec$name, " / ", x$fspec$link, ")\n", sep = "")
   cat(sprintf("  Dimensions : n = %d, p = %d, m = %d, groups G = %d\n", x$n, x$p, x$m, x$G))
   extra <- character(0)
   if (isTRUE(x$nonnegative)) extra <- c(extra, "nonnegative")
   if (isTRUE(x$is_gls)) extra <- c(extra, if (is.finite(x$phylo_lambda)) sprintf("Phylo-GLS (lambda=%.3f)", x$phylo_lambda) else "GLS")
   if (isTRUE(x$is_gee)) extra <- c(extra, sprintf("GEE (%s, rho=%.3f)", x$corstr, x$rho))
+  if (isTRUE(x$separation)) extra <- c(extra, "separation-guard")
+  if (!is.null(x$disp_coefficients)) extra <- c(extra, "dispformula")
+  if (!is.null(x$zi_coefficients)) extra <- c(extra, "ziformula")
   cat(sprintf("  Criterion  : ic = '%s' (alpha = %.3g) | engine = %s%s\n",
               x$ic, x$alpha, x$engine,
               if (length(extra)) paste0(" | ", paste(extra, collapse = ", ")) else ""))
-  cat(sprintf("  Selected   : %d / %d groups | deviance = %.2f | penalty = %.2f | time = %.2fs\n",
+  cat(sprintf("  Selected   : %d / %d groups | deviance = %.2f | penalty = %.2f | time = %.3fs\n",
               length(x$support), x$G, x$deviance, x$penalty, x$elapsed))
   if (length(x$selected) > 0L) {
     show <- utils::head(x$selected, 12L)
@@ -67,11 +76,32 @@ fitted.autoSelect <- function(object, ...) object$fitted.values
 
 #' @rdname coef.autoSelect
 #' @export
-residuals.autoSelect <- function(object, ...) {
-  if (!is.null(object$data)) {
-    return(object$data$Y_fit - object$fitted.values)
+residuals.autoSelect <- function(object, type = c("response", "pearson", "deviance", "working"), ...) {
+  type <- match.arg(type)
+  if (is.null(object$data)) {
+    stop("Refit with keep_data = TRUE or pass y to compute residuals.", call. = FALSE)
   }
-  stop("Refit with keep_data = TRUE or pass y to compute residuals.")
+  y <- object$data$Y_fit
+  mu <- object$fitted.values
+  if (is.matrix(y) && ncol(y) == 1L) y <- as.numeric(y[, 1L])
+  if (is.matrix(mu) && ncol(mu) == 1L) mu <- as.numeric(mu[, 1L])
+  if (length(mu) != length(y) && length(object$na_rows)) mu <- mu[-object$na_rows]
+  if (type == "response") return(y - mu)
+  if (type == "pearson") {
+    vm <- pmax(1e-12, object$fspec$f$variance(mu))
+    wt <- as.numeric(object$data$wt[, 1L])
+    return((y - mu) * sqrt(wt / vm))
+  }
+  if (type == "working") {
+    ec <- as.numeric(object$eta)
+    if (length(ec) != length(y) && length(object$na_rows)) ec <- ec[-object$na_rows]
+    dm <- object$fspec$f$mu.eta(ec)
+    return((y - mu) / pmax(1e-12, abs(dm)) * sign(dm))
+  }
+  # Deviance residuals
+  wt <- as.numeric(object$data$wt[, 1L])
+  d_r <- pmax(0, as.numeric(object$fspec$f$dev.resids(y, mu, wt)))
+  sign(y - mu) * sqrt(d_r)
 }
 
 #' Predict from a Fitted autoSelect Model
@@ -97,9 +127,16 @@ predict.autoSelect <- function(object, newdata = NULL, offset = NULL,
       object$data$O_fit + as.matrix(object$data$X_work %*% B)
     } else object$eta
   } else {
+    off_mf <- NULL
     if (!is.null(object$terms) && is.data.frame(newdata)) {
-      mf <- stats::model.frame(object$terms, data = newdata, xlev = object$xlevels)
-      X_full <- stats::model.matrix(object$terms, mf)
+      mf <- stats::model.frame(object$terms, data = newdata,
+                               na.action = stats::na.pass, xlev = object$xlevels)
+      off_mf <- stats::model.offset(mf)
+      X_full <- if (isTRUE(object$sparse_design)) {
+        Matrix::sparse.model.matrix(object$terms, mf, contrasts.arg = object$contrasts)
+      } else {
+        stats::model.matrix(object$terms, mf, contrasts.arg = object$contrasts)
+      }
       assign_v <- attr(X_full, "assign")
       X_new <- X_full[, which(assign_v > 0L), drop = FALSE]
     } else {
@@ -110,12 +147,16 @@ predict.autoSelect <- function(object, newdata = NULL, offset = NULL,
     Xw <- if (object$intercept) {
       if (is_sp) cbind(Matrix::Matrix(1.0, n_new, 1L, sparse = TRUE), X_new) else cbind(1.0, X_new)
     } else X_new
-    O_new <- if (is.null(offset)) {
+    eff_off <- if (!is.null(offset)) offset else off_mf
+    O_new <- if (is.null(eff_off)) {
       matrix(0, n_new, object$m)
-    } else if (is.matrix(offset)) offset else matrix(rep_len(as.numeric(offset), n_new), n_new, object$m)
+    } else if (is.matrix(eff_off)) eff_off else matrix(rep_len(as.numeric(eff_off), n_new), n_new, object$m)
     eta <- O_new + as.matrix(Xw %*% B)
   }
-  if (type == "link") return(eta)
+  if (type == "link") {
+    if (ncol(eta) == 1L) return(as.numeric(eta))
+    return(eta)
+  }
   if (object$fspec$id == 6L) {
     P <- object$fspec$f$linkinv(eta)
     colnames(P) <- colnames(B)

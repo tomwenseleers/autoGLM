@@ -42,7 +42,7 @@
     stop("Use right-censored survival outcomes for Cox regression.")
   y <- as.matrix(y)
   if (!(is.numeric(y) || is.logical(y)) || any(is.infinite(y)) || ncol(y) < 1L)
-    stop("Supply numeric responses or a factor for select_multinom().")
+    stop("Supply numeric responses or a factor for multinomial().")
   storage.mode(y) <- "double"
   if (opt$joint) {
     if (ncol(y) < 2L || any(y < 0 | y != floor(y), na.rm = TRUE) ||

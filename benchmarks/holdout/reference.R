@@ -45,15 +45,15 @@ examples <- function(n, seed) {
     ig_log = S(inverse.gaussian("log"), inv),
     ig_inverse = S(inverse.gaussian("inverse"), inv),
     ig_identity = S(inverse.gaussian("identity"), inv),
-    nb = S(select_nb(2), rnbinom(n, mu = z, size = 2)),
-    nb_identity = S(select_nb(3, "identity"), rnbinom(n, mu = 6 + eta, size = 3)),
-    zip = S(select_zip(), rbinom(n, 1, 0.65) * rpois(n, z * 2)),
-    zinb = S(select_zinb(theta = 3), rbinom(n, 1, 0.65) * rnbinom(n, mu = 3 * z, size = 3)),
-    student = S(select_student_t(), eta + 0.7 * rt(n, 4)),
-    tobit = S(select_tobit(0), pmax(0, eta + rnorm(n))),
-    multinomial = S(select_multinom(), t(apply(A, 1, function(v) rmultinom(1, 12, v)))),
-    dm = S(select_dm(), t(apply(G, 1, function(v) rmultinom(1, 30, v)))),
-    cox = S(select_cox(), cbind(time = pmin(event, censor), status = as.integer(event <= censor)))
+    nb = S(nbinom2(2), rnbinom(n, mu = z, size = 2)),
+    nb_identity = S(nbinom2(3, "identity"), rnbinom(n, mu = 6 + eta, size = 3)),
+    zip = S(zip(), rbinom(n, 1, 0.65) * rpois(n, z * 2)),
+    zinb = S(zinb(theta = 3), rbinom(n, 1, 0.65) * rnbinom(n, mu = 3 * z, size = 3)),
+    student = S(student_t(), eta + 0.7 * rt(n, 4)),
+    tobit = S(tobit(0), pmax(0, eta + rnorm(n))),
+    multinomial = S(multinomial(), t(apply(A, 1, function(v) rmultinom(1, 12, v)))),
+    dm = S(dirichlet_multinomial(), t(apply(G, 1, function(v) rmultinom(1, 30, v)))),
+    cox = S(cox(), cbind(time = pmin(event, censor), status = as.integer(event <= censor)))
   )
   list(X = X, data = responses)
 }

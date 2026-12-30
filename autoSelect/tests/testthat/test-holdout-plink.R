@@ -49,7 +49,7 @@ test_that("time and status can be held out jointly in the streaming PLINK fit", 
   v <- 181:270
   w <- rep(1, n)
   w[2] <- 0
-  z <- gselect_holdout(pref, y, select_cox(), weights = w, validation = v,
+  z <- gselect_holdout(pref, y, cox(), weights = w, validation = v,
                        keep_fits = TRUE, ic = "support", ncores = 2L, B = 39L)
   fit <- z$fits[[1L]]
   expect_identical(fit$engine, "plink_isis_splicing")

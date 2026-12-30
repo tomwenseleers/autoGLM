@@ -202,7 +202,7 @@ write_plink <- function(G, prefix, fam = NULL, bim = NULL) {
     } else if (is.matrix(y) && ncol(y) == 2L) {
       Y <- cbind(as.numeric(y[, 1L]), as.numeric(y[, 2L]))
     } else {
-      stop("For select_cox(), supply y as survival::Surv(time, status) or 2-column matrix.")
+      stop("For cox(), supply y as survival::Surv(time, status) or 2-column matrix.")
     }
     intercept <- FALSE
     y_names <- "hazard"

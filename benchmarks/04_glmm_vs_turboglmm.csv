@@ -1,0 +1,53 @@
+"Scenario","Method","Time_s","Max_Diff"
+"Gaussian 1-lvl
+(50k, q=1k)","autoglmm_fit (8T)",0.0199999999999996,1.70756464523691e-10
+"Gaussian 1-lvl
+(50k, q=1k)","autoglmm (8T)",0.0300000000000011,1.70756464523691e-10
+"Gaussian 1-lvl
+(50k, q=1k)","turboglmm (8T)",0.0199999999999996,1.70756464523691e-10
+"Gaussian 1-lvl
+(50k, q=1k)","lme4",0.579999999999998,1.70756464523691e-10
+"Gaussian 1-lvl
+(50k, q=1k)","glmmTMB",19.58,1.70756464523691e-10
+"Binomial 1-lvl
+(50k, q=1k)","autoglmm_fit (8T)",0.149999999999999,0.00323968058614629
+"Binomial 1-lvl
+(50k, q=1k)","autoglmm (8T)",0.160000000000004,0.00323968058614629
+"Binomial 1-lvl
+(50k, q=1k)","turboglmm (8T)",0.229999999999997,0.00323968058614629
+"Binomial 1-lvl
+(50k, q=1k)","glmmTMB",32.25,0.00323968058614629
+"Binomial 1-lvl
+(50k, q=1k)","lme4",120.17,0.00323968058614629
+"Poisson 1-lvl
+(50k, q=2k)","autoglmm_fit (8T)",0.0999999999999943,0.0166266597462901
+"Poisson 1-lvl
+(50k, q=2k)","autoglmm (8T)",0.109999999999985,0.0166266597462901
+"Poisson 1-lvl
+(50k, q=2k)","turboglmm (8T)",0.169999999999987,0.0166266597462901
+"Poisson 1-lvl
+(50k, q=2k)","glmmTMB",13.05,0.0166266597462901
+"Poisson 1-lvl
+(50k, q=2k)","lme4",125.23,0.0166266597462901
+"Binomial Slopes
+(25k, q=500)","autoglmm_fit (8T)",0.0900000000000318,0.0327115748585872
+"Binomial Slopes
+(25k, q=500)","autoglmm (8T)",0.110000000000014,0.0327115748585872
+"Binomial Slopes
+(25k, q=500)","turboglmm (8T)",0.360000000000014,0.0327115748585872
+"Binomial Slopes
+(25k, q=500)","glmmTMB",13.48,0.0327115748585872
+"Binomial Crossed
+(50k, 300x3k)","autoglmm_fit (8T)",0.279999999999973,0.0134047911097889
+"Binomial Crossed
+(50k, 300x3k)","autoglmm (8T)",0.319999999999993,0.0134047911097889
+"Binomial Crossed
+(50k, 300x3k)","turboglmm (8T)",0.560000000000002,0.0134047911097889
+"Binomial Crossed
+(50k, 300x3k)","glmmTMB",25.73,0.0134047911097889
+"Crossed 3kx3k
+(100k, PCG)","autoglmm_fit (8T)",0.544999999999987,0.0148380116267363
+"Crossed 3kx3k
+(100k, PCG)","autoglmm (8T)",0.705000000000013,0.0148380116267363
+"Crossed 3kx3k
+(100k, PCG)","turboglmm (8T)",32.02,0.0148380116267363

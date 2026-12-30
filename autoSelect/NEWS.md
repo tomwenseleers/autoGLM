@@ -1,3 +1,49 @@
+# autoSelect 0.2.0
+
+* **Discoverable task-specific wrappers with dual formula & zero-overhead matrix APIs:**
+  Added `autoglm()`, `autoglmm()`, `autopglmm()`, `autogls()`, `autopgls()`,
+  `autogee()`, and `autopgee()` (*Generalised linear [mixed] / GLS / GEE model
+  with automatic feature selection*). All wrappers default to
+  `ic = "prediction"` (or pass `ic = "none"` / `select = FALSE` for ultra-fast
+  unpenalised fits) and accept both standard R formulas (`y ~ x1 * x2 + (1|g)`)
+  and zero-formula-overhead dense/sparse/PLINK matrix inputs.
+* **Zero-formula-overhead C++17 OpenMP GLM & GLMM kernels (`autoglm_fit()`, `autoglmm_fit()`):**
+  * **GLM engine (`src/fast_glm.cpp`):** L1/L2 cache-tiled OpenMP upper-triangle
+    cross-product (`dsyrk`), single-shot Gaussian OLS fast path, equilibrated
+    LAPACK Cholesky with pivoted $LDL^\top$ fallback, Marschner step-halving,
+    and Firth/Jeffreys separation guard (`separation_guard = TRUE`). Beats
+    `fastglm(LLT)` by **1.5–5×** and `fastglm(QR)` by **4.5–53×** while matching
+    coefficients to $\le 1.4 \times 10^{-6}$ ($\le 3.5 \times 10^{-10}$ on
+    Gaussian, Binomial, and Poisson).
+  * **GLMM & PGLMM engine (`src/fast_glmm.cpp`):** Supports random intercepts
+    `(1|g)`, correlated random slopes `(1+x|g)`, nested `(1|a/b)`, crossed
+    `(1|a) + (1|b)` (exact OpenMP Block-Schur + matrix-free OpenMP Block-Jacobi
+    PCG with Hutchinson REML trace), phylogenetic/pedigree kernels `K`
+    (`autopglmm()`), 1-D exact Laplace polish, and 9-point adaptive
+    Gauss–Hermite quadrature (`nAGQ = 9`). Beats 8-thread `turboglmm` by
+    **1.5–4.0×** on standard/crossed GLMMs, **58.8×** on 100k $3{,}000 \times 3{,}000$
+    crossed designs, and **92–1,252×** over `glmmTMB` and `lme4`.
+  * **Mass-univariate multi-outcome screening & sparse formula support:**
+    `autoglm_many()` and `autoglmm_many()` parse formulas once outside the
+    outcome loop, accept direct matrix inputs, and slice sparse
+    `Matrix::dgCMatrix` outcomes column-by-column without ever densifying
+    large omics count matrices. Formula wrappers also support
+    `sparse = TRUE` / `"auto"` via `Matrix::sparse.model.matrix()` and sparse
+    `dgCMatrix` outcomes on the LHS (`Y_sp ~ x1 + x2`).
+* **Clean family names (19 outcome families) & distributional models:**
+  Removed all `select_*` prefixes; all families use clean canonical names
+  (`nbinom2()` / `nb()`, `nbinom1()`, `beta_family()`, `betabinomial()`,
+  `tweedie()`, `zip()`, `zinb()`, `dirichlet_multinomial()` / `dm()`,
+  `multinomial()`, `cox()`, `student_t()`, `tobit()`). Added covariate-dependent
+  `dispformula` and `ziformula` support plus strong marginality hierarchy
+  enforcement (`hierarchy = "strong"`) for interactions and polynomials.
+* **Native `emmeans`, `marginaleffects`, `DHARMa`, `insight` & `broom` interoperability:**
+  Added full `stats` S3 extractors (`vcov()`, `confint()`, `logLik()`,
+  `residuals()`, `simulate()`, `ranef()`, `VarCorr()`), `average_effects()`
+  (exact Gauss–Hermite population-averaged GLMM contrasts), automatic
+  post-selection inference guardrails, and `refit_holdout()` for valid
+  post-selection `emmeans` / `marginaleffects` confidence intervals.
+
 # autoSelect 0.1.4
 
 * `gselect_holdout()` repeats screening and group selection on discovery
@@ -45,10 +91,10 @@
 
 * Initial release of **autoSelect**, a lean, OpenMP-parallelised R/C++17 framework unifying best subset selection (BSS) and best subset of groups selection (BSGS) across univariate and multichannel GLMs, GLS / Phylogenetic GLS, clustered & phylogenetic GEEs, and sparse nonnegative multichannel deconvolution.
 * Harmonised extended noise families & native missing-response (`NA`) support:
-  * Added Zero-Inflated Poisson (`select_zip()`), Zero-Inflated Negative Binomial (`select_zinb()`), overdispersed Dirichlet–Multinomial (`select_dm()`, zero pseudocounts via CRT-Poisson MM), outlier-robust Student-$t$ (`select_student_t()`), and left-censored Tobit (`select_tobit()`).
+  * Added Zero-Inflated Poisson (`zip()`), Zero-Inflated Negative Binomial (`zinb()`), overdispersed Dirichlet–Multinomial (`dirichlet_multinomial()` / `dm()`), outlier-robust Student-$t$ (`student_t()`), and left-censored Tobit (`tobit()`).
   * Native `NA` handling in both univariate responses (masking missing rows while returning full-$n$ predictions) and multichannel matrices (entrywise zero-weight masking preserving every partially observed row).
 * Unified Fisher-information and Kraft-coded penalty engine (`select_penalty()`) targeting minimax predictive risk (`ic = "prediction"`), FWER-calibrated support recovery (`ic = "support"` with exact Studentized $F$, nonnegative $\bar\chi^2$ cone, and GEE sandwich calibration), and hierarchical ABDJ/SLOPE FDR control (`ic = "fdr"`), plus `"gic"`, `"bic"`, `"ebic"`, `"aic"`, and `"custom"`.
-* Support for Gaussian, Poisson, binomial, NB2 (`select_nb()`, fixed or automatic $\theta$), Gamma, inverse Gaussian, quasi-Poisson/binomial, class-symmetric CLR multinomial (`select_multinom()`, with optional Jeffreys/Gelman separation-guard ridge), and $O(n)$ Breslow Cox proportional hazards (`select_cox()`).
+* Support for Gaussian, Poisson, binomial, NB2 (`nbinom2()` / `nb()`, fixed or automatic $\theta$), Gamma, inverse Gaussian, quasi-Poisson/binomial, class-symmetric CLR multinomial (`multinomial()`, with optional Jeffreys/Gelman separation-guard ridge), and $O(n)$ Breslow Cox proportional hazards (`cox()`).
 * Two tightly scoped C++17/OpenMP kernels:
   * **Path A (`screen.cpp` + `active_solver.cpp`):** Zero-copy OpenMP $O(G)$ top-$k$ ISIS screening (scaling to $p = 1{,}000{,}000$ dense predictors in under 5 s), active-set Cholesky / Lawson–Hanson NNLS / safeguarded IRLS / GEE Sherman–Morrison & AR(1) preconditioning, combinatorial 1-for-1 and 2-group splicing, and exact exhaustive enumeration for small $G$.
   * **Path B (`sparse_deconv.cpp`):** Lock-free channel-parallel OpenMP sparse nonnegative multichannel deconvolution with matched-filter local-max batch birth, 15-pass neighbor-coupled peak-shift alignment, exact deviance pruning, and adjacent peak merging (solving $10{,}000 \times 10{,}000 \times 550$ GC/MS chromatograms with 1,000 overlapping peaks in ~18 s).

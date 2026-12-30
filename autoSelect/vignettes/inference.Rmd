@@ -80,7 +80,7 @@ log_exposure <- log(runif(nrow(X), 1, 2))
 counts <- rnbinom(nrow(X), size = 4, mu = exp(log_exposure + eta))
 tr <- 1:320
 va <- 321:480
-fit <- gselect(X[tr, ], counts[tr], select_nb(4), offset = log_exposure[tr],
+fit <- gselect(X[tr, ], counts[tr], nbinom2(4), offset = log_exposure[tr],
                group = blocks, always = "age", ic = "support", ncores = 2)
 z <- validate_groups(fit, X[va, ], counts[va], offset_val = log_exposure[va],
                      method = "auto", B = 999, seed = 41, ncores = 2)
@@ -136,7 +136,7 @@ denominator degrees of freedom. Only Gaussian linear models use F tables.
 | ZIP and ZINB | Structural zeros plus a count law. Both models re-estimate the zero fraction in every draw |
 | Quasi-Poisson | A scaled Poisson working law $\phi\,\mathrm{Poisson}(\mu/\phi)$ |
 | Quasi-binomial | Bernoulli for binary outcomes, beta-binomial for grouped trials, beta for fractional unit-weight data |
-| Student $t$ and Tobit | Fitted scale, fixed degrees of freedom or left censoring limit. Supply a known limit with `select_tobit(lod = ...)` |
+| Student $t$ and Tobit | Fitted scale, fixed degrees of freedom or left censoring limit. Supply a known limit with `tobit(lod = ...)` |
 | Multinomial and Dirichlet-multinomial | Joint count vectors with the observed row totals. The latter also fits concentration |
 | Cox | Piecewise exponential event times from Breslow hazard increments and independent censoring estimated by reverse Kaplan–Meier, capped at the last follow-up |
 

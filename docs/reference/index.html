@@ -7,7 +7,7 @@
 
     <a class="navbar-brand me-2" href="../index.html">autoSelect</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -16,6 +16,7 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto"><li class="nav-item"><a class="nav-link" href="../articles/autoSelect.html">Get Started</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/glmm-and-marginal-effects.html">GLMMs &amp; emmeans</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/phylo-and-gee.html">Phylo &amp; GEE</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/inference.html">Inference</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/benchmarks.html">Benchmarks</a></li>
@@ -36,9 +37,9 @@
     </div>
 
     <div class="section level2">
-      <h2 id="core-unified-best-subset-group-selection-engine">Core Unified Best Subset &amp; Group Selection Engine<a class="anchor" aria-label="anchor" href="#core-unified-best-subset-group-selection-engine"></a></h2>
+      <h2 id="task-specific-model-interfaces-dual-formula-matrix-apis-">Task-Specific Model Interfaces (Dual Formula &amp; Matrix APIs)<a class="anchor" aria-label="anchor" href="#task-specific-model-interfaces-dual-formula-matrix-apis-"></a></h2>
 
-      <div class="section-desc"><p>Fit CV-free best subset and best subset of groups selection across univariate/multichannel GLMs, GLS/Phylogenetic GLS, clustered/phylogenetic GEEs, direct 2-bit PLINK .bed multilocus GWAS, and sparse nonnegative deconvolution.</p></div>
+      <div class="section-desc"><p>Discoverable model-family entry points for generalised linear, mixed, GLS, phylogenetic, and GEE models with automatic feature/group selection (ic = “prediction” default, or ic = “none” for ultra-fast unpenalised fits).</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -46,6 +47,92 @@
 
 
       <dl><dt>
+
+          <code><a href="autoglm.html">autoglm()</a></code>
+
+        </dt>
+        <dd>Generalised Linear Model with Automatic Feature Selection</dd>
+
+        <dt>
+
+          <code><a href="autoglmm.html">autoglmm()</a></code>
+
+        </dt>
+        <dd>Generalised Linear Mixed Model with Automatic Feature Selection</dd>
+
+        <dt>
+
+          <code><a href="autopglmm.html">autopglmm()</a></code>
+
+        </dt>
+        <dd>Phylogenetic Generalised Linear Mixed Model with Automatic Feature Selection</dd>
+
+        <dt>
+
+          <code><a href="autogls.html">autogls()</a></code>
+
+        </dt>
+        <dd>Generalised Least Squares with Automatic Feature Selection</dd>
+
+        <dt>
+
+          <code><a href="autopgls.html">autopgls()</a></code>
+
+        </dt>
+        <dd>Phylogenetic Generalised Least Squares with Automatic Feature Selection</dd>
+
+        <dt>
+
+          <code><a href="autogee.html">autogee()</a></code>
+
+        </dt>
+        <dd>Generalised Estimating Equations with Automatic Feature Selection</dd>
+
+        <dt>
+
+          <code><a href="autopgee.html">autopgee()</a></code>
+
+        </dt>
+        <dd>Phylogenetic Generalised Estimating Equations with Automatic Feature Selection</dd>
+      </dl></div><div class="section level2">
+      <h2 id="zero-formula-overhead-engines-mass-univariate-screening">Zero-Formula-Overhead Engines &amp; Mass-Univariate Screening<a class="anchor" aria-label="anchor" href="#zero-formula-overhead-engines-mass-univariate-screening"></a></h2>
+
+      <div class="section-desc"><p>Direct compiled C++17 OpenMP GLM/GLMM kernels (beating fastglm and turboglmm) and parallel multi-outcome omics loops.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="autoglm_fit.html">autoglm_fit()</a></code>
+
+        </dt>
+        <dd>Ultra-Fast Compiled C++17 OpenMP GLM Engine (Zero Formula Overhead)</dd>
+
+        <dt>
+
+          <code><a href="autoglmm_fit.html">autoglmm_fit()</a></code>
+
+        </dt>
+        <dd>Ultra-Fast Compiled C++17 OpenMP GLMM Engine (Zero Formula Overhead)</dd>
+
+        <dt>
+
+          <code><a href="autoglm_many.html">autoglm_many()</a></code>
+
+        </dt>
+        <dd>High-Throughput Multi-Outcome Generalised Linear Model Screening</dd>
+
+        <dt>
+
+          <code><a href="autoglmm_many.html">autoglmm_many()</a></code>
+
+        </dt>
+        <dd>High-Throughput Multi-Outcome GLMM Screening</dd>
+
+        <dt>
 
           <code><a href="gselect.html">gselect()</a></code> <code><a href="gselect.html">auto_select()</a></code>
 
@@ -72,6 +159,29 @@
 
         </dt>
         <dd>Read and Write Sparse Single-Cell RNA-seq Count Matrices (10x .mtx/.mtx.gz, 10x .h5, AnnData .h5ad)</dd>
+      </dl></div><div class="section level2">
+      <h2 id="outcome-families-penalties-phylogenetic-structures">Outcome Families, Penalties &amp; Phylogenetic Structures<a class="anchor" aria-label="anchor" href="#outcome-families-penalties-phylogenetic-structures"></a></h2>
+
+      <div class="section-desc"><p>19 clean outcome families (including NB1/NB2, Beta, Beta-Binomial, Tweedie, ZIP/ZINB, Dirichlet-Multinomial, Multinomial, Cox, Student-t, Tobit), L0 penalty calibration, and phylogenetic covariance matrices.</p></div>
+
+      <dl></dl></div><div class="section level2">
+
+
+
+
+      <dl><dt>
+
+          <code><a href="autoSelect_families.html">nbinom2()</a></code> <code><a href="autoSelect_families.html">nb()</a></code> <code><a href="autoSelect_families.html">nbinom1()</a></code> <code><a href="autoSelect_families.html">beta_family()</a></code> <code><a href="autoSelect_families.html">betabinomial()</a></code> <code><a href="autoSelect_families.html">tweedie()</a></code> <code><a href="autoSelect_families.html">multinomial()</a></code> <code><a href="autoSelect_families.html">cox()</a></code>
+
+        </dt>
+        <dd>Extended Exponential-Dispersion and Survival Families for autoSelect</dd>
+
+        <dt>
+
+          <code><a href="extended_families.html">zip()</a></code> <code><a href="extended_families.html">zinb()</a></code> <code><a href="extended_families.html">dirichlet_multinomial()</a></code> <code><a href="extended_families.html">dm()</a></code> <code><a href="extended_families.html">student_t()</a></code> <code><a href="extended_families.html">tobit()</a></code>
+
+        </dt>
+        <dd>Zero-Inflated, Compositional, Robust, and Censored Families for autoSelect</dd>
 
         <dt>
 
@@ -82,42 +192,14 @@
 
         <dt>
 
-          <code><a href="select_nb.html">select_nb()</a></code>
-
-        </dt>
-        <dd>Negative-binomial family for autoSelect</dd>
-
-        <dt>
-
-          <code><a href="select_extended_families.html">select_zip()</a></code> <code><a href="select_extended_families.html">select_zinb()</a></code> <code><a href="select_extended_families.html">select_dm()</a></code> <code><a href="select_extended_families.html">select_student_t()</a></code> <code><a href="select_extended_families.html">select_tobit()</a></code>
-
-        </dt>
-        <dd>Extended Harmonised Noise Families for autoSelect</dd>
-
-        <dt>
-
-          <code><a href="select_multinom.html">select_multinom()</a></code>
-
-        </dt>
-        <dd>Joint multinomial logistic family (centred log-ratio parametrisation)</dd>
-
-        <dt>
-
-          <code><a href="select_cox.html">select_cox()</a></code>
-
-        </dt>
-        <dd>Cox proportional hazards family (Breslow partial likelihood)</dd>
-
-        <dt>
-
           <code><a href="phylo_cov.html">phylo_cov()</a></code>
 
         </dt>
         <dd>Build Phylogenetic Covariance Matrix from a Tree</dd>
       </dl></div><div class="section level2">
-      <h2 id="harmonised-post-selection-selective-inference">Harmonised Post-Selection &amp; Selective Inference<a class="anchor" aria-label="anchor" href="#harmonised-post-selection-selective-inference"></a></h2>
+      <h2 id="post-selection-holdout-selective-inference">Post-Selection, Holdout &amp; Selective Inference<a class="anchor" aria-label="anchor" href="#post-selection-holdout-selective-inference"></a></h2>
 
-      <div class="section-desc"><p>Test selected groups on independent observations or use conditional inference, data fission, Poisson thinning and cluster-robust Wald tests.</p></div>
+      <div class="section-desc"><p>Valid post-selection inference via holdout refitting (for emmeans &amp; marginaleffects), held-out partial F / bootstrap group tests, universal e-values, conditional selective inference, data fission, count thinning, and cluster sandwich tests.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -125,6 +207,13 @@
 
 
       <dl><dt>
+
+          <code><a href="refit_holdout.html">refit_holdout()</a></code>
+
+        </dt>
+        <dd>Refit a Selected Model on Independent Holdout Data for Valid Post-Selection Inference</dd>
+
+        <dt>
 
           <code><a href="gselect_holdout.html">gselect_holdout()</a></code>
 
@@ -166,9 +255,9 @@
         </dt>
         <dd>Cluster-Robust Liang–Zeger Sandwich Wald Inference</dd>
       </dl></div><div class="section level2">
-      <h2 id="s-methods-simulation-helpers">S3 Methods &amp; Simulation Helpers<a class="anchor" aria-label="anchor" href="#s-methods-simulation-helpers"></a></h2>
+      <h2 id="extractors-marginal-effects-diagnostics-simulation">Extractors, Marginal Effects, Diagnostics &amp; Simulation<a class="anchor" aria-label="anchor" href="#extractors-marginal-effects-diagnostics-simulation"></a></h2>
 
-      <div class="section-desc"><p>Extract coefficients, shrunk predictions, summaries, publication ggplot2 graphics, and benchmark datasets.</p></div>
+      <div class="section-desc"><p>Full S3 interoperability with stats, emmeans, marginaleffects, DHARMa, insight, and generics/broom, plus population-averaged GLMM marginal effects and simulation helpers.</p></div>
 
       <dl></dl></div><div class="section level2">
 
@@ -177,10 +266,17 @@
 
       <dl><dt>
 
-          <code><a href="coef.autoSelect.html">print(<i>&lt;autoSelect&gt;</i>)</a></code> <code><a href="coef.autoSelect.html">summary(<i>&lt;autoSelect&gt;</i>)</a></code> <code><a href="coef.autoSelect.html">coef(<i>&lt;autoSelect&gt;</i>)</a></code> <code><a href="coef.autoSelect.html">fitted(<i>&lt;autoSelect&gt;</i>)</a></code> <code><a href="coef.autoSelect.html">residuals(<i>&lt;autoSelect&gt;</i>)</a></code>
+          <code><a href="coef.autoSelect.html">coef(<i>&lt;autoglm&gt;</i>)</a></code> <code><a href="coef.autoSelect.html">print(<i>&lt;autoSelect&gt;</i>)</a></code> <code><a href="coef.autoSelect.html">summary(<i>&lt;autoSelect&gt;</i>)</a></code> <code><a href="coef.autoSelect.html">coef(<i>&lt;autoSelect&gt;</i>)</a></code> <code><a href="coef.autoSelect.html">fitted(<i>&lt;autoSelect&gt;</i>)</a></code> <code><a href="coef.autoSelect.html">residuals(<i>&lt;autoSelect&gt;</i>)</a></code>
 
         </dt>
         <dd>Extract Coefficients, Fitted Values, Residuals, and Summaries for autoSelect Fits</dd>
+
+        <dt>
+
+          <code><a href="vcov.autoSelect.html">vcov(<i>&lt;autoSelect&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Variance-Covariance Matrix for Fitted autoSelect Models</dd>
 
         <dt>
 
@@ -188,6 +284,27 @@
 
         </dt>
         <dd>Predict from a Fitted autoSelect Model</dd>
+
+        <dt>
+
+          <code><a href="simulate.autoSelect.html">simulate(<i>&lt;autoSelect&gt;</i>)</a></code>
+
+        </dt>
+        <dd>Simulate Parametric Responses from Fitted autoSelect Models (DHARMa-Compatible)</dd>
+
+        <dt>
+
+          <code><a href="ranef.html">ranef()</a></code> <code><a href="ranef.html">VarCorr()</a></code>
+
+        </dt>
+        <dd>Extract Random Effects and Variance Components from autoglmm / autopglmm Fits</dd>
+
+        <dt>
+
+          <code><a href="average_effects.html">average_effects()</a></code>
+
+        </dt>
+        <dd>Population-Averaged Marginal Effects via Exact 9-Point Gauss–Hermite Quadrature</dd>
 
         <dt>
 
@@ -236,3 +353,4 @@
 
 
   </body></html>
+

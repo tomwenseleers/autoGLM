@@ -17,7 +17,7 @@ gselect(
   weights = NULL,
   offset = NULL,
   dispersion = NULL,
-  ic = c("prediction", "support", "fdr", "gic", "bic", "ebic", "aic", "custom"),
+  ic = c("prediction", "support", "fdr", "gic", "bic", "ebic", "aic", "custom", "none"),
   alpha = 0.05,
   custom_penalty = NULL,
   cov = NULL,
@@ -40,7 +40,12 @@ gselect(
   tol = 1e-07,
   covariates = NULL,
   staged_background = FALSE,
-  ordered = FALSE
+  ordered = FALSE,
+  scale_X = FALSE,
+  separation_guard = "none",
+  disp_X = NULL,
+  Z_zi = NULL,
+  parent_map = NULL
 )
 
 auto_select(
@@ -55,7 +60,7 @@ auto_select(
   weights = NULL,
   offset = NULL,
   dispersion = NULL,
-  ic = c("prediction", "support", "fdr", "gic", "bic", "ebic", "aic", "custom"),
+  ic = c("prediction", "support", "fdr", "gic", "bic", "ebic", "aic", "custom", "none"),
   alpha = 0.05,
   custom_penalty = NULL,
   cov = NULL,
@@ -78,7 +83,12 @@ auto_select(
   tol = 1e-07,
   covariates = NULL,
   staged_background = FALSE,
-  ordered = FALSE
+  ordered = FALSE,
+  scale_X = FALSE,
+  separation_guard = "none",
+  disp_X = NULL,
+  Z_zi = NULL,
+  parent_map = NULL
 )
 }
 \arguments{
@@ -90,18 +100,20 @@ not include a manual intercept column if \code{intercept = TRUE}.}
 
 \item{y}{Response: numeric vector of length \code{n}, numeric matrix
 (\code{n x m}) for multichannel/multivariate outcomes, factor or count
-matrix for \code{\link{select_multinom}()}, or \code{survival::Surv(time, status)}
-(or 2-column \code{cbind(time, status)}) for \code{\link{select_cox}()}.
+matrix for \code{\link{multinomial}()}, or \code{survival::Surv(time, status)}
+(or 2-column \code{cbind(time, status)}) for \code{\link{cox}()}.
 May be \code{NULL} when \code{X} is a PLINK \code{.bed} path with a
 phenotype in column 6 of the \code{.fam} file.}
 
 \item{family}{GLM family object/name (\code{gaussian()}, \code{poisson()},
 \code{binomial()}, \code{Gamma("log")}, \code{inverse.gaussian()},
 \code{quasipoisson()}, \code{quasibinomial()}), or
-\code{\link{select_nb}()}, \code{\link{select_multinom}()},
-\code{\link{select_cox}()}, \code{\link{select_zip}()},
-\code{\link{select_zinb}()}, \code{\link{select_dm}()},
-\code{\link{select_student_t}()}, or \code{\link{select_tobit}()}.
+\code{\link{nbinom2}()} / \code{\link{nb}()}, \code{\link{nbinom1}()},
+\code{\link{beta_family}()}, \code{\link{betabinomial}()},
+\code{\link{tweedie}()}, \code{\link{multinomial}()},
+\code{\link{cox}()}, \code{\link{zip}()}, \code{\link{zinb}()},
+\code{\link{dirichlet_multinomial}()} / \code{\link{dm}()},
+\code{\link{student_t}()}, or \code{\link{tobit}()}.
 Missing values (\code{NA}) in \code{y} (both univariate and multichannel
 response matrices) are handled natively without dropping partially observed
 multichannel rows.}
@@ -222,6 +234,20 @@ The trial window includes the full supports of both proposed shifts.
 Other predictors remain in the mean. The test includes every affected
 row. For example, use \code{ordered = TRUE} for a banded matrix of
 translated peak shapes. The default is \code{FALSE}.}
+
+\item{scale_X}{Logical; internally centre/scale dense continuous columns
+before fitting and back-transform coefficients to the original scale
+(default \code{FALSE}).}
+
+\item{separation_guard}{Separation safeguard for binary/count GLMs:
+\code{"none"} (default), \code{"auto"}, or \code{"firth"}.}
+
+\item{disp_X}{Optional covariate-dependent dispersion design matrix.}
+
+\item{Z_zi}{Optional covariate-dependent zero-inflation design matrix.}
+
+\item{parent_map}{Optional named list mapping higher-order interaction
+group labels to required parent main-effect labels (strong marginality).}
 }
 \value{
 An object of class \code{"autoSelect"} containing fitted

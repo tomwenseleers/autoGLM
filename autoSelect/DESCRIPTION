@@ -1,8 +1,8 @@
 Package: autoSelect
 Type: Package
 Title: Unified Best Subset and Best Subset of Groups Selection for Generalised Linear, GLS, and GEE Models
-Version: 0.1.4
-Date: 2026-12-29
+Version: 0.2.0
+Date: 2026-12-30
 Authors@R: person("Tom", "Wenseleers", role = c("aut", "cre"),
                   email = "tom.wenseleers@kuleuven.be")
 Description: Unified L0 best subset and best subset of groups selection for
@@ -28,7 +28,8 @@ Depends: R (>= 4.1.0)
 Imports: Rcpp, Matrix, stats, utils, methods, parallel, MASS
 LinkingTo: Rcpp
 Suggests: ape, survival, ggplot2, ggrepel, vegan, mixOmics, rhdf5,
-    testthat (>= 3.0.0), knitr, rmarkdown, pkgdown
+    emmeans, marginaleffects, insight, DHARMa, generics, car, lme4, glmmTMB,
+    fastglm, testthat (>= 3.0.0), knitr, rmarkdown, pkgdown
 VignetteBuilder: knitr
 SystemRequirements: C++17, OpenMP (optional)
 NeedsCompilation: yes

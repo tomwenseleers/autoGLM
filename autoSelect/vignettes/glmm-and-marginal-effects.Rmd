@@ -1,0 +1,203 @@
+---
+title: "Fast GLMs, GLMMs, Phylogenetic GLMMs & emmeans / marginaleffects"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Fast GLMs, GLMMs, Phylogenetic GLMMs & emmeans / marginaleffects}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.width = 7,
+  fig.height = 4.5,
+  dpi = 150
+)
+```
+
+`autoSelect` provides discoverable, task-specific model functions—each supporting **both** standard R formulas and zero-formula-overhead matrix / sparse / PLINK inputs, with automatic $L_0$ feature/group selection enabled by default (`ic = "prediction"`) or bypassed via `ic = "none"` (or `select = FALSE`) for ultra-fast unpenalised fits:
+
+| Function | Model Class | Typical Usage |
+|---|---|---|
+| `autoglm()` | Generalised linear model with automatic feature selection | `autoglm(y ~ trt * x1 + x2, data = df, family = nbinom2())` |
+| `autoglmm()` | Generalised linear mixed model with automatic feature selection | `autoglmm(y ~ trt + x1 + (1 + x1 \| grp), data = df, family = binomial())` |
+| `autopglmm()` | Phylogenetic / pedigree GLMM with automatic feature selection | `autopglmm(y ~ x1 + x2, data = df, phylo = tree, family = poisson())` |
+| `autogls()` / `autopgls()` | Generalised / Phylogenetic least squares with automatic feature selection | `autopgls(log_GL ~ log_FW + log_LS, data = df, phylo = tree)` |
+| `autogee()` / `autopgee()` | Clustered / Phylogenetic GEE with automatic feature selection | `autogee(y ~ trt + x1, data = df, cluster = id, corstr = "exchangeable")` |
+| `autoglm_fit()` / `autoglmm_fit()` | Zero-formula-overhead C++17 OpenMP direct kernels | `autoglm_fit(X, y, family = binomial(), ncores = 8)` |
+| `autoglm_many()` / `autoglmm_many()` | Mass-univariate multi-outcome screening (eQTL / scRNA-seq DE) | `autoglmm_many(~ trt + x1 + (1 \| donor), Y_genes, data = df, family = nbinom2())` |
+
+---
+
+## 1. Generalised Linear Models with Strong Hierarchy & Clean Families
+
+All **19 outcome families** use clean canonical names with no prefixes: `gaussian()`, `binomial()`, `poisson()`, `Gamma()`, `inverse.gaussian()`, `quasipoisson()`, `quasibinomial()`, `nbinom2()` (or `nb()`), `nbinom1()`, `beta_family()`, `betabinomial()`, `tweedie()`, `zip()`, `zinb()`, `dirichlet_multinomial()` (or `dm()`), `multinomial()`, `cox()`, `student_t()`, and `tobit()`.
+
+When fitting formulas with interactions (`trt * x1`) or polynomials, `hierarchy = "strong"` (default) enforces statistical marginality so an interaction cannot enter the selected model unless its parent main effects are also active:
+
+```{r autoglm-demo}
+library(autoSelect)
+set.seed(42)
+n <- 350L
+df <- data.frame(
+  trt = factor(sample(c("Control", "Low", "High"), n, replace = TRUE)),
+  x1  = rnorm(n),
+  x2  = rnorm(n),
+  x3  = rnorm(n),
+  x4  = rnorm(n)
+)
+eta <- 0.8 + 0.6 * (df$trt == "High") + 0.5 * df$x1 +
+  0.45 * (df$trt == "High") * df$x1
+df$y <- rnbinom(n, mu = exp(eta), size = 4)
+
+# Generalised linear model with automatic feature selection (NB2)
+fit_nb <- autoglm(y ~ trt * x1 + x2 + x3 + x4, data = df,
+                  family = nbinom2(), ic = "support", ncores = 2L)
+fit_nb$selected
+coef(fit_nb)
+```
+
+For zero-formula overhead on large numeric or sparse matrices, pass `X, y` directly—or call `autoglm_fit()` for raw unpenalised OpenMP IRLS (beating `fastglm` by 1.5–5× on Cholesky and 4.5–53× on QR). When using formulas with high-cardinality factors or interactions, pass `sparse = TRUE` (or `sparse = "auto"`) to build the design directly with `Matrix::sparse.model.matrix()`, and sparse `dgCMatrix` outcomes (`Y_sp ~ x1 + x2`) are also supported directly:
+
+```{r autoglm-fit}
+X <- model.matrix(~ trt * x1 + x2 + x3 + x4, data = df)
+fit_fast <- autoglm_fit(X, df$y, family = nbinom2(), ncores = 2L)
+max(abs(fit_fast$coefficients - coef(autoglm(y ~ trt * x1 + x2 + x3 + x4,
+                                             data = df, family = nbinom2(), ic = "none"))))
+```
+
+### Covariate-Dependent Dispersion & Zero-Inflation (`dispformula`, `ziformula`)
+
+`autoglm()` also models heteroskedastic dispersion (`dispformula`) and covariate-dependent structural zero inflation (`ziformula`) via alternating IRLS / EM:
+
+```{r disp-zi}
+set.seed(7)
+n_zi <- 300L
+df_zi <- data.frame(x1 = rnorm(n_zi), x2 = rnorm(n_zi), z1 = rnorm(n_zi))
+p_zero <- plogis(-0.5 + 1.3 * df_zi$z1)
+df_zi$y <- ifelse(rbinom(n_zi, 1L, p_zero) == 1L, 0L,
+                  rpois(n_zi, exp(1.1 + 0.7 * df_zi$x1)))
+
+fit_zi <- autoglm(y ~ x1 + x2, data = df_zi, family = zip(),
+                  ziformula = ~ z1, ic = "support", ncores = 2L)
+list(selected = fit_zi$selected, zi_coef = round(fit_zi$zi_coefficients, 2))
+```
+
+---
+
+## 2. Generalised Linear Mixed Models (`autoglmm()`) & Phylogenetic GLMMs (`autopglmm()`)
+
+`autoglmm()` parses `lme4`-style random effects—random intercepts `(1 | grp)`, correlated random slopes `(1 + x1 | grp)`, nested hierarchies `(1 | site / plot)`, and two-way crossed effects `(1 | subject) + (1 | item)`—while supporting both exact OpenMP Block-Schur elimination, matrix-free OpenMP Block-Jacobi PCG for ultra-large crossed designs, 1-D exact Laplace polish, and 9-point adaptive Gauss–Hermite quadrature (`nAGQ = 9`).
+
+```{r autoglmm-demo}
+set.seed(101)
+q <- 40L; m <- 15L; n_g <- q * m
+grp <- factor(rep(seq_len(q), each = m))
+u <- rnorm(q, sd = 0.7)
+df_m <- data.frame(
+  trt = factor(sample(c("A", "B"), n_g, replace = TRUE)),
+  x1  = rnorm(n_g),
+  x2  = rnorm(n_g),
+  x3  = rnorm(n_g),
+  x4  = rnorm(n_g),
+  grp = grp
+)
+df_m$y <- rbinom(n_g, 1L, plogis(-0.2 + 0.9 * (df_m$trt == "B") +
+                                 0.8 * df_m$x1 + u[grp]))
+
+# Automatic L0 feature selection inside a Binomial GLMM
+fit_glmm <- autoglmm(y ~ trt + x1 + x2 + x3 + x4 + (1 | grp),
+                     data = df_m, family = binomial(),
+                     ic = "support", ncores = 2L)
+summary(fit_glmm)
+VarCorr(fit_glmm)
+head(ranef(fit_glmm)$grp)
+```
+
+For evolutionary and quantitative-genetic analyses with a phylogenetic covariance or pedigree GRM `K`, `autopglmm()` combines spectral-decomposition REML / Laplace-Newton with automatic fixed-effect $L_0$ selection:
+
+```{r autopglmm-demo}
+set.seed(202)
+n_sp <- 80L
+Z <- matrix(rnorm(n_sp * 10L), n_sp, 10L)
+K_phylo <- stats::cov2cor(tcrossprod(Z) + diag(2, n_sp))
+L <- t(chol(K_phylo))
+df_p <- data.frame(x1 = rnorm(n_sp), x2 = rnorm(n_sp), x3 = rnorm(n_sp), x4 = rnorm(n_sp))
+df_p$y <- 1.0 + 0.9 * df_p$x1 - 0.8 * df_p$x2 + as.numeric(L %*% rnorm(n_sp, sd = 0.7)) +
+  rnorm(n_sp, sd = 0.4)
+
+fit_pglmm <- autopglmm(y ~ x1 + x2 + x3 + x4, data = df_p, K = K_phylo,
+                       family = gaussian(), ic = "support", ncores = 2L)
+list(selected = fit_pglmm$selected,
+     sigma2_g = round(fit_pglmm$sigma2_g, 3),
+     sigma2_e = round(fit_pglmm$sigma2_e, 3),
+     h2 = round(fit_pglmm$h2, 3))
+```
+
+---
+
+## 3. Native `emmeans`, `marginaleffects`, `DHARMa` & Valid Post-Selection Inference
+
+Every `autoglm`, `autoglmm`, `autopglmm`, `autogls`, `autopgls`, `autogee`, and `autopgee` object implements full `stats`, `emmeans`, `marginaleffects`, `insight`, `DHARMa`, and `generics` (`tidy()` / `glance()`) S3 methods.
+
+Crucially, computing naïve standard errors on the same data used for variable selection invalidates confidence-interval coverage. `autoSelect` warns automatically when `vcov()` / `emmeans()` / `marginaleffects` are called on an in-sample selected model, and provides **`refit_holdout()`** to refit the selected formula cleanly on independent validation data—delivering exact nominal post-selection coverage:
+
+```{r emmeans-marginaleffects, eval = requireNamespace("emmeans", quietly = TRUE) && requireNamespace("marginaleffects", quietly = TRUE)}
+# 1. Discover features on training half; refit selected model on holdout half
+tr <- 1:200; va <- 201:350
+fit_disc <- autoglm(y ~ trt * x1 + x2 + x3 + x4, data = df[tr, ],
+                    family = nbinom2(), ic = "support", always = ~ trt, ncores = 2L)
+fit_val  <- refit_holdout(fit_disc, df[va, ])
+
+# 2. Valid post-selection marginal means & pairwise contrasts via emmeans
+em <- emmeans::emmeans(fit_val, ~ trt, type = "response")
+em
+pairs(em)
+
+# 3. Average marginal slopes & comparisons via marginaleffects
+marginaleffects::avg_slopes(fit_val, variables = "x1")
+marginaleffects::avg_comparisons(fit_val, variables = "trt")
+
+# 4. Exact Gauss-Hermite population-averaged GLMM contrasts (marginalising random effects)
+fit_unpen <- autoglmm(y ~ trt + x1 + (1 | grp), data = df_m,
+                      family = binomial(), ic = "none", ncores = 2L)
+average_effects(fit_unpen, variable = "trt")
+```
+
+For residual diagnostics with `DHARMa`:
+
+```{r dharma-demo, eval = requireNamespace("DHARMa", quietly = TRUE)}
+sim_y <- simulate(fit_unpen, nsim = 100L, seed = 1L)
+res_dharma <- DHARMa::createDHARMa(
+  simulatedResponse = as.matrix(sim_y),
+  observedResponse = df_m$y,
+  fittedPredictedResponse = fitted(fit_unpen),
+  integerResponse = TRUE
+)
+DHARMa::testUniformity(res_dharma, plot = FALSE)$p.value
+```
+
+---
+
+## 4. Mass-Univariate Multi-Outcome Screening (`autoglm_many()`, `autoglmm_many()`)
+
+For differential expression, eQTL scanning, or multi-trait phenome-wide screens where the same covariate design $X$ (and random-effect grouping structure) is fitted across hundreds or thousands of responses $Y$, `autoglm_many()` and `autoglmm_many()` avoid repeated formula parsing and random-effect setup:
+
+```{r many-demo}
+set.seed(5)
+Y_genes <- matrix(rpois(n_g * 12L, exp(0.5 + 0.4 * (df_m$trt == "B") + u[grp])), n_g, 12L)
+colnames(Y_genes) <- paste0("Gene", seq_len(12L))
+many_res <- autoglmm_many(~ trt + x1 + (1 | grp), Y = Y_genes, data = df_m,
+                          family = poisson(), ncores = 2L)
+head(many_res$results[, c("outcome", "term", "estimate", "std_error", "p_value", "p_adjusted")])
+```
+
+---
+
+## 5. Head-to-Head Speed vs. `fastglm`, `turboglmm`, `glmmTMB` & `lme4`
+
+On an 8-core Intel i9-11950H workstation (fair 8-thread budget for both `autoSelect` and `turboglmm`), `autoglm_fit()` beats `fastglm(LLT)` by **1.5–5×** and `fastglm(QR)` by **4.5–53×**, while `autoglmm_fit()` / `autoglmm()` beats 8-thread `turboglmm` by **1.5–4.0×** on standard/random-slope/crossed GLMMs, **58.8×** on a 100,000-row $3{,}000 \times 3{,}000$ crossed Binomial GLMM, and **92–1,252×** over `glmmTMB` and `lme4`:
+
+![Head-to-head GLM speed vs. fastglm/stats::glm and GLMM speed vs. turboglmm (8T), glmmTMB, and lme4](figures/fig4_fastglm_turboglmm_benchmarks.png){width=100%}

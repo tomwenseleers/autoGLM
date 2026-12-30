@@ -1,0 +1,51 @@
+"Scenario","n","p","Family","Method","Time_s","Max_Diff"
+"Gaussian
+(100k x 50)",100000,50,"gaussian","autoglm_fit (8T)",0,1.11022302462516e-15
+"Gaussian
+(100k x 50)",100000,50,"gaussian","autoglm_fit (1T)",0.0299999999999998,1.11022302462516e-15
+"Gaussian
+(100k x 50)",100000,50,"gaussian","fastglm (LLT)",0.0499999999999998,1.11022302462516e-15
+"Gaussian
+(100k x 50)",100000,50,"gaussian","fastglm (QR)",0.48,1.11022302462516e-15
+"Gaussian
+(100k x 50)",100000,50,"gaussian","stats::glm.fit",0.53,1.11022302462516e-15
+"Binomial
+(50k x 20)",50000,20,"binomial","autoglm_fit (8T)",0.0199999999999996,4.70566918764348e-11
+"Binomial
+(50k x 20)",50000,20,"binomial","autoglm_fit (1T)",0.04,4.70566918764348e-11
+"Binomial
+(50k x 20)",50000,20,"binomial","fastglm (LLT)",0.0499999999999998,4.70566918764348e-11
+"Binomial
+(50k x 20)",50000,20,"binomial","fastglm (QR)",0.0899999999999999,4.70566918764348e-11
+"Binomial
+(50k x 20)",50000,20,"binomial","stats::glm.fit",0.470000000000001,4.70566918764348e-11
+"Binomial
+(50k x 50)",50000,50,"binomial","autoglm_fit (8T)",0.0299999999999994,3.5055952585239e-10
+"Binomial
+(50k x 50)",50000,50,"binomial","autoglm_fit (1T)",0.109999999999999,3.5055952585239e-10
+"Binomial
+(50k x 50)",50000,50,"binomial","fastglm (LLT)",0.0999999999999996,3.5055952585239e-10
+"Binomial
+(50k x 50)",50000,50,"binomial","fastglm (QR)",0.44,3.5055952585239e-10
+"Binomial
+(50k x 50)",50000,50,"binomial","stats::glm.fit",0.309999999999999,3.5055952585239e-10
+"Poisson
+(100k x 30)",100000,30,"poisson","autoglm_fit (8T)",0.0299999999999994,1.34281474828413e-13
+"Poisson
+(100k x 30)",100000,30,"poisson","autoglm_fit (1T)",0.17,1.34281474828413e-13
+"Poisson
+(100k x 30)",100000,30,"poisson","fastglm (LLT)",0.109999999999999,1.34281474828413e-13
+"Poisson
+(100k x 30)",100000,30,"poisson","fastglm (QR)",0.449999999999999,1.34281474828413e-13
+"Poisson
+(100k x 30)",100000,30,"poisson","stats::glm.fit",0.860000000000001,1.34281474828413e-13
+"Gamma
+(50k x 30)",50000,30,"Gamma","autoglm_fit (8T)",0.0199999999999996,1.36124830385498e-06
+"Gamma
+(50k x 30)",50000,30,"Gamma","autoglm_fit (1T)",0.0799999999999983,1.36124830385498e-06
+"Gamma
+(50k x 30)",50000,30,"Gamma","fastglm (LLT)",0.0300000000000011,1.36124830385498e-06
+"Gamma
+(50k x 30)",50000,30,"Gamma","fastglm (QR)",0.140000000000001,1.36124830385498e-06
+"Gamma
+(50k x 30)",50000,30,"Gamma","stats::glm.fit",0.149999999999999,1.36124830385498e-06

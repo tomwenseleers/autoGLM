@@ -51,6 +51,198 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// fast_glm_dense_cpp
+List fast_glm_dense_cpp(NumericMatrix X, NumericVector y, NumericVector O, NumericVector wt, NumericVector phi_vec, int fid, int lid, double theta, NumericVector start_beta, int intercept_col, double ridge, bool firth_guard, int max_iter, double tol, int ncores, bool compute_vcov);
+RcppExport SEXP _autoSelect_fast_glm_dense_cpp(SEXP XSEXP, SEXP ySEXP, SEXP OSEXP, SEXP wtSEXP, SEXP phi_vecSEXP, SEXP fidSEXP, SEXP lidSEXP, SEXP thetaSEXP, SEXP start_betaSEXP, SEXP intercept_colSEXP, SEXP ridgeSEXP, SEXP firth_guardSEXP, SEXP max_iterSEXP, SEXP tolSEXP, SEXP ncoresSEXP, SEXP compute_vcovSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type X(XSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type O(OSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type wt(wtSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type phi_vec(phi_vecSEXP);
+    Rcpp::traits::input_parameter< int >::type fid(fidSEXP);
+    Rcpp::traits::input_parameter< int >::type lid(lidSEXP);
+    Rcpp::traits::input_parameter< double >::type theta(thetaSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type start_beta(start_betaSEXP);
+    Rcpp::traits::input_parameter< int >::type intercept_col(intercept_colSEXP);
+    Rcpp::traits::input_parameter< double >::type ridge(ridgeSEXP);
+    Rcpp::traits::input_parameter< bool >::type firth_guard(firth_guardSEXP);
+    Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    Rcpp::traits::input_parameter< bool >::type compute_vcov(compute_vcovSEXP);
+    rcpp_result_gen = Rcpp::wrap(fast_glm_dense_cpp(X, y, O, wt, phi_vec, fid, lid, theta, start_beta, intercept_col, ridge, firth_guard, max_iter, tol, ncores, compute_vcov));
+    return rcpp_result_gen;
+END_RCPP
+}
+// fast_glm_sparse_cpp
+List fast_glm_sparse_cpp(IntegerVector sp_p, IntegerVector sp_i, NumericVector sp_x, int n, int p, NumericVector y, NumericVector O, NumericVector wt, NumericVector phi_vec, int fid, int lid, double theta, NumericVector start_beta, int intercept_col, double ridge, bool firth_guard, int max_iter, double tol, int ncores, bool compute_vcov);
+RcppExport SEXP _autoSelect_fast_glm_sparse_cpp(SEXP sp_pSEXP, SEXP sp_iSEXP, SEXP sp_xSEXP, SEXP nSEXP, SEXP pSEXP, SEXP ySEXP, SEXP OSEXP, SEXP wtSEXP, SEXP phi_vecSEXP, SEXP fidSEXP, SEXP lidSEXP, SEXP thetaSEXP, SEXP start_betaSEXP, SEXP intercept_colSEXP, SEXP ridgeSEXP, SEXP firth_guardSEXP, SEXP max_iterSEXP, SEXP tolSEXP, SEXP ncoresSEXP, SEXP compute_vcovSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< IntegerVector >::type sp_p(sp_pSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type sp_i(sp_iSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type sp_x(sp_xSEXP);
+    Rcpp::traits::input_parameter< int >::type n(nSEXP);
+    Rcpp::traits::input_parameter< int >::type p(pSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type O(OSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type wt(wtSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type phi_vec(phi_vecSEXP);
+    Rcpp::traits::input_parameter< int >::type fid(fidSEXP);
+    Rcpp::traits::input_parameter< int >::type lid(lidSEXP);
+    Rcpp::traits::input_parameter< double >::type theta(thetaSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type start_beta(start_betaSEXP);
+    Rcpp::traits::input_parameter< int >::type intercept_col(intercept_colSEXP);
+    Rcpp::traits::input_parameter< double >::type ridge(ridgeSEXP);
+    Rcpp::traits::input_parameter< bool >::type firth_guard(firth_guardSEXP);
+    Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    Rcpp::traits::input_parameter< bool >::type compute_vcov(compute_vcovSEXP);
+    rcpp_result_gen = Rcpp::wrap(fast_glm_sparse_cpp(sp_p, sp_i, sp_x, n, p, y, O, wt, phi_vec, fid, lid, theta, start_beta, intercept_col, ridge, firth_guard, max_iter, tol, ncores, compute_vcov));
+    return rcpp_result_gen;
+END_RCPP
+}
+// exact_family_loglik_cpp
+double exact_family_loglik_cpp(NumericVector y, NumericVector mu, NumericVector wt, NumericVector phi_vec, int fid, double theta, int ncores);
+RcppExport SEXP _autoSelect_exact_family_loglik_cpp(SEXP ySEXP, SEXP muSEXP, SEXP wtSEXP, SEXP phi_vecSEXP, SEXP fidSEXP, SEXP thetaSEXP, SEXP ncoresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type mu(muSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type wt(wtSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type phi_vec(phi_vecSEXP);
+    Rcpp::traits::input_parameter< int >::type fid(fidSEXP);
+    Rcpp::traits::input_parameter< double >::type theta(thetaSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    rcpp_result_gen = Rcpp::wrap(exact_family_loglik_cpp(y, mu, wt, phi_vec, fid, theta, ncores));
+    return rcpp_result_gen;
+END_RCPP
+}
+// glmm_block_cpp
+List glmm_block_cpp(NumericMatrix X, NumericVector y, NumericVector O, NumericVector wt, NumericVector phi_vec, NumericMatrix Z_re, IntegerVector grp_id, int q, int fid, int lid, double theta, NumericVector beta_init, bool reml, int nAGQ, int max_outer, double tol, int ncores);
+RcppExport SEXP _autoSelect_glmm_block_cpp(SEXP XSEXP, SEXP ySEXP, SEXP OSEXP, SEXP wtSEXP, SEXP phi_vecSEXP, SEXP Z_reSEXP, SEXP grp_idSEXP, SEXP qSEXP, SEXP fidSEXP, SEXP lidSEXP, SEXP thetaSEXP, SEXP beta_initSEXP, SEXP remlSEXP, SEXP nAGQSEXP, SEXP max_outerSEXP, SEXP tolSEXP, SEXP ncoresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type X(XSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type O(OSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type wt(wtSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type phi_vec(phi_vecSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type Z_re(Z_reSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type grp_id(grp_idSEXP);
+    Rcpp::traits::input_parameter< int >::type q(qSEXP);
+    Rcpp::traits::input_parameter< int >::type fid(fidSEXP);
+    Rcpp::traits::input_parameter< int >::type lid(lidSEXP);
+    Rcpp::traits::input_parameter< double >::type theta(thetaSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type beta_init(beta_initSEXP);
+    Rcpp::traits::input_parameter< bool >::type reml(remlSEXP);
+    Rcpp::traits::input_parameter< int >::type nAGQ(nAGQSEXP);
+    Rcpp::traits::input_parameter< int >::type max_outer(max_outerSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    rcpp_result_gen = Rcpp::wrap(glmm_block_cpp(X, y, O, wt, phi_vec, Z_re, grp_id, q, fid, lid, theta, beta_init, reml, nAGQ, max_outer, tol, ncores));
+    return rcpp_result_gen;
+END_RCPP
+}
+// glmm_crossed_schur_cpp
+List glmm_crossed_schur_cpp(NumericMatrix X, NumericVector y, NumericVector O, NumericVector wt, NumericVector phi_vec, IntegerMatrix grp_mat, IntegerVector q_vec, int fid, int lid, double theta, NumericVector beta_init, bool reml, int max_outer, double tol, int ncores);
+RcppExport SEXP _autoSelect_glmm_crossed_schur_cpp(SEXP XSEXP, SEXP ySEXP, SEXP OSEXP, SEXP wtSEXP, SEXP phi_vecSEXP, SEXP grp_matSEXP, SEXP q_vecSEXP, SEXP fidSEXP, SEXP lidSEXP, SEXP thetaSEXP, SEXP beta_initSEXP, SEXP remlSEXP, SEXP max_outerSEXP, SEXP tolSEXP, SEXP ncoresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type X(XSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type O(OSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type wt(wtSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type phi_vec(phi_vecSEXP);
+    Rcpp::traits::input_parameter< IntegerMatrix >::type grp_mat(grp_matSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type q_vec(q_vecSEXP);
+    Rcpp::traits::input_parameter< int >::type fid(fidSEXP);
+    Rcpp::traits::input_parameter< int >::type lid(lidSEXP);
+    Rcpp::traits::input_parameter< double >::type theta(thetaSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type beta_init(beta_initSEXP);
+    Rcpp::traits::input_parameter< bool >::type reml(remlSEXP);
+    Rcpp::traits::input_parameter< int >::type max_outer(max_outerSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    rcpp_result_gen = Rcpp::wrap(glmm_crossed_schur_cpp(X, y, O, wt, phi_vec, grp_mat, q_vec, fid, lid, theta, beta_init, reml, max_outer, tol, ncores));
+    return rcpp_result_gen;
+END_RCPP
+}
+// glmm_crossed_pcg_cpp
+List glmm_crossed_pcg_cpp(NumericMatrix X, NumericVector y, NumericVector O, NumericVector wt, NumericVector phi_vec, IntegerMatrix grp_mat, IntegerVector q_vec, int fid, int lid, double theta, NumericVector beta_init, bool reml, int max_outer, double tol, int n_probes, int ncores);
+RcppExport SEXP _autoSelect_glmm_crossed_pcg_cpp(SEXP XSEXP, SEXP ySEXP, SEXP OSEXP, SEXP wtSEXP, SEXP phi_vecSEXP, SEXP grp_matSEXP, SEXP q_vecSEXP, SEXP fidSEXP, SEXP lidSEXP, SEXP thetaSEXP, SEXP beta_initSEXP, SEXP remlSEXP, SEXP max_outerSEXP, SEXP tolSEXP, SEXP n_probesSEXP, SEXP ncoresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type X(XSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type O(OSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type wt(wtSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type phi_vec(phi_vecSEXP);
+    Rcpp::traits::input_parameter< IntegerMatrix >::type grp_mat(grp_matSEXP);
+    Rcpp::traits::input_parameter< IntegerVector >::type q_vec(q_vecSEXP);
+    Rcpp::traits::input_parameter< int >::type fid(fidSEXP);
+    Rcpp::traits::input_parameter< int >::type lid(lidSEXP);
+    Rcpp::traits::input_parameter< double >::type theta(thetaSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type beta_init(beta_initSEXP);
+    Rcpp::traits::input_parameter< bool >::type reml(remlSEXP);
+    Rcpp::traits::input_parameter< int >::type max_outer(max_outerSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type n_probes(n_probesSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    rcpp_result_gen = Rcpp::wrap(glmm_crossed_pcg_cpp(X, y, O, wt, phi_vec, grp_mat, q_vec, fid, lid, theta, beta_init, reml, max_outer, tol, n_probes, ncores));
+    return rcpp_result_gen;
+END_RCPP
+}
+// glmm_spectral_cpp
+List glmm_spectral_cpp(NumericMatrix X, NumericVector y, NumericVector O, NumericVector wt, NumericVector phi_vec, NumericMatrix Q_eig, NumericVector lam_eig, int fid, int lid, double theta, NumericVector beta_init, bool reml, bool est_resid, int max_outer, double tol, int ncores);
+RcppExport SEXP _autoSelect_glmm_spectral_cpp(SEXP XSEXP, SEXP ySEXP, SEXP OSEXP, SEXP wtSEXP, SEXP phi_vecSEXP, SEXP Q_eigSEXP, SEXP lam_eigSEXP, SEXP fidSEXP, SEXP lidSEXP, SEXP thetaSEXP, SEXP beta_initSEXP, SEXP remlSEXP, SEXP est_residSEXP, SEXP max_outerSEXP, SEXP tolSEXP, SEXP ncoresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type X(XSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type y(ySEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type O(OSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type wt(wtSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type phi_vec(phi_vecSEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type Q_eig(Q_eigSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type lam_eig(lam_eigSEXP);
+    Rcpp::traits::input_parameter< int >::type fid(fidSEXP);
+    Rcpp::traits::input_parameter< int >::type lid(lidSEXP);
+    Rcpp::traits::input_parameter< double >::type theta(thetaSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type beta_init(beta_initSEXP);
+    Rcpp::traits::input_parameter< bool >::type reml(remlSEXP);
+    Rcpp::traits::input_parameter< bool >::type est_resid(est_residSEXP);
+    Rcpp::traits::input_parameter< int >::type max_outer(max_outerSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    rcpp_result_gen = Rcpp::wrap(glmm_spectral_cpp(X, y, O, wt, phi_vec, Q_eig, lam_eig, fid, lid, theta, beta_init, reml, est_resid, max_outer, tol, ncores));
+    return rcpp_result_gen;
+END_RCPP
+}
+// gh_marginal_pred_cpp
+NumericVector gh_marginal_pred_cpp(NumericVector eta, NumericVector var_u, int fid, int lid, int ncores);
+RcppExport SEXP _autoSelect_gh_marginal_pred_cpp(SEXP etaSEXP, SEXP var_uSEXP, SEXP fidSEXP, SEXP lidSEXP, SEXP ncoresSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericVector >::type eta(etaSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type var_u(var_uSEXP);
+    Rcpp::traits::input_parameter< int >::type fid(fidSEXP);
+    Rcpp::traits::input_parameter< int >::type lid(lidSEXP);
+    Rcpp::traits::input_parameter< int >::type ncores(ncoresSEXP);
+    rcpp_result_gen = Rcpp::wrap(gh_marginal_pred_cpp(eta, var_u, fid, lid, ncores));
+    return rcpp_result_gen;
+END_RCPP
+}
 // holdout_folds_cpp
 Rcpp::IntegerVector holdout_folds_cpp(int n, int K, int seed);
 RcppExport SEXP _autoSelect_holdout_folds_cpp(SEXP nSEXP, SEXP KSEXP, SEXP seedSEXP) {
@@ -310,6 +502,14 @@ END_RCPP
 
 static const R_CallMethodDef CallEntries[] = {
     {"_autoSelect_active_splicing_cpp", (DL_FUNC) &_autoSelect_active_splicing_cpp, 31},
+    {"_autoSelect_fast_glm_dense_cpp", (DL_FUNC) &_autoSelect_fast_glm_dense_cpp, 16},
+    {"_autoSelect_fast_glm_sparse_cpp", (DL_FUNC) &_autoSelect_fast_glm_sparse_cpp, 20},
+    {"_autoSelect_exact_family_loglik_cpp", (DL_FUNC) &_autoSelect_exact_family_loglik_cpp, 7},
+    {"_autoSelect_glmm_block_cpp", (DL_FUNC) &_autoSelect_glmm_block_cpp, 17},
+    {"_autoSelect_glmm_crossed_schur_cpp", (DL_FUNC) &_autoSelect_glmm_crossed_schur_cpp, 15},
+    {"_autoSelect_glmm_crossed_pcg_cpp", (DL_FUNC) &_autoSelect_glmm_crossed_pcg_cpp, 16},
+    {"_autoSelect_glmm_spectral_cpp", (DL_FUNC) &_autoSelect_glmm_spectral_cpp, 16},
+    {"_autoSelect_gh_marginal_pred_cpp", (DL_FUNC) &_autoSelect_gh_marginal_pred_cpp, 5},
     {"_autoSelect_holdout_folds_cpp", (DL_FUNC) &_autoSelect_holdout_folds_cpp, 3},
     {"_autoSelect_partial_ss_cpp", (DL_FUNC) &_autoSelect_partial_ss_cpp, 5},
     {"_autoSelect_bootstrap_f_cpp", (DL_FUNC) &_autoSelect_bootstrap_f_cpp, 6},

@@ -101,7 +101,7 @@ env_grp <- c("SubsDens", "WatrCont",
 W_sp   <- as.matrix(mite.pcnm[, 1:4])
 
 fit_mite <- gselect(cbind(X_env, W_sp), Y_mite,
-                    family = select_nb(), # automatic per-species NB2 theta
+                    family = nbinom2(), # automatic per-species NB2 theta
                     group = c(env_grp, colnames(W_sp)),
                     always = colnames(W_sp),
                     grouped = TRUE, ic = "support", ncores = 2)

@@ -574,7 +574,7 @@ struct ProblemCtx {
         double sy = 0.0, sw = 0.0;
         for (int i = 0; i < n; ++i) { sy += wc[i] * yc[i]; sw += wc[i]; }
         double m0 = std::max(1e-4, sy / std::max(1e-12, sw));
-        if (fid == 2) m0 = std::max(0.02, std::min(0.98, m0));
+        if (fid == 2 || fid == 9 || fid == 10) m0 = std::max(0.02, std::min(0.98, m0));
         if (lid == 0) bc[0] = m0;
         else if (lid == 1) bc[0] = std::log(m0);
         else if (lid == 2) bc[0] = std::log(m0 / (1.0 - m0));
@@ -582,17 +582,24 @@ struct ProblemCtx {
         else if (lid == 6) bc[0] = 1.0 / m0;
       }
 
+      const bool exact_ll_fam = (fid == 8 || fid == 9 || fid == 10);
       auto eval_dev = [&](const VD& b_vec, VD& et) {
         double dev = 0.0;
         for (int i = 0; i < n; ++i) {
           double e = oc[i];
           for (int a = 0; a < d; ++a) e += Xs[size_t(a) * n + i] * b_vec[a];
-          if (lid == 0 && (fid == 1 || fid == 3 || fid == 4 || fid == 5) && e <= 1e-10) {
+          if (lid == 0 && (fid == 1 || fid == 3 || fid == 4 || fid == 5 || fid == 8 || fid == 11) && e <= 1e-10) {
             e = 1e-10;
           }
           et[i] = e;
-          double mu = inv_link(e, fid, lid);
-          dev += wc[i] * unit_deviance(yc[i], mu, fid, thc);
+          if (exact_ll_fam) {
+            double mu_i = 0.0, g_i = 0.0, w_i = 0.0, d_i = 0.0;
+            obs_eval_eta(yc[i], e, wc[i], phic, thc, fid, lid, mu_i, g_i, w_i, d_i);
+            dev += d_i;
+          } else {
+            double mu = inv_link(e, fid, lid);
+            dev += wc[i] * unit_deviance(yc[i], mu, fid, thc);
+          }
         }
         return dev;
       };
@@ -601,7 +608,7 @@ struct ProblemCtx {
       double dev = eval_dev(bc, et);
       if (d == 0) {
         std::copy(et.begin(), et.end(), ec_out);
-        total_scaled_dev += dev / phic;
+        total_scaled_dev += exact_ll_fam ? dev : (dev / phic);
         continue;
       }
 
@@ -609,12 +616,19 @@ struct ProblemCtx {
       VD WX(size_t(n) * d), Wz(n), Rinv_WX, Rinv_Wz;
       for (int it = 0; it < max_irls; ++it) {
         for (int i = 0; i < n; ++i) {
-          double mu = inv_link(et[i], fid, lid);
-          double dm = dmu_deta(et[i], mu, fid, lid);
-          double vm = variance_fn(mu, fid, thc);
-          double w_irls = wc[i] * (dm * dm) / vm;
+          double w_irls = 0.0, z_res = 0.0;
+          if (exact_ll_fam) {
+            double mu_i = 0.0, g_i = 0.0, d_i = 0.0;
+            obs_eval_eta(yc[i], et[i], wc[i], phic, thc, fid, lid, mu_i, g_i, w_irls, d_i);
+            z_res = g_i / std::max(1e-16, w_irls) + (et[i] - oc[i]);
+          } else {
+            double mu = inv_link(et[i], fid, lid);
+            double dm = dmu_deta(et[i], mu, fid, lid);
+            double vm = variance_fn(mu, fid, thc);
+            w_irls = wc[i] * (dm * dm) / vm;
+            z_res = (yc[i] - mu) / dm + (et[i] - oc[i]);
+          }
           double sw = std::sqrt(std::max(1e-16, w_irls));
-          double z_res = (yc[i] - mu) / dm + (et[i] - oc[i]);
           Wz[i] = sw * z_res;
           for (int a = 0; a < d; ++a) WX[size_t(a) * n + i] = sw * Xs[size_t(a) * n + i];
         }
@@ -673,7 +687,7 @@ struct ProblemCtx {
       }
       std::copy(bc.begin(), bc.end(), bc_out);
       std::copy(et.begin(), et.end(), ec_out);
-      total_scaled_dev += dev / phic;
+      total_scaled_dev += exact_ll_fam ? dev : (dev / phic);
     }
 
     res.deviance = total_scaled_dev;
@@ -705,12 +719,20 @@ struct ProblemCtx {
         double* rc = Rw.data() + size_t(c) * n;
         double* fc = Ww.data() + size_t(c) * n;
         double phic = phi[c], thc = theta[c];
+        bool exact_ll_fam = (fid == 8 || fid == 9 || fid == 10);
         for (int i = 0; i < n; ++i) {
-          double mu = inv_link(ec[i], fid, lid);
-          double dm = dmu_deta(ec[i], mu, fid, lid);
-          double vm = variance_fn(mu, fid, thc);
-          rc[i] = wc[i] * (yc[i] - mu) * dm / (phic * vm);
-          fc[i] = std::max(1e-16, wc[i] * dm * dm / (phic * vm));
+          if (exact_ll_fam) {
+            double mu_i = 0.0, g_i = 0.0, w_i = 0.0, d_i = 0.0;
+            obs_eval_eta(yc[i], ec[i], wc[i], phic, thc, fid, lid, mu_i, g_i, w_i, d_i);
+            rc[i] = g_i;
+            fc[i] = std::max(1e-16, w_i);
+          } else {
+            double mu = inv_link(ec[i], fid, lid);
+            double dm = dmu_deta(ec[i], mu, fid, lid);
+            double vm = variance_fn(mu, fid, thc);
+            rc[i] = wc[i] * (yc[i] - mu) * dm / (phic * vm);
+            fc[i] = std::max(1e-16, wc[i] * dm * dm / (phic * vm));
+          }
         }
       }
     }

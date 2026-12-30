@@ -9,9 +9,9 @@ repo:
     user: https://github.com/
 destination: ../docs
 home:
-  title: "autoSelect — Unified best subset and group selection for GLMs, GLS, and GEE"
+  title: "autoSelect — Fast GLMs, GLMMs, GLS & GEEs with Automatic Feature Selection"
   description: >-
-    Best subset and group selection in R for 15 outcome families, GLS and GEE. Test selected predictors on held-out data with partial F tests or multithreaded parametric bootstraps.
+    High-speed OpenMP GLMs, GLMMs, Phylogenetic GLMMs, GLS, and GEEs in R with automatic L0 feature/group selection across 19 families, native emmeans, marginaleffects & DHARMa support, and held-out inference.
 template:
   bootstrap: 5
   math-rendering: katex
@@ -31,12 +31,15 @@ navbar:
   bg: dark
   type: dark
   structure:
-    left: [intro, phylo, inference, benchmarks, reference, news]
+    left: [intro, glmm, phylo, inference, benchmarks, reference, news]
     right: [search, github]
   components:
     intro:
       text: Get Started
       href: articles/autoSelect.html
+    glmm:
+      text: GLMMs & emmeans
+      href: articles/glmm-and-marginal-effects.html
     phylo:
       text: Phylo & GEE
       href: articles/phylo-and-gee.html
@@ -47,33 +50,53 @@ navbar:
       text: Benchmarks
       href: articles/benchmarks.html
 reference:
-- title: Core Unified Best Subset & Group Selection Engine
-  desc: Fit CV-free best subset and best subset of groups selection across univariate/multichannel GLMs, GLS/Phylogenetic GLS, clustered/phylogenetic GEEs, direct 2-bit PLINK .bed multilocus GWAS, and sparse nonnegative deconvolution.
+- title: Task-Specific Model Interfaces (Dual Formula & Matrix APIs)
+  desc: Discoverable model-family entry points for generalised linear, mixed, GLS, phylogenetic, and GEE models with automatic feature/group selection (ic = "prediction" default, or ic = "none" for ultra-fast unpenalised fits).
   contents:
+  - autoglm
+  - autoglmm
+  - autopglmm
+  - autogls
+  - autopgls
+  - autogee
+  - autopgee
+- title: Zero-Formula-Overhead Engines & Mass-Univariate Screening
+  desc: Direct compiled C++17 OpenMP GLM/GLMM kernels (beating fastglm and turboglmm) and parallel multi-outcome omics loops.
+  contents:
+  - autoglm_fit
+  - autoglmm_fit
+  - autoglm_many
+  - autoglmm_many
   - gselect
   - gselect_formula
   - read_plink
   - read_10x
-  - select_penalty
-  - select_nb
-  - select_extended_families
-  - select_multinom
-  - select_cox
-  - phylo_cov
-- title: Harmonised Post-Selection & Selective Inference
-  desc: Test selected groups on independent observations or use conditional inference, data fission, Poisson thinning and cluster-robust Wald tests.
+- title: Outcome Families, Penalties & Phylogenetic Structures
+  desc: 19 clean outcome families (including NB1/NB2, Beta, Beta-Binomial, Tweedie, ZIP/ZINB, Dirichlet-Multinomial, Multinomial, Cox, Student-t, Tobit), L0 penalty calibration, and phylogenetic covariance matrices.
   contents:
+  - autoSelect_families
+  - extended_families
+  - select_penalty
+  - phylo_cov
+- title: Post-Selection, Holdout & Selective Inference
+  desc: Valid post-selection inference via holdout refitting (for emmeans & marginaleffects), held-out partial F / bootstrap group tests, universal e-values, conditional selective inference, data fission, count thinning, and cluster sandwich tests.
+  contents:
+  - refit_holdout
   - gselect_holdout
   - validate_groups
   - selective_inference
   - select_fission
   - confirm_thinning
   - sandwich_inference
-- title: S3 Methods & Simulation Helpers
-  desc: Extract coefficients, shrunk predictions, summaries, publication ggplot2 graphics, and benchmark datasets.
+- title: Extractors, Marginal Effects, Diagnostics & Simulation
+  desc: Full S3 interoperability with stats, emmeans, marginaleffects, DHARMa, insight, and generics/broom, plus population-averaged GLMM marginal effects and simulation helpers.
   contents:
   - coef.autoSelect
+  - vcov.autoSelect
   - predict.autoSelect
+  - simulate.autoSelect
+  - ranef
+  - average_effects
   - plot.autoSelect
   - sim_select
   - sim_deconv

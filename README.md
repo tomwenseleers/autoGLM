@@ -1,21 +1,26 @@
 # autoSelect
 
-**Best subset and group selection with held-out tests for 15 outcome families**
+**Fast GLMs, GLMMs, Phylogenetic GLMMs, GLS & GEEs with Automatic Feature Selection**
 
 This repository contains the R/C++17 package (`autoSelect/`), the JMLR preprint and LaTeX source (`autoSelect-paper/`), complete reproducible benchmark scripts (`benchmarks/`), and the `pkgdown` documentation website (`docs/`).
 
 ## Highlights
 
-- **One lean, unified objective (`gselect()` / `auto_select()`):** Unifies best subset selection (BSS) and best subset of groups selection (BSGS) across Gaussian, Poisson, binomial, NB2 (`select_nb()`), Gamma, inverse Gaussian, quasi-likelihood, **Zero-Inflated Poisson (`select_zip()`) & NB2 (`select_zinb()`)**, **overdispersed Dirichlet–Multinomial (`select_dm()`)**, **outlier-robust Student-$t$ (`select_student_t()`)**, **left-censored Tobit (`select_tobit()`)**, **native `NA` responses** (univariate & multichannel without dropping partial rows), **direct zero-expansion 2-bit PLINK `.bed` multilocus GWAS** (`read_plink()` / `write_plink()` / `gselect("cohort.bed", y, covariates = Q)`), **direct 10x Genomics `.mtx`/`.mtx.gz`/`.h5` & AnnData `.h5ad` sparse scRNA-seq I/O** (`read_10x()` / `write_10x()`), class-symmetric CLR multinomial (`select_multinom()`), Breslow Cox survival (`select_cox()`), GLS / Phylogenetic GLS (REML Pagel's $\lambda$, Brownian, OU), clustered & phylogenetic GEEs, and sparse nonnegative multichannel deconvolution with multithreaded C++17 kernels.
-- **Selection and confirmation.** Choose `ic = "prediction"` for prediction, `ic = "support"` for family-wise screening or `ic = "fdr"` for FDR-oriented selection. [Test the selected groups](https://tomwenseleers.github.io/autoSelect/articles/inference.html#held-out-tests) on held-out observations.
+- **Discoverable task-specific interfaces + zero-formula-overhead C++17 engines:** `autoglm()`, `autoglmm()`, `autopglmm()`, `autogls()`, `autopgls()`, `autogee()`, `autopgee()`, `gselect()`, plus direct compiled `autoglm_fit()`, `autoglmm_fit()`, `autoglm_many()`, and `autoglmm_many()`—supporting **19 clean outcome families** (`gaussian`, `binomial`, `poisson`, `Gamma`, `inverse.gaussian`, `quasipoisson`, `quasibinomial`, `nbinom2`/`nb`, `nbinom1`, `beta_family`, `betabinomial`, `tweedie`, `zip`, `zinb`, `dirichlet_multinomial`/`dm`, `multinomial`, `cox`, `student_t`, `tobit`), covariate-dependent `dispformula` / `ziformula`, strong marginality hierarchy enforcement, native `NA` responses, direct 2-bit PLINK `.bed` GWAS, 10x `.mtx`/`.h5` I/O, and sparse nonnegative multichannel deconvolution.
+- **Native `emmeans`, `marginaleffects`, `DHARMa`, `insight` & `broom` ecosystem:** Full S3 extractors (`vcov()`, `confint()`, `logLik()`, `residuals()`, `simulate()`, `ranef()`, `VarCorr()`), exact Gauss–Hermite `average_effects()`, and valid post-selection coverage via `refit_holdout()`.
+- **Selection and confirmation:** Choose `ic = "prediction"` (default), `ic = "support"`, `ic = "fdr"`, or `ic = "none"` (unpenalised fast fit). [Test selected groups](https://tomwenseleers.github.io/autoSelect/articles/inference.html#held-out-tests) on held-out observations.
 - **Flagship scalability:**
+  - **GLMs vs. `fastglm` & `stats::glm` (`autoglm_fit()`, 8T):** Beats `fastglm(LLT)` by **1.5–5×** and `fastglm(QR)` by **4.5–53×** (`<0.01 s` Gaussian $100\text{k}\times 50$, `0.03 s` Binomial $50\text{k}\times 50$, `0.03 s` Poisson $100\text{k}\times 30$, max $|\Delta\hat\beta| \le 1.4 \times 10^{-6}$).
+  - **GLMMs vs. `turboglmm` (8T), `glmmTMB` & `lme4` (`autoglmm_fit()` / `autoglmm()`):** Beats 8-thread `turboglmm` by **1.5–4.0×** on 1-level, random-slope, and crossed GLMMs, **58.8×** on a 100k $3{,}000 \times 3{,}000$ crossed Binomial GLMM (`0.55 s` vs. `32.02 s`), and **92–1,252×** over `glmmTMB` and `lme4`.
   - **[PLINK 2 tutorial](https://tomwenseleers.github.io/autoSelect/articles/benchmarks.html#plink-gwas)** on 1,910,654 real SNPs and 3,202 individuals. The joint fit recovered **49/49** simulated quantitative effects in **46.44 s** and **12/23** binary effects in **73.81 s** with no additional selections. [Reproduce the founder comparisons, LD clumping and held-out tests](benchmarks/plink_gwas/).
-  - **1,000,000-variable dense Gaussian ($n = 1{,}000, s = 60$):** `4.75 s`, **TP = 45, FP = 0, $F_1 = 0.857$, $\|\hat\beta - \beta^\star\|_2 = 0.474$** (discovering 3 additional weaker signals over GIC/FWER with zero false positives).
+  - **1,000,000-variable dense Gaussian ($n = 1{,}000, s = 60$):** `4.75 s`, **TP = 45, FP = 0, $F_1 = 0.857$, $\|\hat\beta - \beta^\star\|_2 = 0.474$**.
   - **$10{,}000 \times 10{,}000 \times 550$ GC/MS Poisson deconvolution (1,000 overlapping peaks):** `18.3 s`, **Exact TP = 963, FP = 7 ($F_1 = 0.978$), $\pm 1$-scan TP = 998 ($F_1 = 0.9985$), spectral $r = 0.9987$**; full-chromatogram Poisson count-thinning FWER confirmation in `24.0 s`.
-  - **25,000-SNP LD-block GWAS & 50,000-SNP direct 2-bit PLINK `.bed` GWAS:** `0.14 s` (**37.5× faster** than 5-fold CV `glmnet`), **Test $R^2 = 0.639$**, **12/12 causal LD blocks, 0 FP ($F_1 = 1.000$)** vs. 96 FP for LASSO; plus direct out-of-core 2-bit PLINK streaming (`gselect("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")`) on `2,500 × 50,000` SNPs in **0.86 s** (**6/6 TP, 0 FP, $F_1 = 1.000$**) without expanding the genotype matrix into RAM.
+  - **25,000-SNP LD-block GWAS & 50,000-SNP direct 2-bit PLINK `.bed` GWAS:** `0.14 s` (**37.5× faster** than 5-fold CV `glmnet`), **Test $R^2 = 0.639$**, **12/12 causal LD blocks, 0 FP ($F_1 = 1.000$)** vs. 96 FP for LASSO; plus direct out-of-core 2-bit PLINK streaming (`gselect("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")`) on `2,500 × 50,000` SNPs in **0.86 s** (**6/6 TP, 0 FP, $F_1 = 1.000$**).
   - **2,000-gene Cox PH survival:** `0.03 s` (**3,667× faster** than 5-fold CV `glmnet`), **C-index = 0.846**, **6/6 TP, 0 FP ($F_1 = 1.000$)**.
-  - **Harmonised extended families & native `NA`s:** Exact support recovery ($F_1 = \mathbf{1.000}$) across `select_zinb()` ($\widehat\pi_0 = 0.37$ vs. true $0.35$), `select_dm()` (zero pseudocounts), `select_student_t()` (7.5% spikes), `select_tobit()` (LOD = 0, $\eta\,r = 1.000$), and 15% multichannel `NA`s without dropping partially observed rows.
-- **Inference after selection.** `gselect_holdout()` (partial F tests and parametric bootstraps), `validate_groups()` (split-sample universal e-values), `selective_inference()` (exact quadratic-ray $\chi$/Beta conditioning), `select_fission()` (arbitrary-dimension Gaussian data fission), `confirm_thinning()` (single & pooled Poisson count thinning), and `sandwich_inference()` (cluster-robust Liang–Zeger Wald CIs).
+  - **Harmonised extended families & native `NA`s:** Exact support recovery ($F_1 = \mathbf{1.000}$) across `zinb()`, `dirichlet_multinomial()`, `student_t()`, `tobit()`, and 15% multichannel `NA`s without dropping partially observed rows.
+- **Inference after selection:** `refit_holdout()`, `gselect_holdout()`, `validate_groups()`, `selective_inference()`, `select_fission()`, `confirm_thinning()`, and `sandwich_inference()`.
+
+![Head-to-head GLM speed vs. fastglm and GLMM speed vs. turboglmm (8T), glmmTMB, and lme4](autoSelect/man/figures/fig4_fastglm_turboglmm_benchmarks.png)
 
 ![Flagship 1M-Variable Dense ISIS and 10k x 10k x 550 GC/MS Deconvolution](autoSelect/man/figures/fig1_million_and_deconv.png)
 
@@ -71,7 +76,7 @@ set.seed(37)
 X <- matrix(rnorm(500 * 12), 500, 12)
 y <- rnbinom(500, size = 4, mu = exp(1 + 0.6 * X[, 3] - 0.5 * X[, 7]))
 
-out <- gselect_holdout(X, y, select_nb(4), folds = 3, ic = "support",
+out <- gselect_holdout(X, y, nbinom2(4), folds = 3, ic = "support",
                        B = 1999, seed = 41, ncores = 4)
 out$groups
 ```

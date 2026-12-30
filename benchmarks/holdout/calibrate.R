@@ -4,13 +4,13 @@
 library(autoSelect)
 
 families <- list(Gaussian = gaussian(), Poisson = poisson(), binomial = binomial(),
-                 NB2 = select_nb(4), Gamma = Gamma("log"),
+                 NB2 = nbinom2(4), Gamma = Gamma("log"),
                  inverse_Gaussian = inverse.gaussian("log"),
                  quasi_Poisson = quasipoisson(), quasi_binomial = quasibinomial(),
-                 Student = select_student_t(4), Tobit = select_tobit(0),
-                 ZIP = select_zip(), ZINB = select_zinb(theta = 4),
-                 Cox = select_cox(), multinomial = select_multinom(),
-                 Dirichlet_multinomial = select_dm())
+                 Student = student_t(4), Tobit = tobit(0),
+                 ZIP = zip(), ZINB = zinb(theta = 4),
+                 Cox = cox(), multinomial = multinomial(),
+                 Dirichlet_multinomial = dirichlet_multinomial())
 
 sample_null <- function(name, x) {
   n <- length(x)

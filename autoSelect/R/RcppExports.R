@@ -5,6 +5,38 @@ active_splicing_cpp <- function(X_dense_or_null, sp_p, sp_i, sp_x, n, p, Y, O, w
     .Call(`_autoSelect_active_splicing_cpp`, X_dense_or_null, sp_p, sp_i, sp_x, n, p, Y, O, wt, group_id, G, fid, lid, phi, theta, nonnegative, corr_type, rho, cl_sizes, unit_price, size_cost, max_groups, start_support, fixed_support, exact_enum, screen_width, pair_swaps, max_moves, max_irls, tol, ncores)
 }
 
+fast_glm_dense_cpp <- function(X, y, O, wt, phi_vec, fid, lid, theta, start_beta, intercept_col, ridge, firth_guard, max_iter, tol, ncores, compute_vcov) {
+    .Call(`_autoSelect_fast_glm_dense_cpp`, X, y, O, wt, phi_vec, fid, lid, theta, start_beta, intercept_col, ridge, firth_guard, max_iter, tol, ncores, compute_vcov)
+}
+
+fast_glm_sparse_cpp <- function(sp_p, sp_i, sp_x, n, p, y, O, wt, phi_vec, fid, lid, theta, start_beta, intercept_col, ridge, firth_guard, max_iter, tol, ncores, compute_vcov) {
+    .Call(`_autoSelect_fast_glm_sparse_cpp`, sp_p, sp_i, sp_x, n, p, y, O, wt, phi_vec, fid, lid, theta, start_beta, intercept_col, ridge, firth_guard, max_iter, tol, ncores, compute_vcov)
+}
+
+exact_family_loglik_cpp <- function(y, mu, wt, phi_vec, fid, theta, ncores) {
+    .Call(`_autoSelect_exact_family_loglik_cpp`, y, mu, wt, phi_vec, fid, theta, ncores)
+}
+
+glmm_block_cpp <- function(X, y, O, wt, phi_vec, Z_re, grp_id, q, fid, lid, theta, beta_init, reml, nAGQ, max_outer, tol, ncores) {
+    .Call(`_autoSelect_glmm_block_cpp`, X, y, O, wt, phi_vec, Z_re, grp_id, q, fid, lid, theta, beta_init, reml, nAGQ, max_outer, tol, ncores)
+}
+
+glmm_crossed_schur_cpp <- function(X, y, O, wt, phi_vec, grp_mat, q_vec, fid, lid, theta, beta_init, reml, max_outer, tol, ncores) {
+    .Call(`_autoSelect_glmm_crossed_schur_cpp`, X, y, O, wt, phi_vec, grp_mat, q_vec, fid, lid, theta, beta_init, reml, max_outer, tol, ncores)
+}
+
+glmm_crossed_pcg_cpp <- function(X, y, O, wt, phi_vec, grp_mat, q_vec, fid, lid, theta, beta_init, reml, max_outer, tol, n_probes, ncores) {
+    .Call(`_autoSelect_glmm_crossed_pcg_cpp`, X, y, O, wt, phi_vec, grp_mat, q_vec, fid, lid, theta, beta_init, reml, max_outer, tol, n_probes, ncores)
+}
+
+glmm_spectral_cpp <- function(X, y, O, wt, phi_vec, Q_eig, lam_eig, fid, lid, theta, beta_init, reml, est_resid, max_outer, tol, ncores) {
+    .Call(`_autoSelect_glmm_spectral_cpp`, X, y, O, wt, phi_vec, Q_eig, lam_eig, fid, lid, theta, beta_init, reml, est_resid, max_outer, tol, ncores)
+}
+
+gh_marginal_pred_cpp <- function(eta, var_u, fid, lid, ncores) {
+    .Call(`_autoSelect_gh_marginal_pred_cpp`, eta, var_u, fid, lid, ncores)
+}
+
 holdout_folds_cpp <- function(n, K, seed) {
     .Call(`_autoSelect_holdout_folds_cpp`, n, K, seed)
 }

@@ -5,16 +5,16 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>autoSelect — Unified best subset and group selection for GLMs, GLS, and GEE • autoSelect</title>
+<title>autoSelect — Fast GLMs, GLMMs, GLS &amp; GEEs with Automatic Feature Selection • autoSelect</title>
 <!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="katex-auto.js"></script><script src="deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
 <script src="deps/bootstrap-5.3.8/bootstrap.bundle.min.js"></script><link href="deps/font-awesome-6.5.2/css/all.min.css" rel="stylesheet">
 <link href="deps/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet">
 <script src="deps/headroom-0.11.0/headroom.min.js"></script><script src="deps/headroom-0.11.0/jQuery.headroom.min.js"></script><script src="deps/bootstrap-toc-1.0.1/bootstrap-toc.min.js"></script><script src="deps/clipboard.js-2.0.11/clipboard.min.js"></script><script src="deps/search-1.0.0/autocomplete.jquery.min.js"></script><script src="deps/search-1.0.0/fuse.min.js"></script><script src="deps/search-1.0.0/mark.min.js"></script><!-- pkgdown --><script src="pkgdown.js"></script><link href="extra.css" rel="stylesheet">
-<meta property="og:title" content="autoSelect — Unified best subset and group selection for GLMs, GLS, and GEE">
-<meta name="description" content="Best subset and group selection in R for 15 outcome families, GLS and GEE. Test selected predictors on held-out data with partial F tests or multithreaded parametric bootstraps.">
-<meta property="og:description" content="Best subset and group selection in R for 15 outcome families, GLS and GEE. Test selected predictors on held-out data with partial F tests or multithreaded parametric bootstraps.">
+<meta property="og:title" content="autoSelect — Fast GLMs, GLMMs, GLS &amp; GEEs with Automatic Feature Selection">
+<meta name="description" content="High-speed OpenMP GLMs, GLMMs, Phylogenetic GLMMs, GLS, and GEEs in R with automatic L0 feature/group selection across 19 families, native emmeans, marginaleffects &amp; DHARMa support, and held-out inference.">
+<meta property="og:description" content="High-speed OpenMP GLMs, GLMMs, Phylogenetic GLMMs, GLS, and GEEs in R with automatic L0 feature/group selection across 19 families, native emmeans, marginaleffects &amp; DHARMa support, and held-out inference.">
 </head>
 <body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
@@ -24,7 +24,7 @@
 
     <a class="navbar-brand me-2" href="index.html">autoSelect</a>
 
-    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.1.4</small>
+    <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
 
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbar" aria-controls="navbar" aria-expanded="false" aria-label="Toggle navigation">
@@ -34,6 +34,7 @@
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
 <li class="nav-item"><a class="nav-link" href="articles/autoSelect.html">Get Started</a></li>
+<li class="nav-item"><a class="nav-link" href="articles/glmm-and-marginal-effects.html">GLMMs &amp; emmeans</a></li>
 <li class="nav-item"><a class="nav-link" href="articles/phylo-and-gee.html">Phylo &amp; GEE</a></li>
 <li class="nav-item"><a class="nav-link" href="articles/inference.html">Inference</a></li>
 <li class="nav-item"><a class="nav-link" href="articles/benchmarks.html">Benchmarks</a></li>
@@ -55,9 +56,19 @@
   <main id="main" class="col-md-9"><div class="section level1">
 <div class="page-header"><h1 id="autoselect">autoSelect<a class="anchor" aria-label="anchor" href="#autoselect"></a>
 </h1></div>
-<p><strong>Best subset and group selection with held-out tests for 15 outcome families</strong></p>
-<p><code>autoSelect</code> (<code><a href="reference/gselect.html">gselect()</a></code> / <code><a href="reference/gselect.html">auto_select()</a></code>) is a lean, OpenMP-parallelised R/C++17 package that unifies <strong>best subset selection (BSS)</strong> and <strong>best subset of groups selection (BSGS)</strong> across univariate and multichannel exponential dispersion families, class-symmetric multinomial logistic regression, Cox proportional hazards survival models, generalised least squares (including <strong>Phylogenetic GLS</strong> with REML Pagel’s <span class="math inline">\lambda</span>), clustered and <strong>Phylogenetic GEEs</strong>, and large-scale sparse nonnegative multichannel deconvolution—all under <strong>one</strong> Fisher-information and Kraft-coded penalised-deviance objective without requiring cross-validation grids.</p>
-<p>Part of the unified five-package <strong><code>auto</code>-suite</strong> alongside <a href="https://tomwenseleers.github.io/autoGMF/" class="external-link"><code>autoGMF</code></a>, <a href="https://tomwenseleers.github.io/autoGTF/" class="external-link"><code>autoGTF</code></a>, <a href="https://tomwenseleers.github.io/autoGRRR/" class="external-link"><code>autoGRRR</code></a>, and <a href="https://tomwenseleers.github.io/autoCluster/" class="external-link"><code>autoCluster</code></a>.</p>
+<p><strong>Fast GLMs, GLMMs, Phylogenetic GLMMs, GLS &amp; GEEs with Automatic Feature Selection</strong></p>
+<p><code>autoSelect</code> (<code><a href="reference/autoglm.html">autoglm()</a></code>, <code><a href="reference/autoglmm.html">autoglmm()</a></code>, <code><a href="reference/autopglmm.html">autopglmm()</a></code>, <code><a href="reference/autogls.html">autogls()</a></code>, <code><a href="reference/autopgls.html">autopgls()</a></code>, <code><a href="reference/autogee.html">autogee()</a></code>, <code><a href="reference/autopgee.html">autopgee()</a></code>, and <code><a href="reference/gselect.html">gselect()</a></code>) is a lean, OpenMP-parallelised R/C++17 package uniting:</p>
+<ol style="list-style-type: decimal">
+<li>
+<strong>Discoverable task-specific wrappers with dual formula &amp; zero-overhead matrix APIs</strong> (<em>Generalised linear [mixed] model with automatic feature selection</em>, default <code>ic = "prediction"</code>, or <code>ic = "none"</code> for raw unpenalised fits),</li>
+<li>
+<strong>Ultra-fast compiled C++17 OpenMP GLM &amp; GLMM kernels (<code><a href="reference/autoglm_fit.html">autoglm_fit()</a></code>, <code><a href="reference/autoglmm_fit.html">autoglmm_fit()</a></code>)</strong> that outperform <code>fastglm</code> (1.5–53×), 8-thread <code>turboglmm</code> (1.5–58.8×), <code>glmmTMB</code> (92–979×), and <code>lme4</code> (29–1,252×),</li>
+<li>
+<strong>19 clean outcome families</strong> (<code>gaussian</code>, <code>binomial</code>, <code>poisson</code>, <code>Gamma</code>, <code>inverse.gaussian</code>, <code>quasipoisson</code>, <code>quasibinomial</code>, <code>nbinom2</code>/<code>nb</code>, <code>nbinom1</code>, <code>beta_family</code>, <code>betabinomial</code>, <code>tweedie</code>, <code>zip</code>, <code>zinb</code>, <code>dirichlet_multinomial</code>/<code>dm</code>, <code>multinomial</code>, <code>cox</code>, <code>student_t</code>, <code>tobit</code>) with covariate-dependent <code>dispformula</code> / <code>ziformula</code> and strong marginality hierarchy enforcement,</li>
+<li>
+<strong>Native <code>emmeans</code>, <code>marginaleffects</code>, <code>DHARMa</code>, <code>insight</code>, and <code>broom</code>/<code>generics</code> interoperability</strong> with valid post-selection coverage via <code><a href="reference/refit_holdout.html">refit_holdout()</a></code>, <code><a href="reference/gselect_holdout.html">gselect_holdout()</a></code>, <code><a href="reference/validate_groups.html">validate_groups()</a></code>, <code><a href="reference/selective_inference.html">selective_inference()</a></code>, <code><a href="reference/select_fission.html">select_fission()</a></code>, <code><a href="reference/confirm_thinning.html">confirm_thinning()</a></code>, and <code><a href="reference/average_effects.html">average_effects()</a></code>.</li>
+</ol>
+<p>Part of the unified <strong><code>auto</code>-suite</strong> alongside <a href="https://tomwenseleers.github.io/autoGMF/" class="external-link"><code>autoGMF</code></a>, <a href="https://tomwenseleers.github.io/autoGTF/" class="external-link"><code>autoGTF</code></a>, <a href="https://tomwenseleers.github.io/autoGRRR/" class="external-link"><code>autoGRRR</code></a>, <a href="https://tomwenseleers.github.io/autoCluster/" class="external-link"><code>autoCluster</code></a>, <a href="https://tomwenseleers.github.io/autoPGLMM/" class="external-link"><code>autoPGLMM</code></a>, <a href="https://tomwenseleers.github.io/autoSpatial/" class="external-link"><code>autoSpatial</code></a>, <a href="https://tomwenseleers.github.io/autoSurv/" class="external-link"><code>autoSurv</code></a>, and <a href="https://tomwenseleers.github.io/autoJSDM/" class="external-link"><code>autoJSDM</code></a>.</p>
 <hr>
 <p><a id="one-unified-interface-eleven-scientific-workflows"></a></p>
 <div class="section level2">
@@ -75,18 +86,30 @@
 </tr></thead>
 <tbody>
 <tr>
+<td><strong>GLM with Automatic Selection (19 Families + Hierarchy)</strong></td>
+<td><code>autoglm(y ~ trt * x1 + x2, data = df, family = nbinom2())</code></td>
+</tr>
+<tr>
+<td><strong>GLMM with Automatic Selection (Intercepts, Slopes, Nested, Crossed)</strong></td>
+<td><code>autoglmm(y ~ trt + x1 + (1 + x1 \| grp), data = df, family = binomial())</code></td>
+</tr>
+<tr>
+<td><strong>Phylogenetic / Pedigree GLMM with Automatic Selection</strong></td>
+<td><code>autopglmm(y ~ x1 + x2, data = df, phylo = tree, family = poisson())</code></td>
+</tr>
+<tr>
+<td><strong>Zero-Formula-Overhead Ultra-Fast GLM / GLMM &amp; Omics Loops</strong></td>
+<td>
+<code>autoglm_fit(X, y, binomial())</code>, <code>autoglmm_fit(X, y, grp)</code>, <code>autoglmm_many(~ trt + (1 \| grp), Y, df)</code>
+</td>
+</tr>
+<tr>
 <td><strong>Ultrahigh-dim. &amp; Direct 2-Bit PLINK <code>.bed</code> GWAS (1,910,654 SNPs)</strong></td>
 <td><code>gselect("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")</code></td>
 </tr>
 <tr>
-<td><strong>Best Subset of Groups (LD blocks, pathways, factors)</strong></td>
-<td>
-<code>gselect(X, y, family, group = blocks)</code> or <code><a href="reference/gselect_formula.html">gselect_formula()</a></code>
-</td>
-</tr>
-<tr>
 <td><strong>GC/MS Multichannel Deconvolution (<span class="math inline">10^4 \times 10^4 \times 550</span>)</strong></td>
-<td><code>gselect(X_sp, Y, poisson("identity"), nonnegative = TRUE)</code></td>
+<td><code>gselect(X_sp, Y, poisson("identity"), nonnegative = TRUE, ordered = TRUE)</code></td>
 </tr>
 <tr>
 <td><strong>scRNA-seq Bulk Deconvolution &amp; 10x <code>.mtx</code>/<code>.h5</code> I/O</strong></td>
@@ -95,41 +118,33 @@
 </td>
 </tr>
 <tr>
-<td><strong>Multi-class Tumour Panels (CLR Multinomial)</strong></td>
-<td><code>gselect(X, subtype, select_multinom(), ic = "prediction")</code></td>
-</tr>
-<tr>
-<td><strong>High-Dim. Oncology Survival (Cox PH)</strong></td>
-<td><code>gselect(X, Surv(time, status), select_cox(), ic = "support")</code></td>
-</tr>
-<tr>
-<td><strong>Overdispersed Community Ecology (NB2 + spatial)</strong></td>
-<td><code>gselect(X, Y_sp, select_nb(), always = spatial, grouped = TRUE)</code></td>
-</tr>
-<tr>
-<td><strong>Phylogenetic GLS (REML Pagel’s <span class="math inline">\lambda</span> / Brownian / OU)</strong></td>
-<td><code>gselect(X, y, phylo = tree, phylo_model = "lambda", exact = TRUE)</code></td>
-</tr>
-<tr>
-<td><strong>Clustered &amp; Phylogenetic GEE + Sandwich</strong></td>
-<td><code>gselect(X, y, binomial(), cluster = id, corstr = "exchangeable")</code></td>
-</tr>
-<tr>
-<td><strong>Zero-Inflated, DM CoDA, Robust, Tobit &amp; Native <code>NA</code>s</strong></td>
+<td><strong>Multi-class Tumour Panels (CLR Multinomial) &amp; Cox Survival</strong></td>
 <td>
-<code><a href="reference/select_extended_families.html">select_zip()</a></code>, <code><a href="reference/select_extended_families.html">select_zinb()</a></code>, <code><a href="reference/select_extended_families.html">select_dm()</a></code>, <code><a href="reference/select_extended_families.html">select_student_t()</a></code>, <code><a href="reference/select_extended_families.html">select_tobit()</a></code>, native <code>NA</code> in <span class="math inline">y</span>/<span class="math inline">Y</span>
+<code>autoglm(X, subtype, multinomial())</code> / <code>autoglm(X, Surv(t, s), cox())</code>
 </td>
 </tr>
 <tr>
-<td><strong>Held-out group tests for all 15 families</strong></td>
+<td><strong>Overdispersed, Beta, Tweedie, Zero-Inflated &amp; Compositional</strong></td>
 <td>
-<code>gselect_holdout(X, y, family, folds = 3)</code> or <code>validate_groups(fit, X_val, y_val, method = "auto")</code>
+<code><a href="reference/autoSelect_families.html">nbinom2()</a></code>, <code><a href="reference/autoSelect_families.html">nbinom1()</a></code>, <code><a href="reference/autoSelect_families.html">beta_family()</a></code>, <code><a href="reference/autoSelect_families.html">betabinomial()</a></code>, <code><a href="reference/autoSelect_families.html">tweedie()</a></code>, <code><a href="reference/extended_families.html">zip()</a></code>, <code><a href="reference/extended_families.html">zinb()</a></code>, <code><a href="reference/extended_families.html">dirichlet_multinomial()</a></code>, <code><a href="reference/extended_families.html">student_t()</a></code>, <code><a href="reference/extended_families.html">tobit()</a></code>
 </td>
 </tr>
 <tr>
-<td><strong>Universal and selective inference, data fission and count thinning</strong></td>
+<td><strong>Phylogenetic GLS &amp; Clustered / Phylogenetic GEE</strong></td>
 <td>
-<code><a href="reference/validate_groups.html">validate_groups()</a></code>, <code><a href="reference/selective_inference.html">selective_inference()</a></code>, <code><a href="reference/select_fission.html">select_fission()</a></code>, <code><a href="reference/confirm_thinning.html">confirm_thinning()</a></code>
+<code>autopgls(y ~ x1 + x2, data = df, phylo = tree)</code> / <code>autogee(..., cluster = id)</code>
+</td>
+</tr>
+<tr>
+<td><strong>Valid Post-Selection <code>emmeans</code>, <code>marginaleffects</code> &amp; <code>DHARMa</code></strong></td>
+<td>
+<code>refit_holdout(fit, df_val)</code> → <code><a href="https://rvlenth.github.io/emmeans/reference/emmeans.html" class="external-link">emmeans::emmeans()</a></code>, <code><a href="https://rdrr.io/pkg/marginaleffects/man/slopes.html" class="external-link">marginaleffects::avg_slopes()</a></code>, <code><a href="reference/average_effects.html">average_effects()</a></code>
+</td>
+</tr>
+<tr>
+<td><strong>Held-Out Group Tests, Universal E-Values &amp; Selective Inference</strong></td>
+<td>
+<code><a href="reference/gselect_holdout.html">gselect_holdout()</a></code>, <code><a href="reference/validate_groups.html">validate_groups()</a></code>, <code><a href="reference/selective_inference.html">selective_inference()</a></code>, <code><a href="reference/select_fission.html">select_fission()</a></code>, <code><a href="reference/confirm_thinning.html">confirm_thinning()</a></code>
 </td>
 </tr>
 </tbody>
@@ -168,7 +183,7 @@
 <span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="fl">500</span> <span class="op">*</span> <span class="fl">12</span><span class="op">)</span>, <span class="fl">500</span>, <span class="fl">12</span><span class="op">)</span></span>
 <span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/NegBinomial.html" class="external-link">rnbinom</a></span><span class="op">(</span><span class="fl">500</span>, size <span class="op">=</span> <span class="fl">4</span>, mu <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fl">1</span> <span class="op">+</span> <span class="fl">0.6</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span>, <span class="fl">3</span><span class="op">]</span> <span class="op">-</span> <span class="fl">0.5</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span>, <span class="fl">7</span><span class="op">]</span><span class="op">)</span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gselect_holdout.html">gselect_holdout</a></span><span class="op">(</span><span class="va">X</span>, <span class="va">y</span>, <span class="fu"><a href="reference/select_nb.html">select_nb</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span>, folds <span class="op">=</span> <span class="fl">3</span>, ic <span class="op">=</span> <span class="st">"support"</span>,</span>
+<span><span class="va">out</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gselect_holdout.html">gselect_holdout</a></span><span class="op">(</span><span class="va">X</span>, <span class="va">y</span>, <span class="fu"><a href="reference/autoSelect_families.html">nbinom2</a></span><span class="op">(</span><span class="fl">4</span><span class="op">)</span>, folds <span class="op">=</span> <span class="fl">3</span>, ic <span class="op">=</span> <span class="st">"support"</span>,</span>
 <span>                       B <span class="op">=</span> <span class="fl">1999</span>, seed <span class="op">=</span> <span class="fl">41</span>, ncores <span class="op">=</span> <span class="fl">4</span><span class="op">)</span></span>
 <span><span class="va">out</span><span class="op">$</span><span class="va">groups</span></span></code></pre></div>
 <p>Gaussian linear models use exact partial F tests. Other outcomes use a multithreaded parametric bootstrap under the fitted model without the group. With an independent validation set, call <code>validate_groups(fit, X_val, y_val, method = "auto")</code>. The <a href="https://tomwenseleers.github.io/autoSelect/articles/inference.html#held-out-tests">inference guide</a> explains the model assumptions and the adjustments across groups and folds.</p>
@@ -177,6 +192,15 @@
 <div class="section level2">
 <h2 id="flagship-speed--accuracy-showcase">Flagship Speed &amp; Accuracy Showcase<a class="anchor" aria-label="anchor" href="#flagship-speed--accuracy-showcase"></a>
 </h2>
+<div class="section level3">
+<h3 id="id_0-high-speed-glms--glmms-vs-fastglm-turboglmm-glmmtmb--lme4">0. High-Speed GLMs &amp; GLMMs vs. <code>fastglm</code>, <code>turboglmm</code>, <code>glmmTMB</code> &amp; <code>lme4</code>
+<a class="anchor" aria-label="anchor" href="#id_0-high-speed-glms--glmms-vs-fastglm-turboglmm-glmmtmb--lme4"></a>
+</h3>
+<p>On an 8-core workstation (fair 8-thread budget for both <code>autoSelect</code> and <code>turboglmm</code>): - <strong>GLMs (<code><a href="reference/autoglm_fit.html">autoglm_fit()</a></code>, zero formula overhead):</strong> Beats <code>fastglm(LLT)</code> by <strong>1.5–5×</strong> and <code>fastglm(QR)</code> by <strong>4.5–53×</strong> across Gaussian (<span class="math inline">100\text{k}\times 50</span>: <code>&lt;0.01 s</code> vs. <code>0.05 s</code>/<code>0.48 s</code>), Binomial (<span class="math inline">50\text{k}\times 50</span>: <code>0.03 s</code> vs. <code>0.10 s</code>/<code>0.44 s</code>), Poisson (<span class="math inline">100\text{k}\times 30</span>: <code>0.03 s</code> vs. <code>0.11 s</code>/<code>0.45 s</code>), and Gamma-log (<span class="math inline">50\text{k}\times 30</span>: <code>0.02 s</code> vs. <code>0.03 s</code>/<code>0.14 s</code>), matching coefficients to <span class="math inline">\le 1.4 \times 10^{-6}</span> (<span class="math inline">\le 3.5 \times 10^{-10}</span> on Gaussian/Binomial/Poisson). - <strong>GLMMs (<code><a href="reference/autoglmm_fit.html">autoglmm_fit()</a></code> / <code><a href="reference/autoglmm.html">autoglmm()</a></code>):</strong> Beats 8-thread <code>turboglmm</code> across Binomial 1-level (<code>0.15 s</code> vs. <code>0.23 s</code>, <strong>801× faster than <code>lme4</code></strong>), Poisson 1-level (<code>0.10 s</code> vs. <code>0.17 s</code>, <strong>1,252× faster than <code>lme4</code></strong>), Binomial random slopes (<code>0.09 s</code> vs. <code>0.36 s</code>, <strong>4.0× faster</strong>), 2-way crossed Binomial (<code>0.28 s</code> vs. <code>0.56 s</code>, <strong>2.0× faster</strong>), and ultra-large <span class="math inline">100\text{k}</span> <span class="math inline">3{,}000 \times 3{,}000</span> crossed Binomial via matrix-free OpenMP PCG (<strong><code>0.55 s</code> vs. <code>32.02 s</code> — 58.8× faster than <code>turboglmm</code></strong>). - <strong>GLMM <span class="math inline">L_0</span> selection &amp; holdout <code>emmeans</code>:</strong> Recovers <span class="math inline">F_1 = \mathbf{1.000}</span> (0.00 FP) in <code>0.20 s</code> on <span class="math inline">p=40</span> Binomial GLMMs, with <strong>100% 95% CI coverage</strong> (20/20) via <code><a href="reference/refit_holdout.html">refit_holdout()</a></code> + <code><a href="https://rvlenth.github.io/emmeans/reference/emmeans.html" class="external-link">emmeans::emmeans()</a></code>.</p>
+<div class="float">
+<img src="reference/figures/fig4_fastglm_turboglmm_benchmarks.png" alt="Head-to-head GLM speed vs. fastglm and GLMM speed vs. turboglmm (8T), glmmTMB, and lme4"><div class="figcaption">Head-to-head GLM speed vs. fastglm and GLMM speed vs. turboglmm (8T), glmmTMB, and lme4</div>
+</div>
+</div>
 <div class="section level3">
 <h3 id="genome-wide-selection-on-real-genotypes">Genome-wide selection on real genotypes<a class="anchor" aria-label="anchor" href="#genome-wide-selection-on-real-genotypes"></a>
 </h3>
@@ -238,7 +262,7 @@
 <div class="section level3">
 <h3 id="id_5-cross-suite-harmonised-families--native-missing-response-support">5. Cross-Suite Harmonised Families &amp; Native Missing-Response Support<a class="anchor" aria-label="anchor" href="#id_5-cross-suite-harmonised-families--native-missing-response-support"></a>
 </h3>
-<p><code>autoSelect</code> achieves exact support recovery (<span class="math inline">F_1 = \mathbf{1.000}</span>) in milliseconds across <code><a href="reference/select_extended_families.html">select_zinb()</a></code> (35% dropout, <span class="math inline">\widehat\pi_0 = 0.37</span>, <code>0.19 s</code>), <code><a href="reference/select_extended_families.html">select_dm()</a></code> (overdispersed compositional driver selection with zero pseudocounts, <code>0.66 s</code>), <code>select_student_t(4)</code> (7.5% <span class="math inline">\pm 24\sigma</span> outliers, <code>&lt;0.01 s</code>), <code>select_tobit(lod = 0)</code> (left-censored LOD, <span class="math inline">\eta\,r = 1.000</span>), and 15% entrywise multichannel <code>NA</code>s without dropping partially observed rows.</p>
+<p><code>autoSelect</code> achieves exact support recovery (<span class="math inline">F_1 = \mathbf{1.000}</span>) in milliseconds across <code><a href="reference/extended_families.html">zinb()</a></code> (35% dropout, <span class="math inline">\widehat\pi_0 = 0.37</span>, <code>0.19 s</code>), <code><a href="reference/extended_families.html">dirichlet_multinomial()</a></code> (overdispersed compositional driver selection with zero pseudocounts, <code>0.66 s</code>), <code>student_t(4)</code> (7.5% <span class="math inline">\pm 24\sigma</span> outliers, <code>&lt;0.01 s</code>), <code>tobit(lod = 0)</code> (left-censored LOD, <span class="math inline">\eta\,r = 1.000</span>), and 15% entrywise multichannel <code>NA</code>s without dropping partially observed rows—plus compiled C++17 <code><a href="reference/autoSelect_families.html">nbinom1()</a></code>, <code><a href="reference/autoSelect_families.html">beta_family()</a></code>, <code><a href="reference/autoSelect_families.html">betabinomial()</a></code>, and <code><a href="reference/autoSelect_families.html">tweedie()</a></code> families.</p>
 <hr>
 </div>
 </div>
@@ -248,25 +272,30 @@
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoSelect/">autoSelect</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># 1. Sparse high-dimensional regression (zero CV grid!)</span></span>
-<span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sim_select.html">sim_select</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">300</span>, p <span class="op">=</span> <span class="fl">2000</span>, s <span class="op">=</span> <span class="fl">8</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian</a></span><span class="op">(</span><span class="op">)</span>, rho <span class="op">=</span> <span class="fl">0.4</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
-<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gselect.html">gselect</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">X</span>, <span class="va">sim</span><span class="op">$</span><span class="va">y</span>, ic <span class="op">=</span> <span class="st">"fdr"</span><span class="op">)</span></span>
-<span><span class="va">fit</span></span>
+<span><span class="co"># 1. Formula GLMM with automatic feature selection + emmeans / marginaleffects</span></span>
+<span><span class="va">fit_glmm</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/autoglmm.html">autoglmm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">trt</span> <span class="op">*</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">site</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">df_train</span>,</span>
+<span>                     family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span><span class="op">)</span>, ic <span class="op">=</span> <span class="st">"support"</span>, always <span class="op">=</span> <span class="op">~</span> <span class="va">trt</span><span class="op">)</span></span>
+<span><span class="va">fit_val</span>  <span class="op">&lt;-</span> <span class="fu"><a href="reference/refit_holdout.html">refit_holdout</a></span><span class="op">(</span><span class="va">fit_glmm</span>, <span class="va">df_valid</span><span class="op">)</span></span>
+<span><span class="fu">emmeans</span><span class="fu">::</span><span class="fu"><a href="https://rvlenth.github.io/emmeans/reference/emmeans.html" class="external-link">emmeans</a></span><span class="op">(</span><span class="va">fit_val</span>, <span class="op">~</span> <span class="va">trt</span>, type <span class="op">=</span> <span class="st">"response"</span><span class="op">)</span></span>
+<span><span class="fu">marginaleffects</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/marginaleffects/man/slopes.html" class="external-link">avg_slopes</a></span><span class="op">(</span><span class="va">fit_val</span>, variables <span class="op">=</span> <span class="st">"x1"</span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/average_effects.html">average_effects</a></span><span class="op">(</span><span class="va">fit_val</span>, variable <span class="op">=</span> <span class="st">"trt"</span><span class="op">)</span> <span class="co"># exact GH population-averaged contrast</span></span>
 <span></span>
-<span><span class="co"># 2. Phylogenetic GLS (REML Pagel's lambda) + Exact Conditional Selective Inference</span></span>
-<span><span class="va">fit_pgls</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gselect.html">gselect</a></span><span class="op">(</span><span class="va">X_traits</span>, <span class="va">y_trait</span>, phylo <span class="op">=</span> <span class="va">tree</span>, phylo_model <span class="op">=</span> <span class="st">"lambda"</span>,</span>
-<span>                    exact <span class="op">=</span> <span class="cn">TRUE</span>, ic <span class="op">=</span> <span class="st">"support"</span>, keep_data <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
+<span><span class="co"># 2. Sparse high-dimensional regression (zero formula overhead, zero CV grid!)</span></span>
+<span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/sim_select.html">sim_select</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">300</span>, p <span class="op">=</span> <span class="fl">2000</span>, s <span class="op">=</span> <span class="fl">8</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian</a></span><span class="op">(</span><span class="op">)</span>, rho <span class="op">=</span> <span class="fl">0.4</span>, seed <span class="op">=</span> <span class="fl">1</span><span class="op">)</span></span>
+<span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/autoglm.html">autoglm</a></span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">X</span>, <span class="va">sim</span><span class="op">$</span><span class="va">y</span>, ic <span class="op">=</span> <span class="st">"fdr"</span><span class="op">)</span></span>
+<span></span>
+<span><span class="co"># 3. Phylogenetic GLS (REML Pagel's lambda) + Exact Conditional Selective Inference</span></span>
+<span><span class="va">fit_pgls</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/autopgls.html">autopgls</a></span><span class="op">(</span><span class="va">X_traits</span>, <span class="va">y_trait</span>, phylo <span class="op">=</span> <span class="va">tree</span>, phylo_model <span class="op">=</span> <span class="st">"lambda"</span>,</span>
+<span>                     exact <span class="op">=</span> <span class="cn">TRUE</span>, ic <span class="op">=</span> <span class="st">"support"</span>, keep_data <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/selective_inference.html">selective_inference</a></span><span class="op">(</span><span class="va">fit_pgls</span>, control <span class="op">=</span> <span class="st">"FWER"</span><span class="op">)</span></span>
 <span></span>
-<span><span class="co"># 3. Sparse multichannel nonnegative Poisson GC/MS deconvolution + Count-Thinning FWER</span></span>
+<span><span class="co"># 4. Sparse multichannel nonnegative Poisson GC/MS deconvolution + Count-Thinning FWER</span></span>
 <span><span class="va">fit_gcms</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/gselect.html">gselect</a></span><span class="op">(</span><span class="va">X_psf_sparse</span>, <span class="va">Y_counts</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="st">"identity"</span><span class="op">)</span>,</span>
-<span>                    intercept <span class="op">=</span> <span class="cn">FALSE</span>, nonnegative <span class="op">=</span> <span class="cn">TRUE</span>, grouped <span class="op">=</span> <span class="cn">TRUE</span>, ic <span class="op">=</span> <span class="st">"support"</span><span class="op">)</span></span>
+<span>                    intercept <span class="op">=</span> <span class="cn">FALSE</span>, nonnegative <span class="op">=</span> <span class="cn">TRUE</span>, grouped <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>                    ordered <span class="op">=</span> <span class="cn">TRUE</span>, ic <span class="op">=</span> <span class="st">"support"</span><span class="op">)</span></span>
 <span><span class="va">ct</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/confirm_thinning.html">confirm_thinning</a></span><span class="op">(</span><span class="va">X_psf_sparse</span>, <span class="va">Y_counts</span>, train_frac <span class="op">=</span> <span class="fl">0.5</span>,</span>
 <span>                       family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="st">"identity"</span><span class="op">)</span>, intercept <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>                       nonnegative <span class="op">=</span> <span class="cn">TRUE</span>, grouped <span class="op">=</span> <span class="cn">TRUE</span>, control <span class="op">=</span> <span class="st">"FWER"</span><span class="op">)</span></span>
-<span><span class="co"># 4. Direct 2-bit PLINK .bed multilocus GWAS (zero dense expansion, ancestry-adjusted!)</span></span>
-<span><span class="co"># pop &lt;- autoCluster::gcluster("cohort.bed", mode = "admixture")</span></span>
-<span><span class="co"># fit_gwas &lt;- gselect("cohort.bed", y = phenotype, covariates = pop$Q[, -1], ic = "fdr")</span></span></code></pre></div>
+<span>                       nonnegative <span class="op">=</span> <span class="cn">TRUE</span>, grouped <span class="op">=</span> <span class="cn">TRUE</span>, control <span class="op">=</span> <span class="st">"FWER"</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="documentation--preprint">Documentation &amp; Preprint<a class="anchor" aria-label="anchor" href="#documentation--preprint"></a>

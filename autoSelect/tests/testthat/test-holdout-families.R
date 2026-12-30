@@ -24,13 +24,13 @@ test_that("each family runs both held-out methods with the correct nested statis
     list(binomial("cloglog"), rbinom(n, 1, 1 - exp(-exp(a)))),
     list(quasibinomial(), rbinom(n, 8, rbeta(n, p * 9, (1 - p) * 9)) / 8, rep(8, n)),
     list(Gamma(), rgamma(n, 5, 5 * (3 + a))),
-    list(inverse.gaussian(), ig), list(select_nb(4), rnbinom(n, mu = mu, size = 4)),
-    list(select_zip(), rbinom(n, 1, 0.65) * rpois(n, mu)),
-    list(select_zinb(4), rbinom(n, 1, 0.7) * rnbinom(n, mu = mu, size = 4)),
-    list(select_student_t(4), a + rt(n, 4)),
-    list(select_tobit(), pmax(a + rnorm(n), 0)),
-    list(select_cox(), Y), list(select_multinom(), counts(A)),
-    list(select_dm(), counts(matrix(rgamma(length(A), A), n, 3L))))
+    list(inverse.gaussian(), ig), list(nbinom2(4), rnbinom(n, mu = mu, size = 4)),
+    list(zip(), rbinom(n, 1, 0.65) * rpois(n, mu)),
+    list(zinb(4), rbinom(n, 1, 0.7) * rnbinom(n, mu = mu, size = 4)),
+    list(student_t(4), a + rt(n, 4)),
+    list(tobit(), pmax(a + rnorm(n), 0)),
+    list(cox(), Y), list(multinomial(), counts(A)),
+    list(dirichlet_multinomial(), counts(matrix(rgamma(length(A), A), n, 3L))))
   for (case in cases) {
     family <- case[[1]]
     y <- as.matrix(case[[2]])
@@ -93,7 +93,7 @@ test_that("multivariate tests, missing cells and joint class labels are handled 
     expect_equal(z$tests$p_value[j], min(1, 2 * p))
   }
   cl <- cut(x[, 1] + rnorm(240), breaks = c(-Inf, -0.5, 1, Inf), labels = c("b", "c", "a"))
-  m <- gselect_holdout(x, cl, select_multinom(), validation = 141:240, ic = "support",
+  m <- gselect_holdout(x, cl, multinomial(), validation = 141:240, ic = "support",
                        ncores = 1L, keep_fits = TRUE, B = 39L)
   mm <- m$fits[[1]]
   ans <- validate_groups(mm, x[141:240, ], cl[141:240], method = "auto", ncores = 1L, B = 39L)
@@ -147,7 +147,7 @@ test_that("joint refits preserve category offsets and remove incomplete discover
   y[302, ] <- 0L
   w <- rep(1, nrow(X))
   w[c(4, 301)] <- 0
-  z <- gselect_holdout(X, y, select_dm(), validation = 251:500, offset = off,
+  z <- gselect_holdout(X, y, dirichlet_multinomial(), validation = 251:500, offset = off,
                        weights = w, keep_fits = TRUE, B = 39L, ic = "support", ncores = 1L)
   f <- z$fits[[1]]
   expect_equal(f$n, 248L)
@@ -165,7 +165,7 @@ test_that("Cox folds accept Surv objects, ties and independent censoring", {
   t <- rexp(320, exp(0.9 * X[, 1]))
   censor <- rexp(320, 0.3)
   y <- survival::Surv(ceiling(5 * pmin(t, censor)), as.integer(t <= censor))
-  z <- gselect_holdout(X, y, select_cox(), validation = 201:320, B = 39L,
+  z <- gselect_holdout(X, y, cox(), validation = 201:320, B = 39L,
                        ic = "support", max_groups = 1, ncores = 1L)
   expect_equal(z$groups$group, "x1")
   x <- X[201:320, 1]
@@ -181,7 +181,7 @@ test_that("masked responses cannot set a censoring limit or change discovery", {
   y <- pmax(0, 1 + x[, 2] + rnorm(180))
   w <- rep(1, 180)
   w[c(1, 180)] <- 0
-  run <- function(y) gselect_holdout(x, y, select_tobit(), validation = 121:180, weights = w,
+  run <- function(y) gselect_holdout(x, y, tobit(), validation = 121:180, weights = w,
                                      keep_fits = TRUE, ncores = 1L, ic = "support", B = 19L)
   a <- run(y)
   y[w == 0] <- -1e3
@@ -199,7 +199,7 @@ test_that("identity-link zero-inflated counts support means at the boundary", {
   mu <- 4 * exp(0.1 * X[, 1] - 0.7 * X[, 2] + 0.05 * X[, 3])
   pc <- matrix(rnorm(n), n, 1)
   y <- rnbinom(n, mu = mu, size = 5) * rbinom(n, 1, 0.75)
-  z <- gselect_holdout(X, y, select_zinb(link = "identity"), ic = "custom",
+  z <- gselect_holdout(X, y, zinb(link = "identity"), ic = "custom",
                        custom_penalty = 0, always = 1L, covariates = pc,
                        validation = 1:134, ncores = 2L, B = 99L)
   expect_setequal(z$groups$group, c("b", "x"))

@@ -30,17 +30,19 @@
 #'   not include a manual intercept column if \code{intercept = TRUE}.
 #' @param y Response: numeric vector of length \code{n}, numeric matrix
 #'   (\code{n x m}) for multichannel/multivariate outcomes, factor or count
-#'   matrix for \code{\link{select_multinom}()}, or \code{survival::Surv(time, status)}
-#'   (or 2-column \code{cbind(time, status)}) for \code{\link{select_cox}()}.
+#'   matrix for \code{\link{multinomial}()}, or \code{survival::Surv(time, status)}
+#'   (or 2-column \code{cbind(time, status)}) for \code{\link{cox}()}.
 #'   May be \code{NULL} when \code{X} is a PLINK \code{.bed} path with a
 #'   phenotype in column 6 of the \code{.fam} file.
 #' @param family GLM family object/name (\code{gaussian()}, \code{poisson()},
 #'   \code{binomial()}, \code{Gamma("log")}, \code{inverse.gaussian()},
 #'   \code{quasipoisson()}, \code{quasibinomial()}), or
-#'   \code{\link{select_nb}()}, \code{\link{select_multinom}()},
-#'   \code{\link{select_cox}()}, \code{\link{select_zip}()},
-#'   \code{\link{select_zinb}()}, \code{\link{select_dm}()},
-#'   \code{\link{select_student_t}()}, or \code{\link{select_tobit}()}.
+#'   \code{\link{nbinom2}()} / \code{\link{nb}()}, \code{\link{nbinom1}()},
+#'   \code{\link{beta_family}()}, \code{\link{betabinomial}()},
+#'   \code{\link{tweedie}()}, \code{\link{multinomial}()},
+#'   \code{\link{cox}()}, \code{\link{zip}()}, \code{\link{zinb}()},
+#'   \code{\link{dirichlet_multinomial}()} / \code{\link{dm}()},
+#'   \code{\link{student_t}()}, or \code{\link{tobit}()}.
 #'   Missing values (\code{NA}) in \code{y} (both univariate and multichannel
 #'   response matrices) are handled natively without dropping partially observed
 #'   multichannel rows.
@@ -129,6 +131,15 @@
 #'   a higher objective for the preliminary design. Other fits are unchanged.
 #'   Defaults to \code{FALSE}. In sparse fits the returned
 #'   \code{staged_background} indicates whether selection was repeated.
+#' @param scale_X Logical; internally centre/scale dense continuous columns
+#'   before fitting and back-transform coefficients to the original scale
+#'   (default \code{FALSE}).
+#' @param separation_guard Separation safeguard for binary/count GLMs:
+#'   \code{"none"} (default), \code{"auto"}, or \code{"firth"}.
+#' @param disp_X Optional covariate-dependent dispersion design matrix.
+#' @param Z_zi Optional covariate-dependent zero-inflation design matrix.
+#' @param parent_map Optional named list mapping higher-order interaction
+#'   group labels to required parent main-effect labels (strong marginality).
 #' @return An object of class \code{"autoSelect"} containing fitted
 #'   \code{coefficients}, \code{selected} group names, \code{support} indices,
 #'   \code{deviance}, \code{penalty}, \code{objective}, \code{dispersion},
@@ -140,7 +151,7 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
                     intercept = TRUE, nonnegative = FALSE,
                     weights = NULL, offset = NULL, dispersion = NULL,
                     ic = c("prediction", "support", "fdr",
-                           "gic", "bic", "ebic", "aic", "custom"),
+                           "gic", "bic", "ebic", "aic", "custom", "none"),
                     alpha = 0.05, custom_penalty = NULL,
                     cov = NULL, prec = NULL, phylo = NULL,
                     phylo_model = c("lambda", "brownian", "ou"),
@@ -152,7 +163,26 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
                     screen_k = NULL, max_isis = 5L, pair_swaps = NULL,
                     ncores = NULL, keep_data = NULL,
                     max_irls = 25L, tol = 1e-7, covariates = NULL,
-                    staged_background = FALSE, ordered = FALSE) {
+                    staged_background = FALSE, ordered = FALSE,
+                    scale_X = FALSE, separation_guard = "none",
+                    disp_X = NULL, Z_zi = NULL, parent_map = NULL) {
+  if (inherits(X, "formula")) {
+    return(.fit_formula_model(
+      formula = X, data = y, family = family, always = always,
+      ic = match.arg(ic), weights = weights, offset = offset,
+      scale_X = scale_X, separation_guard = separation_guard,
+      dispersion = dispersion, alpha = alpha, custom_penalty = custom_penalty,
+      cov = cov, prec = prec, phylo = phylo,
+      phylo_model = phylo_model, phylo_param = phylo_param,
+      cluster = cluster, corstr = corstr, rho = rho,
+      cluster_adjust = cluster_adjust, max_groups = max_groups, exact = exact,
+      screen_k = screen_k, max_isis = max_isis, pair_swaps = pair_swaps,
+      ncores = ncores, keep_data = keep_data, max_irls = max_irls, tol = tol,
+      covariates = covariates, staged_background = staged_background,
+      ordered = ordered, model_label = "gselect", extra_class = NULL,
+      call_obj = match.call()
+    ))
+  }
   if (!is.logical(ordered) || length(ordered) != 1L || is.na(ordered))
     stop("ordered must be TRUE or FALSE.", call. = FALSE)
   if (!is.logical(staged_background) || length(staged_background) != 1L || is.na(staged_background))
@@ -213,6 +243,7 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
       group = group, grouped = grouped, always = always,
       intercept = intercept, nonnegative = nonnegative,
       weights = weights, offset = offset, dispersion = dispersion,
+      Z_zi = Z_zi,
       ic = ic, alpha = alpha, custom_penalty = custom_penalty,
       cov = cov, prec = prec, phylo = phylo,
       phylo_model = phylo_model, phylo_param = phylo_param,
@@ -221,7 +252,9 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
       max_groups = max_groups, exact = exact,
       screen_k = screen_k, max_isis = max_isis, pair_swaps = pair_swaps,
       ncores = ncores, keep_data = keep_data,
-      max_irls = max_irls, tol = tol
+      max_irls = max_irls, tol = tol,
+      scale_X = scale_X, separation_guard = separation_guard,
+      disp_X = disp_X, parent_map = parent_map
     ))
   }
 
@@ -258,7 +291,7 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
     } else if (is.matrix(y) && ncol(y) == 2L) {
       Y <- cbind(as.numeric(y[, 1L]), as.numeric(y[, 2L]))
     } else {
-      stop("For select_cox(), supply y as survival::Surv(time, status) or 2-column matrix.")
+      stop("For cox(), supply y as survival::Surv(time, status) or 2-column matrix.")
     }
     intercept <- FALSE
     y_names <- "hazard"
@@ -559,20 +592,36 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
   if (fspec$id == 5L && fspec$auto_theta) {
     for (c in seq_len(m)) {
       wc <- wt[, min(c, ncol(wt))]
-      # Fast pilot NB2 theta from baseline/small-p Poisson fit
       if (!is_sparse && p_work <= 0.6 * n && p_work <= 150L) {
         fp <- suppressWarnings(tryCatch(
-          stats::glm.fit(X_work, Y_fit[, c], weights = wc, offset = O_fit[, c],
-                         family = stats::poisson(fspec$link), intercept = FALSE),
+          autoglm_fit(X_work, Y_fit[, c], family = stats::poisson(fspec$link),
+                      weights = wc, offset = O_fit[, c], add_intercept = FALSE,
+                      ncores = ncores, compute_vcov = FALSE),
           error = function(e) NULL
         ))
         mu0 <- if (!is.null(fp) && fp$converged) fp$fitted.values else rep(max(1e-4, mean(Y_fit[, c])), n)
       } else {
         mu0 <- rep(max(1e-4, mean(Y_fit[, c])), n)
       }
-      nll <- function(lt) -sum(wc * stats::dnbinom(Y_fit[, c], mu = pmax(1e-8, mu0), size = exp(lt), log = TRUE))
-      opt <- tryCatch(stats::optimize(nll, c(-6, 10), tol = 1e-4), error = function(e) list(minimum = log(2)))
-      theta[c] <- exp(opt$minimum)
+      nuis <- .profile_family_nuisance(Y_fit[, c], mu0, wc, fspec, phi[c], theta[c], ncores)
+      theta[c] <- nuis$theta
+    }
+  } else if (fspec$id %in% c(8L, 9L, 10L, 11L)) {
+    phi <- rep(fspec$phi_init, m)
+    if (is.null(dispersion) && !is_sparse && p_work <= 0.6 * n && p_work <= 150L && ic != "none") {
+      for (c in seq_len(m)) {
+        wc <- wt[, min(c, ncol(wt))]
+        fp <- tryCatch(
+          autoglm_fit(X_work, Y_fit[, c], family = family,
+                      weights = wc, offset = O_fit[, c], add_intercept = FALSE,
+                      ncores = ncores, compute_vcov = FALSE),
+          error = function(e) NULL
+        )
+        if (!is.null(fp)) {
+          phi[c] <- fp$dispersion
+          if (!is.null(fp$theta)) theta[c] <- fp$theta
+        }
+      }
     }
   }
 
@@ -582,13 +631,98 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
   group_df <- group_sizes * m_eff
 
   if (is.null(max_groups)) {
-    if (is_sparse && nonnegative && fspec$link_id == 0L && G > 200L) {
+    if (ic == "none") {
+      max_groups <- G
+    } else if (is_sparse && nonnegative && fspec$link_id == 0L && G > 200L) {
       max_groups <- min(G, n)
     } else {
       max_groups <- min(G, max(1L, floor((n - n_always - 2L) / max(1, stats::median(c(1, group_sizes))) * 0.6)))
     }
   }
   max_groups <- min(G, max(0L, as.integer(max_groups)))
+
+  # ============================================================================
+  # DISPATCH 0: Ultra-Fast Unpenalised GLM / GLS Engine (ic == "none")
+  # Directly invokes compiled cache-blocked OpenMP fast_glm_dense/sparse_cpp!
+  # ============================================================================
+  if (ic == "none" && m == 1L && !is_gee && !nonnegative &&
+      fspec$id %in% c(0L, 1L, 2L, 3L, 4L, 5L, 8L, 9L, 10L, 11L)) {
+    fg <- autoglm_fit(
+      X = X_work, y = as.numeric(Y_fit[, 1L]), family = family,
+      weights = as.numeric(wt[, 1L]), offset = as.numeric(O_fit[, 1L]),
+      add_intercept = FALSE, scale_X = scale_X,
+      separation_guard = separation_guard, disp_X = disp_X,
+      max_iter = max_irls, tol = min(tol, 1e-10), ncores = ncores, compute_vcov = TRUE
+    )
+    B_full <- matrix(as.numeric(fg$coefficients), p_work, 1L,
+                     dimnames = list(col_names_work, y_names))
+    eta_final <- matrix(as.numeric(fg$eta), n, 1L, dimnames = list(NULL, y_names))
+    if (is_gls) {
+      eta_final <- O + as.matrix((if (intercept) cbind(1.0, X) else X) %*% B_full)
+    }
+    if (!is.null(X_full_orig)) {
+      X_pf <- if (intercept) {
+        if (inherits(X_full_orig, "sparseMatrix")) cbind(Matrix::Matrix(1.0, n_orig, 1L, sparse = TRUE), X_full_orig) else cbind(1.0, X_full_orig)
+      } else X_full_orig
+      eta_final <- O_full_orig + as.matrix(X_pf %*% B_full)
+    }
+    mu_final <- matrix(fspec$f$linkinv(as.numeric(eta_final)), nrow(eta_final), 1L,
+                       dimnames = list(NULL, y_names))
+    if (is.null(keep_data)) keep_data <- (p_orig <= 2000L)
+    stored_data <- if (isTRUE(keep_data)) {
+      list(X_work = X_work, Y_fit = Y_fit, O_fit = O_fit, wt = wt,
+           cl_id = cl_id, cl_sizes = cl_sizes, row_perm = row_perm,
+           cox_order = cox_order, whitener = whitener,
+           known_phi = !is.null(dispersion) || fspec$known_phi, nu_df = fg$df.residual)
+    } else NULL
+    return(structure(list(
+      coefficients = B_full,
+      support = seq_len(G),
+      selected = sel_labels,
+      support_by_response = NULL,
+      selected_by_response = NULL,
+      deviance = fg$deviance,
+      penalty = 0.0,
+      objective = fg$deviance,
+      dispersion = fg$dispersion,
+      dispersion_vec = fg$dispersion_vec,
+      disp_coefficients = fg$disp_coefficients,
+      theta = fg$theta,
+      rho = NULL,
+      phylo_lambda = if (is_gls) whitener$phylo_lambda else NULL,
+      shrink_factor = 1.0,
+      eta = eta_final,
+      fitted.values = mu_final,
+      family = fspec$f,
+      fspec = fspec,
+      ic = "none",
+      alpha = alpha,
+      nonnegative = FALSE,
+      grouped = TRUE,
+      intercept = intercept,
+      is_gls = is_gls,
+      is_gee = FALSE,
+      corstr = NULL,
+      group_id = group_id_work,
+      group_labels = sel_labels,
+      group_sizes = group_sizes,
+      unit_price = numeric(G),
+      size_cost = numeric(G + 1L),
+      max_groups = G,
+      n = n_orig, n_obs = n, p = p_orig, m = 1L, G = G,
+      has_na = has_na, missing_fraction = missing_fraction, na_rows = na_rows,
+      n_fits = 1L,
+      iter = fg$iter,
+      converged = fg$converged,
+      separation = fg$separation,
+      vcov_model = fg$vcov,
+      status = if (fg$converged) "converged" else "max_iter",
+      engine = "fast_glm",
+      data = stored_data,
+      elapsed = as.numeric(proc.time()[3L] - t0),
+      call = match.call()
+    ), class = "autoSelect"))
+  }
 
   # GEE cluster inflation factors
   n_eff <- if (is_gee) max(cl_id) else n
@@ -794,7 +928,30 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
       res
     }
 
-    if (!use_isis) {
+  if (ic == "none" && !do_exact && G > 0L) {
+    # Handled for fixed full-model GEE / nonnegative / multivariate refits
+    res <- active_splicing_cpp(
+      X_dense_or_null = if (is_sparse) NULL else X_work,
+      sp_p = if (is_sparse) X_work@p else integer(0),
+      sp_i = if (is_sparse) X_work@i else integer(0),
+      sp_x = if (is_sparse) X_work@x else numeric(0),
+      n = n, p = ncol(X_work), Y = Y_sub, O = O_sub, wt = wt_sub,
+      group_id = group_id_work, G = G, fid = fspec$id, lid = fspec$link_id,
+      phi = phi_sub, theta = theta_sub, nonnegative = nonnegative,
+      corr_type = corr_type, rho = rho_est, cl_sizes = cl_sizes,
+      unit_price = pen_sub$unit_price, size_cost = pen_sub$size_cost,
+      max_groups = G, start_support = seq_len(G), fixed_support = TRUE,
+      exact_enum = FALSE, screen_width = 1L, pair_swaps = FALSE,
+      max_moves = 1L, max_irls = max_irls, tol = tol, ncores = ncores
+    )
+    res$global_support <- seq_len(G)
+    res$keep_cols <- seq_len(ncol(X_work))
+    res$phi_used <- phi_sub
+    res$pen_used <- pen_sub
+    return(res)
+  }
+
+  if (!use_isis) {
       res <- solve_pool(seq_len(G), integer(0), phi_sub, pen_sub, do_exact)
       res$phi_used <- phi_sub
       res$pen_used <- pen_sub
@@ -902,6 +1059,76 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
     obj_final <- res$objective
     n_fits_final <- res$n_fits
     status_final <- res$status
+    # Enforce strong marginality hierarchy on formula interactions when requested
+    if (!is.null(parent_map) && ic != "none" && length(supp_final) > 0L && (grouped || m == 1L)) {
+      refit_cand <- function(cand_supp) {
+        cand_supp <- sort(unique(cand_supp))
+        keep_cols <- which(group_id_work == 0L | group_id_work %in% cand_supp)
+        g_loc <- integer(length(keep_cols))
+        orig_g <- group_id_work[keep_cols]
+        sel_k <- orig_g > 0L
+        if (length(cand_supp) > 0L) g_loc[sel_k] <- match(orig_g[sel_k], cand_supp)
+        Xp <- X_work[, keep_cols, drop = FALSE]
+        Gp <- length(cand_supp)
+        up <- if (Gp > 0L) pen$unit_price[cand_supp] else numeric(0)
+        sc_vec <- pen$size_cost[seq_len(min(length(pen$size_cost), Gp + 1L))]
+        r_ref <- if (is_sparse) {
+          if (!inherits(Xp, "dgCMatrix")) Xp <- methods::as(Xp, "dgCMatrix")
+          active_splicing_cpp(NULL, Xp@p, Xp@i, Xp@x, n, ncol(Xp), Y_fit, O_fit, wt,
+                              g_loc, Gp, fspec$id, fspec$link_id, phi_final, theta,
+                              nonnegative, corr_type, rho_est, cl_sizes, up, sc_vec,
+                              Gp, seq_len(Gp), TRUE, FALSE, 1L, FALSE, 1L, max_irls, tol, ncores)
+        } else {
+          active_splicing_cpp(Xp, integer(0), integer(0), numeric(0), n, ncol(Xp), Y_fit, O_fit, wt,
+                              g_loc, Gp, fspec$id, fspec$link_id, phi_final, theta,
+                              nonnegative, corr_type, rho_est, cl_sizes, up, sc_vec,
+                              Gp, seq_len(Gp), TRUE, FALSE, 1L, FALSE, 1L, max_irls, tol, ncores)
+        }
+        r_ref$keep_cols <- keep_cols
+        r_ref$global_support <- cand_supp
+        r_ref
+      }
+      for (h_iter in seq_len(G + 2L)) {
+        viol_g <- NA_integer_
+        miss_p <- integer(0)
+        for (g in supp_final) {
+          pars <- parent_map[[sel_labels[g]]]
+          if (length(pars) > 0L) {
+            p_idx <- match(pars, sel_labels)
+            p_idx <- p_idx[!is.na(p_idx) & !(p_idx %in% supp_final)]
+            if (length(p_idx) > 0L) {
+              viol_g <- g; miss_p <- p_idx; break
+            }
+          }
+        }
+        if (is.na(viol_g)) break
+        # Option A: close upward (add missing parents); Option B: drop interaction & its descendants
+        cand_add <- sort(unique(c(supp_final, miss_p)))
+        # Collect descendants of viol_g
+        to_drop <- viol_g
+        repeat {
+          new_d <- integer(0)
+          for (g in supp_final) {
+            if (!(g %in% to_drop) && any(sel_labels[to_drop] %in% parent_map[[sel_labels[g]]])) {
+              new_d <- c(new_d, g)
+            }
+          }
+          if (!length(new_d)) break
+          to_drop <- c(to_drop, new_d)
+        }
+        cand_drop <- setdiff(supp_final, to_drop)
+        r_add <- refit_cand(cand_add)
+        r_drop <- refit_cand(cand_drop)
+        pick <- if (r_add$objective <= r_drop$objective) r_add else r_drop
+        supp_final <- pick$global_support
+        B_full <- matrix(0, p_work, m, dimnames = list(col_names_work, y_names))
+        B_full[pick$keep_cols, ] <- pick$coefficients
+        eta_final <- pick$eta
+        dev_final <- pick$deviance
+        pen_final <- pick$penalty
+        obj_final <- pick$objective
+      }
+    }
     supp_by_resp <- NULL
     sel_by_resp <- NULL
   } else {
@@ -1057,23 +1284,9 @@ auto_select <- gselect
 #'   \code{xlevels} for \code{predict(..., newdata = df)}.
 #' @export
 gselect_formula <- function(formula, data, always = NULL, ...) {
-  mf <- stats::model.frame(formula, data = data, na.action = stats::na.fail)
-  tt <- stats::terms(mf)
-  y <- stats::model.response(mf)
-  off <- stats::model.offset(mf)
-  wt <- stats::model.weights(mf)
-  X_full <- stats::model.matrix(tt, mf)
-  assign_vec <- attr(X_full, "assign")
-  term_labels <- attr(tt, "term.labels")
-  has_int <- any(assign_vec == 0L)
-  keep <- which(assign_vec > 0L)
-  X <- X_full[, keep, drop = FALSE]
-  grp <- term_labels[assign_vec[keep]]
-  always_cols <- if (!is.null(always)) which(grp %in% always) else NULL
-  fit <- gselect(X, y, group = grp, always = always_cols, intercept = has_int,
-                 offset = off, weights = wt, ...)
-  fit$terms <- stats::delete.response(tt)
-  fit$xlevels <- stats::.getXlevels(tt, mf)
-  fit$call <- match.call()
-  fit
+  .fit_formula_model(
+    formula = formula, data = data, always = always,
+    model_label = "gselect", extra_class = NULL,
+    call_obj = match.call(), ...
+  )
 }

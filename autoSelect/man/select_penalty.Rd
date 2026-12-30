@@ -8,7 +8,7 @@ select_penalty(
   G,
   group_df,
   n,
-  ic = c("prediction", "support", "fdr", "gic", "bic", "ebic", "aic", "custom"),
+  ic = c("prediction", "support", "fdr", "gic", "bic", "ebic", "aic", "custom", "none"),
   alpha = 0.05,
   nonnegative = FALSE,
   nu = Inf,

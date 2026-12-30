@@ -46,8 +46,8 @@ test_that("All GLM, NB2, Multinomial CLR, and Cox families recover signal", {
   expect_setequal(fp$selected, sp$active_groups)
 
   # Negative Binomial NB2 (auto theta)
-  sn <- sim_select(n = 320L, p = 18L, s = 3L, family = select_nb(theta = 4), signal = 0.55, seed = 303L)
-  fn <- gselect(sn$X, sn$y, family = select_nb(), ic = "support", ncores = 2L)
+  sn <- sim_select(n = 320L, p = 18L, s = 3L, family = nbinom2(theta = 4), signal = 0.55, seed = 303L)
+  fn <- gselect(sn$X, sn$y, family = nbinom2(), ic = "support", ncores = 2L)
   expect_setequal(fn$selected, sn$active_groups)
   expect_true(is.finite(fn$theta) && fn$theta > 0)
 
@@ -57,16 +57,16 @@ test_that("All GLM, NB2, Multinomial CLR, and Cox families recover signal", {
   expect_setequal(fg$selected, sg$active_groups)
 
   # Multinomial CLR (3 classes)
-  sm <- sim_select(n = 450L, p = 15L, s = 3L, m = 3L, family = select_multinom(), signal = 1.1, seed = 305L)
-  fm <- gselect(sm$X, sm$y, family = select_multinom(), ic = "support", ncores = 2L)
+  sm <- sim_select(n = 450L, p = 15L, s = 3L, m = 3L, family = multinomial(), signal = 1.1, seed = 305L)
+  fm <- gselect(sm$X, sm$y, family = multinomial(), ic = "support", ncores = 2L)
   expect_setequal(fm$selected, sm$active_groups)
   probs <- predict(fm, sm$X, type = "response")
   expect_equal(rowSums(probs), rep(1, nrow(sm$X)), tolerance = 1e-6)
   expect_true(all(predict(fm, sm$X, type = "class") %in% levels(sm$y)))
 
   # Cox proportional hazards
-  sc <- sim_select(n = 350L, p = 18L, s = 3L, family = select_cox(), signal = 0.85, seed = 306L)
-  fc <- gselect(sc$X, sc$y, family = select_cox(), ic = "support", ncores = 2L)
+  sc <- sim_select(n = 350L, p = 18L, s = 3L, family = cox(), signal = 0.85, seed = 306L)
+  fc <- gselect(sc$X, sc$y, family = cox(), ic = "support", ncores = 2L)
   expect_setequal(fc$selected, sc$active_groups)
 })
 

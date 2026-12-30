@@ -49,15 +49,15 @@
 #' @export
 select_penalty <- function(G, group_df, n,
                            ic = c("prediction", "support", "fdr",
-                                  "gic", "bic", "ebic", "aic", "custom"),
+                                  "gic", "bic", "ebic", "aic", "custom", "none"),
                            alpha = 0.05, nonnegative = FALSE,
                            nu = Inf, inflation = NULL,
                            max_groups = G, custom = NULL) {
   ic <- match.arg(ic)
   G <- as.integer(G)
   max_groups <- min(G, max(0L, as.integer(max_groups)))
-  if (G == 0L) {
-    return(list(unit_price = numeric(0), size_cost = 0, ic = ic))
+  if (G == 0L || ic == "none") {
+    return(list(unit_price = numeric(G), size_cost = numeric(max_groups + 1L), ic = ic))
   }
   df <- as.numeric(group_df)
   if (length(df) == 1L) df <- rep(df, G)
