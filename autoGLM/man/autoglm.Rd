@@ -34,24 +34,53 @@ autoglm(x, ...)
   family = stats::gaussian(),
   ic = "prediction",
   select = TRUE,
+  group = NULL,
+  grouped = TRUE,
+  always = NULL,
+  intercept = TRUE,
+  nonnegative = FALSE,
+  weights = NULL,
+  offset = NULL,
+  dispersion = NULL,
+  alpha = 0.05,
+  custom_penalty = NULL,
+  covariates = NULL,
+  max_groups = NULL,
+  exact = "auto",
+  screen_k = NULL,
+  max_isis = 5L,
+  pair_swaps = NULL,
+  ncores = NULL,
+  keep_data = NULL,
+  max_irls = 25L,
+  tol = 1e-07,
+  staged_background = FALSE,
+  ordered = FALSE,
   ...
 )
 }
 \arguments{
 \item{x}{A model \code{formula} (e.g. \code{y ~ x1 * x2 + x3}) or a design
-matrix \code{X} (dense \code{matrix}, sparse \code{dgCMatrix}, or PLINK
-\code{.bed} path).}
+matrix \code{X} (dense numeric \code{matrix}, sparse
+\code{Matrix::dgCMatrix}, 10x single-cell directory/\code{.mtx}/\code{.h5}/\code{.h5ad}
+path, or 2-bit PLINK \code{.bed} path/prefix). Do not include a manual
+intercept column in matrix mode when \code{intercept = TRUE}.}
 
-\item{...}{Arguments passed to the formula or matrix method (and onwards to
-\code{\link{gselect}}).}
+\item{...}{Additional arguments passed to the formula or matrix method
+(e.g. \code{scale_X}, \code{separation_guard}, \code{disp_X}, \code{Z_zi},
+\code{parent_map}).}
 
 \item{data}{Data frame containing variables in \code{x} (when \code{x} is a formula).}
 
 \item{family}{GLM family object or name (default \code{gaussian()}; supports
-all base-R families plus \code{nbinom2()}/\code{nb()}, \code{nbinom1()},
-\code{beta_family()}, \code{betabinomial()}, \code{tweedie()},
-\code{zip()}, \code{zinb()}, \code{dirichlet_multinomial()}/\code{dm()},
-\code{multinomial()}, \code{cox()}, \code{student_t()}, and \code{tobit()}).}
+all base-R families plus \code{\link{nbinom2}()}/\code{\link{nb}()},
+\code{\link{nbinom1}()}, \code{\link{beta_family}()},
+\code{\link{betabinomial}()}, \code{\link{tweedie}()},
+\code{\link{zip}()}, \code{\link{zinb}()},
+\code{\link{dirichlet_multinomial}()}/\code{\link{dm}()},
+\code{\link{multinomial}()}, \code{\link{cox}()},
+\code{\link{student_t}()}, and \code{\link{tobit}()}). Missing values
+(\code{NA}) in \code{y} (univariate and multichannel) are handled natively.}
 
 \item{ic}{Information criterion: \code{"prediction"} (default), \code{"support"},
 \code{"fdr"}, \code{"gic"}, \code{"bic"}, \code{"ebic"}, \code{"aic"},
@@ -61,7 +90,8 @@ all base-R families plus \code{nbinom2()}/\code{nb()}, \code{nbinom1()},
 equivalent to \code{ic = "none"}.}
 
 \item{always}{Optional character vector of formula term names or one-sided
-formula (e.g. \code{~ treatment}) forced into the model unpenalised.}
+formula (e.g. \code{~ treatment}), or integer/name predictor indices in
+matrix mode, forced into the model unpenalised.}
 
 \item{dispformula}{Optional one-sided formula for covariate-dependent
 dispersion \eqn{\log \phi_i = Z_i^\top \gamma_d}.}
@@ -85,9 +115,86 @@ automatically when factor expansions exceed 64 dummy columns (or any factor
 has \eqn{\ge 32} levels). Defaults to \code{FALSE}. Sparse \code{dgCMatrix}
 outcomes on the LHS (\code{Y_sp ~ x1 + x2}) are also supported directly.}
 
-\item{weights, offset, subset, na.action}{Standard R model-frame arguments.}
+\item{weights}{Optional nonnegative observation weights (length \code{n} or
+\code{n x m}; trial totals for binomial/beta-binomial proportions).}
 
-\item{y}{Response vector, matrix, factor, or \code{Surv} object (matrix interface).}
+\item{offset}{Optional numeric offset on the link scale (scalar, length
+\code{n}, or \code{n x m}).}
+
+\item{subset, na.action}{Standard R model-frame arguments.}
+
+\item{y}{Response: numeric vector of length \code{n}, numeric or sparse
+matrix (\code{n x m}) for multichannel/multivariate outcomes, factor or
+count matrix for \code{\link{multinomial}()}, or
+\code{survival::Surv(time, status)} (or 2-column \code{cbind(time, status)})
+for \code{\link{cox}()}. May be \code{NULL} when \code{x} is a PLINK
+\code{.bed} path with a phenotype in column 6 of the \code{.fam} file.}
+
+\item{group}{Optional length-\code{p} vector (integer, character, or factor)
+assigning predictor columns to selectable groups. Columns sharing a label
+enter or leave the model jointly. Defaults to one group per column.}
+
+\item{grouped}{Logical; for multichannel outcomes (\eqn{m > 1}), select
+predictor groups jointly across all \eqn{m} channels (\code{TRUE}, default)
+or independently per outcome column (\code{FALSE}).}
+
+\item{intercept}{Logical; include an unpenalised intercept (default
+\code{TRUE}; automatically \code{FALSE} for Cox models).}
+
+\item{nonnegative}{Logical; constrain selectable coefficients to be
+nonnegative (\eqn{\beta_j \ge 0}; mandatory/intercept terms stay signed).}
+
+\item{dispersion}{Optional positive dispersion scalar or length-\code{m}
+vector. Leave \code{NULL} to fix at 1 for Poisson/binomial/NB2/multinomial/Cox
+and estimate automatically for Gaussian/Gamma/IG/quasi models.}
+
+\item{alpha}{Nominal FWER (\code{ic = "support"}) or FDR (\code{ic = "fdr"})
+level in \code{(0, 1)} (default \code{0.05}).}
+
+\item{custom_penalty}{Optional per-group penalty vector when
+\code{ic = "custom"}.}
+
+\item{covariates}{Optional \code{n x q} numeric matrix/data frame of
+unpenalised adjustment covariates (e.g. ancestry proportions \eqn{Q} from
+\pkg{autoCluster}, principal components, age, or batch) forced into the
+model alongside the intercept.}
+
+\item{max_groups}{Maximum number of selectable groups allowed in the model.}
+
+\item{exact}{Logical or \code{"auto"}; use exact exhaustive enumeration for
+small problems (\code{TRUE}, or \code{"auto"} when \eqn{G \le 10} and
+Gaussian/small GLM). Required for exact quadratic-ray
+\code{\link{selective_inference}}.}
+
+\item{screen_k}{Maximum number of candidate groups carried in each ISIS
+working pool when \eqn{G} is large (default \code{min(G, max(120L, 4L * max_groups))}).}
+
+\item{max_isis}{Maximum outer ISIS re-screening rounds (default \code{5L}).}
+
+\item{pair_swaps}{Logical; enable 2-group combinatorial moves (2-add and
+1-out-2-in) to escape correlated suppressor traps (default \code{TRUE}
+when working pool \eqn{\le 120}).}
+
+\item{ncores}{Positive integer number of OpenMP threads. Defaults to all
+physical cores (capped at 2 during \code{R CMD check}).}
+
+\item{keep_data}{Logical; retain training design/response in the fitted
+object for \code{\link{selective_inference}} or \code{\link{sandwich_inference}}
+(default \code{FALSE} for large \eqn{p > 2000} to save RAM).}
+
+\item{max_irls}{Maximum IRLS iterations per active-set refit (default \code{25L}).}
+
+\item{tol}{Relative convergence tolerance (default \code{1e-7}).}
+
+\item{staged_background}{Logical; in sparse grouped nonnegative Poisson
+identity-link deconvolution, estimate the background from quiet rows
+without significant excess counts and repeat selection if underfitted
+before a final joint refit (default \code{FALSE}).}
+
+\item{ordered}{Logical; in grouped sparse deconvolution with adjacent
+predictors representing successive kernel shifts (e.g. a banded matrix of
+translated peak shapes), restrict joint shift and collapse refits to
+predictors overlapping the trial window directly (default \code{FALSE}).}
 }
 \value{
 An object of class \code{c("autoglm", "autoreg")}.
@@ -98,12 +205,30 @@ subset of groups selection (\code{ic = "prediction"}, \code{"support"}, or
 \code{"fdr"}), or a pure high-speed unpenalised GLM (\code{ic = "none"} or
 \code{select = FALSE}) powered by our cache-blocked OpenMP C++17 Cholesky
 engine. Supports both an idiomatic R formula interface (with automatic
-multi-column factor grouping, strong marginality hierarchy, \code{emmeans},
-\code{marginaleffects}, and \code{DHARMa} support) and a zero-formula-overhead
-matrix / sparse \code{dgCMatrix} / 2-bit PLINK interface.
+multi-column factor grouping, strong marginality hierarchy, \pkg{emmeans},
+\pkg{marginaleffects}, \pkg{effects}, and \pkg{DHARMa} support) and a
+zero-formula-overhead matrix / sparse \code{dgCMatrix} / 10x single-cell /
+2-bit PLINK \code{.bed} interface.
+}
+\details{
+All regression families share ONE Fisher-information penalised-deviance
+objective:
+\deqn{\mathcal{Q}_\bullet(S, B) = \sum_{k=1}^m \frac{D_k(Y_{\cdot k}, \widehat\mu_{\cdot k}(B))}{\phi_k} + \mathcal{P}_\bullet(S),}
+targeting \strong{minimax predictive risk} (\code{ic = "prediction"}),
+\strong{FWER-calibrated support recovery} (\code{ic = "support"}), or
+\strong{FDR-calibrated support recovery} (\code{ic = "fdr"}).
+For ultrahigh-dimensional dense designs (\eqn{p \gg n}, up to \eqn{p = 10^6})
+and 2-bit PLINK \code{.bed} files, \code{autoglm()} automatically runs
+OpenMP-parallelised Iterative Sure Independence Screening (ISIS) alternating
+exact residual screening with compiled C++17 active-set splicing. For large
+sparse nonnegative identity-link deconvolution (\code{dgCMatrix} with
+\code{nonnegative = TRUE}, e.g. multichannel chromatography or bulk
+deconvolution), it automatically dispatches to the lock-free channel-parallel
+OpenMP sparse coordinate solver optimising the identical objective.
 }
 \seealso{
-\code{\link{autoglm_fit}}, \code{\link{autogls}},
-  \code{\link{autopgls}}, \code{\link{autogee}}, \code{\link{autopgee}},
-  \code{\link{autoglmm}}, \code{\link{autopglmm}}, \code{\link{gselect}}.
+\code{\link{autoreg}}, \code{\link{autoglm_fit}},
+  \code{\link{autoglm_many}}, \code{\link{autogls}}, \code{\link{autopgls}},
+  \code{\link{autogee}}, \code{\link{autopgee}}, \code{\link{autoglmm}},
+  \code{\link{autopglmm}}, \code{\link{autoreg_holdout}}.
 }

@@ -68,8 +68,6 @@ reference:
   - autoglmm_fit
   - autoglm_many
   - autoglmm_many
-  - gselect
-  - gselect_formula
   - read_plink
   - read_10x
 - title: Outcome Families, Penalties & Phylogenetic Structures
@@ -83,14 +81,14 @@ reference:
   desc: Valid post-selection inference via holdout refitting (for emmeans & marginaleffects), held-out partial F / bootstrap group tests, universal e-values, conditional selective inference, data fission, count thinning, and cluster sandwich tests.
   contents:
   - refit_holdout
-  - gselect_holdout
+  - autoreg_holdout
   - validate_groups
   - selective_inference
   - select_fission
   - confirm_thinning
   - sandwich_inference
 - title: Extractors, Marginal Effects, Diagnostics & Simulation
-  desc: Full S3 interoperability with stats, emmeans, marginaleffects, DHARMa, insight, and generics/broom, plus population-averaged GLMM marginal effects and simulation helpers.
+  desc: Full S3 interoperability with stats, emmeans, marginaleffects, effects, DHARMa, insight, and generics/broom, plus population-averaged GLMM marginal effects and simulation helpers.
   contents:
   - coef.autoreg
   - vcov.autoreg

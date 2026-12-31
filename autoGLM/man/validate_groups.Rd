@@ -33,7 +33,7 @@ For a full design with separate training covariates, supply
 \item{y_val}{Independent response in the fitted outcome format.}
 
 \item{offset_val, weights_val}{Validation offsets and observation weights.
-See \code{\link{gselect_holdout}} for the refit conventions.
+See \code{\link{autoreg_holdout}} for the refit conventions.
 With several outcomes, preserve their training order and column names.}
 
 \item{null}{For universal inference, \code{"subspace"} profiles the
@@ -53,7 +53,7 @@ tests. Observation weights belong in \code{weights_val}.}
 \item{method}{\code{"universal"} retains the original frozen-prediction
 test. Use \code{"auto"} for an exact Gaussian linear-model F test or a
 fitted-null bootstrap for any other outcome. \code{"bootstrap"} and
-\code{"partial_F"} use the conventions of \code{\link{gselect_holdout}}.}
+\code{"partial_F"} use the conventions of \code{\link{autoreg_holdout}}.}
 
 \item{B}{Number of draws per bootstrap test.}
 
@@ -62,7 +62,7 @@ fitted-null bootstrap for any other outcome. \code{"bootstrap"} and
 \item{ncores}{Number of OpenMP threads for held-out refits.}
 
 \item{cov_val}{Known Gaussian validation covariance up to scale, for
-validation data independent of discovery. Use \code{gselect_holdout}
+validation data independent of discovery. Use \code{autoreg_holdout}
 when the covariance also links discovery and validation rows.}
 }
 \value{
@@ -87,7 +87,7 @@ A data frame with \code{group}, \code{p_value}, \code{adjusted},
 Compare each selected model with its group-deletion models. The default
 universal test freezes the discovery prediction. To refit both models
 on validation data, request \code{method = "auto"}. To perform discovery
-and validation in one call, see \code{\link{gselect_holdout}}.
+and validation in one call, see \code{\link{autoreg_holdout}}.
 }
 \details{
 A universal e-value requires a proper discovery density and a valid
@@ -95,14 +95,14 @@ bound for the reduced likelihood. A parametric bootstrap estimates
 a tail probability under a fitted null. Its calibration depends on the
 fitted sampling law. Even if discovery used GEE, validation refits assume
 independent validation rows unless a Gaussian covariance is supplied.
-See \code{\link{gselect_holdout}} for the nulls,
+See \code{\link{autoreg_holdout}} for the nulls,
 supported families, simulation assumptions and F-type statistics.
 }
 \examples{
 set.seed(37)
 X <- matrix(rnorm(300 * 5), 300, 5)
 y <- rbinom(300, 1, plogis(X[, 3]))
-fit <- gselect(X[1:200, ], y[1:200], binomial(), ic = "support", ncores = 1)
+fit <- autoglm(X[1:200, ], y[1:200], binomial(), ic = "support", ncores = 1)
 validate_groups(fit, X[201:300, ], y[201:300], method = "auto",
                 B = 199, ncores = 2)
 }

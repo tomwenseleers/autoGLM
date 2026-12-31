@@ -1,7 +1,7 @@
 #' Zero-Inflated, Compositional, Robust, and Censored Families for autoGLM
 #'
 #' Harmonised extended outcome families for \code{\link{autoglm}},
-#' \code{\link{autoglmm}}, and \code{\link{gselect}}:
+#' \code{\link{autoglmm}}, and \code{\link{autoreg}}:
 #' \itemize{
 #'   \item \code{zip()}: Zero-Inflated Poisson best subset & group selection
 #'     via exact structural-zero EM (supports scalar or covariate-dependent
@@ -25,7 +25,7 @@
 #' @param lod Left-censoring limit of detection for \code{tobit()} (\code{NULL}
 #'   uses the minimum observed response).
 #' @return A tagged \code{"family"} object accepted by \code{\link{autoglm}}
-#'   and \code{\link{gselect}}.
+#'   and \code{\link{autoreg}}.
 #' @examples
 #' set.seed(1)
 #' n <- 160; p <- 15
@@ -104,9 +104,9 @@ tobit <- function(lod = NULL) {
   out
 }
 
-# Exact EM / MM outer wrapper around gselect() for ZIP, ZINB, DM, Student-t, and Tobit
+# Exact EM / MM outer wrapper around .autoreg_core() for ZIP, ZINB, DM, Student-t, and Tobit
 # Now also supports covariate-dependent zero-inflation design matrix Z_zi!
-.gselect_extended <- function(X, y, family, weights = NULL, offset = NULL,
+.autoreg_extended <- function(X, y, family, weights = NULL, offset = NULL,
                               dispersion = NULL, Z_zi = NULL, max_em = 10L, ...) {
   ext <- attr(family, "aglm_ext")
   Y <- if (is.matrix(y) || inherits(y, "Matrix")) as.matrix(y) else matrix(as.numeric(y), nrow(X), 1L)
@@ -136,7 +136,7 @@ tobit <- function(lod = NULL) {
     W_em <- W_base
     fit <- NULL
     for (it in seq_len(max_em)) {
-      fit <- gselect(X, Y0, family = base_fam, weights = W_em, offset = O_base, ...)
+      fit <- .autoreg_core(X, Y0, family = base_fam, weights = W_em, offset = O_base, ...)
       mu_c <- pmax(fit$fitted.values, 1e-8)
       if (!is.matrix(mu_c)) mu_c <- matrix(mu_c, n, m)
       th_v <- if (is_zinb) fit$theta else rep(Inf, m)
@@ -192,7 +192,7 @@ tobit <- function(lod = NULL) {
       y_crt <- ifelse(obs & Y0 > 0, A_c * (digamma(Y0 + A_c) - digamma(A_c)), 0.0)
       e_crt <- pmax(digamma(N_row + A_r) - digamma(A_r), 1e-8)
       off_mm <- matrix(log(e_crt), n, m)
-      fit <- gselect(X, y_crt, family = stats::poisson("log"), weights = W_base, offset = off_mm + O_base, ...)
+      fit <- .autoreg_core(X, y_crt, family = stats::poisson("log"), weights = W_base, offset = off_mm + O_base, ...)
       eta_new <- fit$eta - off_mm
       if (it > 1L && max(abs(eta_new - eta_cur)) < 1e-3) { eta_cur <- eta_new; break }
       eta_cur <- eta_new
@@ -223,7 +223,7 @@ tobit <- function(lod = NULL) {
   W_em <- W_base
   fit <- NULL
   for (it in seq_len(max_em)) {
-    fit <- gselect(X, Y_em, family = stats::gaussian(), weights = W_em,
+    fit <- .autoreg_core(X, Y_em, family = stats::gaussian(), weights = W_em,
                    offset = O_base, dispersion = if (is_t) phi_cur else dispersion, ...)
     eta_c <- fit$eta
     if (!is.matrix(eta_c)) eta_c <- matrix(eta_c, n, m)

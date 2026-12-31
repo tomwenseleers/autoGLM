@@ -28,7 +28,7 @@ if(use_pcs){
 set.seed(20261228L)
 invisible(gc())
 t0 <- proc.time()[3L]
-fit <- gselect(paste0(panel,".bed"),y,family=if(trait=="qual1")binomial()else gaussian(),
+fit <- autoglm(paste0(panel,".bed"),y,family=if(trait=="qual1")binomial()else gaussian(),
                ic=ic, alpha=0.05, covariates=Z, max_groups=128L, screen_k=1024L,
                max_isis=5L,ncores=12L,keep_data=FALSE)
 seconds <- unname(proc.time()[3L]-t0)

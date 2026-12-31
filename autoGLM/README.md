@@ -2,12 +2,12 @@
 
 **Fast GLMs, GLMMs, Phylogenetic GLMMs, GLS & GEEs with Automatic Feature Selection**
 
-`autoGLM` (`autoreg()`, `autoglm()`, `autoglmm()`, `autopglmm()`, `autogls()`, `autopgls()`, `autogee()`, `autopgee()`, and `gselect()`) is a lean, OpenMP-parallelised R/C++17 package uniting:
+`autoGLM` (`autoreg()`, `autoglm()`, `autoglmm()`, `autopglmm()`, `autogls()`, `autopgls()`, `autogee()`, and `autopgee()`) is a lean, OpenMP-parallelised R/C++17 package uniting:
 
 1. **Unified `autoreg()` dispatcher & discoverable task-specific wrappers with dual formula & zero-overhead matrix APIs** (*Generalised linear [mixed] / GLS / GEE model with automatic feature selection*, all returning objects inheriting from base S3 class `"autoreg"`, default `ic = "prediction"`, or `ic = "none"` for raw unpenalised fits),
 2. **Ultra-fast compiled C++17 OpenMP GLM & GLMM kernels (`autoglm_fit()`, `autoglmm_fit()`):** Strict apples-to-apples on 8 threads on sparse-truth benchmarks, `autoglm_fit(..., ic = "none")` runs **2–3× faster than 8-thread `fastglmPure(LLT)`** and **9–42× faster than `fastglmPure(QR)`**, while `autoglmm_fit(..., ic = "none")` runs **1.4–3.8× faster than 8-thread `turboglmm`** (direct and iterative PCG), **135–2,315× faster than `glmmTMB`**, and **44–1,438× faster than `lme4`**. Enabling `ic = "support"` identifies **100% of true zero coefficients ($F_1 = 1.000$ across all 11 GLM/GLMM regimes vs. 0% exact zeros for dense competitors)** and cuts GLM estimation error $\|\hat\beta - \beta^\star\|_2$ by **2.0–4.1×** while still beating dense `glmmTMB` and `lme4` by **9–231×**,
 3. **19 clean outcome families, phylogenetic correlation, nonnegativity & full sparsity:** `gaussian`, `binomial`, `poisson`, `Gamma`, `inverse.gaussian`, `quasipoisson`, `quasibinomial`, `nbinom2`/`nb`, `nbinom1`, `beta_family`, `betabinomial`, `tweedie`, `zip`, `zinb`, `dirichlet_multinomial`/`dm`, `multinomial`, `cox`, `student_t`, `tobit`—with covariate-dependent `dispformula`/`ziformula`, strong marginality hierarchy, phylogenetic non-independence (`autopgls()`, `autopglmm()`, `autopgee()`), nonnegativity constraints (`nonnegative = TRUE`, enabling stable identity-link nonnegative Poisson/NB2/Gamma deconvolution), sparse `dgCMatrix` covariates, sparse formulas (`sparse = TRUE / "auto"` via `Matrix::sparse.model.matrix()`), and sparse `dgCMatrix` outcomes (`Y_sp ~ ...` and zero-densification `*_many()`),
-4. **Native `emmeans`, `marginaleffects`, `effects`, `DHARMa`, `insight`, and `broom`/`generics` interoperability** with valid post-selection coverage via `refit_holdout()` (enabling `plot(allEffects(fit))`, `emmeans::emmeans()`, and `marginaleffects::avg_slopes()`), `gselect_holdout()`, `validate_groups()`, `selective_inference()`, `select_fission()`, `confirm_thinning()`, and `average_effects()`.
+4. **Native `emmeans`, `marginaleffects`, `effects`, `DHARMa`, `insight`, and `broom`/`generics` interoperability** with valid post-selection coverage via `refit_holdout()` (enabling `plot(allEffects(fit))`, `emmeans::emmeans()`, and `marginaleffects::avg_slopes()`), `autoreg_holdout()`, `validate_groups()`, `selective_inference()`, `select_fission()`, `confirm_thinning()`, and `average_effects()`.
 
 Part of the unified **`auto`-suite** alongside [`autoGMF`](https://tomwenseleers.github.io/autoGMF/), [`autoGTF`](https://tomwenseleers.github.io/autoGTF/), [`autoGRRR`](https://tomwenseleers.github.io/autoGRRR/), [`autoCluster`](https://tomwenseleers.github.io/autoCluster/), [`autoPGLMM`](https://tomwenseleers.github.io/autoPGLMM/), [`autoSpatial`](https://tomwenseleers.github.io/autoSpatial/), [`autoSurv`](https://tomwenseleers.github.io/autoSurv/), [`autoJSDM`](https://tomwenseleers.github.io/autoJSDM/), [`autoMultiOmics`](https://tomwenseleers.github.io/autoMultiOmics/), [`autoNet`](https://tomwenseleers.github.io/autoNet/), and [`autoPhylo`](https://tomwenseleers.github.io/autoPhylo/).
 
@@ -46,19 +46,19 @@ Choose a penalty for **prediction** (`ic = "prediction"`), **family-wise screeni
 | **GLMM with Automatic Selection (Intercepts, Slopes, Nested, Crossed)** | `autoglmm(y ~ trt + x1 + (1 + x1 \| grp), data = df, family = binomial())` |
 | **Phylogenetic / Pedigree GLMM with Automatic Selection** | `autopglmm(y ~ x1 + x2, data = df, phylo = tree, family = poisson())` |
 | **Zero-Formula-Overhead Ultra-Fast GLM / GLMM & Omics Loops** | `autoglm_fit(X, y, binomial())`, `autoglmm_fit(X, y, grp)`, `autoglmm_many(~ trt + (1 \| grp), Y, df)` |
-| **Ultrahigh-dim. & Direct 2-Bit PLINK `.bed` GWAS (1,910,654 SNPs)** | `gselect("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")` |
-| **GC/MS Multichannel Deconvolution ($10^4 \times 10^4 \times 550$)** | `gselect(X_sp, Y, poisson("identity"), nonnegative = TRUE, ordered = TRUE)` |
-| **scRNA-seq Bulk Deconvolution & 10x `.mtx`/`.h5` I/O** | `gselect("filtered_feature_bc_matrix.h5", y, ...)` / `read_10x()` |
+| **Ultrahigh-dim. & Direct 2-Bit PLINK `.bed` GWAS (1,910,654 SNPs)** | `autoglm("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")` |
+| **GC/MS Multichannel Deconvolution ($10^4 \times 10^4 \times 550$)** | `autoglm(X_sp, Y, poisson("identity"), nonnegative = TRUE, ordered = TRUE)` |
+| **scRNA-seq Bulk Deconvolution & 10x `.mtx`/`.h5` I/O** | `autoglm("filtered_feature_bc_matrix.h5", y, ...)` / `read_10x()` |
 | **Multi-class Tumour Panels (CLR Multinomial) & Cox Survival** | `autoglm(X, subtype, multinomial())` / `autoglm(X, Surv(t, s), cox())` |
 | **Overdispersed, Beta, Tweedie, Zero-Inflated & Compositional** | `nbinom2()`, `nbinom1()`, `beta_family()`, `betabinomial()`, `tweedie()`, `zip()`, `zinb()`, `dirichlet_multinomial()`, `student_t()`, `tobit()` |
 | **Phylogenetic GLS & Clustered / Phylogenetic GEE** | `autopgls(y ~ x1 + x2, data = df, phylo = tree)` / `autogee(..., cluster = id)` |
 | **Valid Post-Selection `emmeans`, `marginaleffects`, `effects` & `DHARMa`** | `refit_holdout(fit, df_val)` → `emmeans::emmeans()`, `plot(effects::allEffects(fit_val))`, `marginaleffects::avg_slopes()`, `average_effects()` |
-| **Held-Out Group Tests, Universal E-Values & Selective Inference** | `gselect_holdout()`, `validate_groups()`, `selective_inference()`, `select_fission()`, `confirm_thinning()` |
+| **Held-Out Group Tests, Universal E-Values & Selective Inference** | `autoreg_holdout()`, `validate_groups()`, `selective_inference()`, `select_fission()`, `confirm_thinning()` |
 
 ---
 
 **Ordered peak deconvolution.** For sparse designs whose columns are
-successive shifts of a peak shape, use `gselect(..., ordered = TRUE)`.
+successive shifts of a peak shape, use `autoglm(..., ordered = TRUE)`.
 The solver jointly refits peaks that overlap a proposed move and scores
 the change on every affected observation.
 [GCMSprime](https://tomwenseleers.github.io/GCMSprime/articles/algorithm.html)
@@ -95,7 +95,7 @@ remotes::install_github("tomwenseleers/autoGLM", subdir = "autoGLM")
 
 ## Which selected predictors hold up on new data?
 
-`gselect_holdout()` repeats the complete search on discovery rows and tests
+`autoreg_holdout()` repeats the complete search on discovery rows and tests
 each selected group on the remaining rows. For example, to test groups in
 a negative binomial regression with a known size parameter, run
 
@@ -105,7 +105,7 @@ set.seed(37)
 X <- matrix(rnorm(500 * 12), 500, 12)
 y <- rnbinom(500, size = 4, mu = exp(1 + 0.6 * X[, 3] - 0.5 * X[, 7]))
 
-out <- gselect_holdout(X, y, nbinom2(4), folds = 3, ic = "support",
+out <- autoreg_holdout(X, y, nbinom2(4), folds = 3, ic = "support",
                        B = 1999, seed = 41, ncores = 4)
 out$groups
 ```
@@ -161,7 +161,7 @@ With the same 2,583 pedigree founders and ten genotype PCs, `autoGLM` recovered 
 ### 2. 25,000-SNP LD-Block GWAS & Single-Cell RNA-seq Bulk Cell-Type Deconvolution
 
 - **Quantitative & Case–Control GWAS ($p = 25{,}000$ diploid SNPs in 5,000 LD blocks):** `autoGLM` runs **30–38× faster** than 5-fold CV `glmnet` (**0.14 s vs. 5.25 s**), improves out-of-sample $R^2$ (**0.639 vs. 0.581**) and binary AUC (**0.735 vs. 0.726**), and recovers **12 / 12 causal LD blocks with 0 false blocks ($F_1 = 1.000$)** vs. 96 false LD blocks for LASSO ($F_1 = 0.200$).
-- **Direct 2-bit PLINK `.bed` multilocus GWAS (`2,500 individuals × 50,000 diploid SNPs`, zero dense expansion):** Passing a PLINK 1.9 `.bed` path directly to `gselect("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")` streams packed 2-bit bytes in OpenMP without ever expanding the 125M-genotype matrix into RAM, resolving all **6 / 6 causal variants with 0 false positives ($F_1 = 1.000$)** under strong 5-population stratification in **0.86 s** (`read_plink()` / `write_plink()` included).
+- **Direct 2-bit PLINK `.bed` multilocus GWAS (`2,500 individuals × 50,000 diploid SNPs`, zero dense expansion):** Passing a PLINK 1.9 `.bed` path directly to `autoglm("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")` streams packed 2-bit bytes in OpenMP without ever expanding the 125M-genotype matrix into RAM, resolving all **6 / 6 causal variants with 0 false positives ($F_1 = 1.000$)** under strong 5-population stratification in **0.86 s** (`read_plink()` / `write_plink()` included).
 - **scRNA-seq bulk deconvolution (500 markers × 14 cell types × 40 samples):** Recovers all 6 / 6 present cell types ($r = 0.9996$, RMSE $= 0.0031$) while setting all 8 absent correlated lineages to **exact zero** (eliminating the false leakage of unpenalised NNLS) and formally confirming all 6 types via Poisson count thinning.
 
 ![25,000-SNP LD-block GWAS and single-cell RNA-seq bulk cell-type deconvolution results](man/figures/fig2_gwas_and_scrna.png)
@@ -208,7 +208,7 @@ fit_pgls <- autopgls(X_traits, y_trait, phylo = tree, phylo_model = "lambda",
 selective_inference(fit_pgls, control = "FWER")
 
 # 4. Sparse multichannel nonnegative Poisson GC/MS deconvolution + Count-Thinning FWER
-fit_gcms <- gselect(X_psf_sparse, Y_counts, family = poisson("identity"),
+fit_gcms <- autoglm(X_psf_sparse, Y_counts, family = poisson("identity"),
                     intercept = FALSE, nonnegative = TRUE, grouped = TRUE,
                     ordered = TRUE, ic = "support")
 ct <- confirm_thinning(X_psf_sparse, Y_counts, train_frac = 0.5,

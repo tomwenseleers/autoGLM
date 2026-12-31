@@ -11,7 +11,7 @@
 #' are transposed to \code{cells x genes} \code{Matrix::dgCMatrix} with
 #' library-size log-offsets attached as \code{attr(Y, "offset")}. You can also
 #' pass a 10x directory, \code{.mtx.gz}, \code{.h5}, or \code{.h5ad} path
-#' directly as \code{X} to \code{\link{gselect}()}.
+#' directly as \code{x} to \code{\link{autoglm}()} or \code{\link{autoreg}()}.
 #'
 #' @param path Path to a 10x directory, \code{.mtx}/\code{.mtx.gz}, 10x
 #'   \code{.h5}, or AnnData \code{.h5ad} file.

@@ -35,7 +35,7 @@ test_that("each family runs both held-out methods with the correct nested statis
     family <- case[[1]]
     y <- as.matrix(case[[2]])
     w <- if (length(case) == 3L) case[[3]] else rep(1, n)
-    split <- gselect_holdout(X, y, family, always = "pc", validation = v, weights = w,
+    split <- autoreg_holdout(X, y, family, always = "pc", validation = v, weights = w,
                              ic = "custom", custom_penalty = 0, keep_fits = TRUE,
                              method = "bootstrap", ncores = 2L, B = 39L, seed = 12L)
     fit <- split$fits[[1]]
@@ -84,7 +84,7 @@ test_that("multivariate tests, missing cells and joint class labels are handled 
   x <- matrix(rnorm(720), 240)
   y <- cbind(a = x[, 1L] + rnorm(240), b = x[, 2L] + rnorm(240))
   y[230:240, 2L] <- NA
-  z <- gselect_holdout(x, y, validation = 141:240, ic = "support", ncores = 1L,
+  z <- autoreg_holdout(x, y, validation = 141:240, ic = "support", ncores = 1L,
                        grouped = FALSE)
   expect_equal(nrow(z$by_response), 2 * nrow(z$tests))
   expect_true(all(z$by_response$n[z$by_response$outcome == "b"] == 89L))
@@ -93,7 +93,7 @@ test_that("multivariate tests, missing cells and joint class labels are handled 
     expect_equal(z$tests$p_value[j], min(1, 2 * p))
   }
   cl <- cut(x[, 1] + rnorm(240), breaks = c(-Inf, -0.5, 1, Inf), labels = c("b", "c", "a"))
-  m <- gselect_holdout(x, cl, multinomial(), validation = 141:240, ic = "support",
+  m <- autoreg_holdout(x, cl, multinomial(), validation = 141:240, ic = "support",
                        ncores = 1L, keep_fits = TRUE, B = 39L)
   mm <- m$fits[[1]]
   ans <- validate_groups(mm, x[141:240, ], cl[141:240], method = "auto", ncores = 1L, B = 39L)
@@ -105,7 +105,7 @@ test_that("multivariate tests, missing cells and joint class labels are handled 
 test_that("separation is reported and failed draws can only increase the tail", {
   set.seed(881)
   x <- matrix(rnorm(400), 200)
-  f <- gselect(x, rbinom(200, 1, plogis(x[, 1])), family = binomial(),
+  f <- autoglm(x, rbinom(200, 1, plogis(x[, 1])), family = binomial(),
                ic = "support", max_groups = 1, ncores = 1L)
   expect_equal(f$selected, "x1")
   z <- validate_groups(f, x, as.integer(x[, 1] > 0), method = "auto", ncores = 1L, B = 19L)
@@ -125,7 +125,7 @@ test_that("sparse nonnegative selection passes the channel union to signed refit
   X <- Matrix::rsparsematrix(n, 60, 0.12, rand.x = function(n) runif(n, 0.1, 1))
   mu <- 1 + as.matrix(X[, c(5, 25)] %*% matrix(c(20, 3, 7, 30), 2))
   y <- matrix(1.5 * rpois(n * 2, mu / 1.5), n, 2, dimnames = list(NULL, c("a", "b")))
-  h <- gselect_holdout(X, y, quasipoisson("identity"), offset = 1, nonnegative = TRUE,
+  h <- autoreg_holdout(X, y, quasipoisson("identity"), offset = 1, nonnegative = TRUE,
                        intercept = FALSE, ic = "support", max_groups = 6, validation = 201:400,
                        ncores = 2L, keep_fits = TRUE, method = "partial_F", B = 99L, seed = 10)
   expect_identical(h$fits[[1]]$engine, "sparse_deconv")
@@ -147,7 +147,7 @@ test_that("joint refits preserve category offsets and remove incomplete discover
   y[302, ] <- 0L
   w <- rep(1, nrow(X))
   w[c(4, 301)] <- 0
-  z <- gselect_holdout(X, y, dirichlet_multinomial(), validation = 251:500, offset = off,
+  z <- autoreg_holdout(X, y, dirichlet_multinomial(), validation = 251:500, offset = off,
                        weights = w, keep_fits = TRUE, B = 39L, ic = "support", ncores = 1L)
   f <- z$fits[[1]]
   expect_equal(f$n, 248L)
@@ -165,7 +165,7 @@ test_that("Cox folds accept Surv objects, ties and independent censoring", {
   t <- rexp(320, exp(0.9 * X[, 1]))
   censor <- rexp(320, 0.3)
   y <- survival::Surv(ceiling(5 * pmin(t, censor)), as.integer(t <= censor))
-  z <- gselect_holdout(X, y, cox(), validation = 201:320, B = 39L,
+  z <- autoreg_holdout(X, y, cox(), validation = 201:320, B = 39L,
                        ic = "support", max_groups = 1, ncores = 1L)
   expect_equal(z$groups$group, "x1")
   x <- X[201:320, 1]
@@ -181,7 +181,7 @@ test_that("masked responses cannot set a censoring limit or change discovery", {
   y <- pmax(0, 1 + x[, 2] + rnorm(180))
   w <- rep(1, 180)
   w[c(1, 180)] <- 0
-  run <- function(y) gselect_holdout(x, y, tobit(), validation = 121:180, weights = w,
+  run <- function(y) autoreg_holdout(x, y, tobit(), validation = 121:180, weights = w,
                                      keep_fits = TRUE, ncores = 1L, ic = "support", B = 19L)
   a <- run(y)
   y[w == 0] <- -1e3
@@ -199,7 +199,7 @@ test_that("identity-link zero-inflated counts support means at the boundary", {
   mu <- 4 * exp(0.1 * X[, 1] - 0.7 * X[, 2] + 0.05 * X[, 3])
   pc <- matrix(rnorm(n), n, 1)
   y <- rnbinom(n, mu = mu, size = 5) * rbinom(n, 1, 0.75)
-  z <- gselect_holdout(X, y, zinb(link = "identity"), ic = "custom",
+  z <- autoreg_holdout(X, y, zinb(link = "identity"), ic = "custom",
                        custom_penalty = 0, always = 1L, covariates = pc,
                        validation = 1:134, ncores = 2L, B = 99L)
   expect_setequal(z$groups$group, c("b", "x"))

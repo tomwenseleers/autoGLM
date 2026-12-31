@@ -696,7 +696,7 @@ autoglmm.default <- function(x, y, groups, Z_re = NULL,
   }
 
   # PATH 2: GLMM with Unified L0 Fixed-Effect / Group Selection!
-  # Alternating REML random-effect offset u_hat + compiled gselect() L0 splicing (2-3 outer rounds)
+  # Alternating REML random-effect offset u_hat + compiled .autoreg_core() L0 splicing (2-3 outer rounds)
   # Start from null / mandatory-only GLMM to estimate baseline random effects cleanly
   mand_cols <- which(gid_full == 0L)
   X_base <- if (length(mand_cols)) X_full[, mand_cols, drop = FALSE] else matrix(1.0, n, 1L)
@@ -712,7 +712,7 @@ autoglmm.default <- function(x, y, groups, Z_re = NULL,
   sel_fit <- NULL
 
   for (r_it in seq_len(3L)) {
-    sel_fit <- gselect(
+    sel_fit <- .autoreg_core(
       X = X, y = y, family = family,
       group = if (!is.null(group)) group else NULL,
       always = if (length(alw_idx)) alw_idx else NULL,
@@ -997,14 +997,14 @@ autopglmm.default <- function(x, y, phylo = NULL, K = NULL,
     for (r_it in seq_len(3L)) {
       if (fspec$id == 0L && fspec$link_id == 0L) {
         V_cur <- sp$sigma2_g * K + max(1e-6, sp$sigma2_e) * diag(n)
-        sel_fit <- gselect(X = X, y = y, family = stats::gaussian(),
+        sel_fit <- .autoreg_core(X = X, y = y, family = stats::gaussian(),
                            group = if (!is.null(group)) group else NULL,
                            always = if (length(alw_idx)) alw_idx else NULL,
                            intercept = intercept, weights = wt_v, offset = off_v,
                            cov = V_cur, ic = ic, alpha = alpha,
                            parent_map = parent_map, ncores = ncores, ...)
       } else {
-        sel_fit <- gselect(X = X, y = y, family = family,
+        sel_fit <- .autoreg_core(X = X, y = y, family = family,
                            group = if (!is.null(group)) group else NULL,
                            always = if (length(alw_idx)) alw_idx else NULL,
                            intercept = intercept, weights = wt_v, offset = off_v + u_off,

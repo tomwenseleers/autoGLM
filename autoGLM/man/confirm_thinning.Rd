@@ -35,7 +35,7 @@ exposure offset (log link).}
 
 \item{alpha}{Nominal error level in \code{(0, 1)}.}
 
-\item{...}{Additional arguments passed to \code{\link{gselect}}.}
+\item{...}{Additional arguments passed to \code{\link{autoglm}}.}
 }
 \value{
 A list with \code{fit}, \code{tests}, and \code{confirmed} group names.

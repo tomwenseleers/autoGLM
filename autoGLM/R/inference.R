@@ -55,7 +55,7 @@
 #' Compare each selected model with its group-deletion models. The default
 #' universal test freezes the discovery prediction. To refit both models
 #' on validation data, request \code{method = "auto"}. To perform discovery
-#' and validation in one call, see \code{\link{gselect_holdout}}.
+#' and validation in one call, see \code{\link{autoreg_holdout}}.
 #'
 #' @param fit A fitted \code{"autoreg"} object trained on independent data.
 #' @param X_val Validation design matching the training predictors, without
@@ -65,7 +65,7 @@
 #'   \code{cbind(covariates_val, X_val)} in training order.
 #' @param y_val Independent response in the fitted outcome format.
 #' @param offset_val,weights_val Validation offsets and observation weights.
-#'   See \code{\link{gselect_holdout}} for the refit conventions.
+#'   See \code{\link{autoreg_holdout}} for the refit conventions.
 #'   With several outcomes, preserve their training order and column names.
 #' @param null For universal inference, \code{"subspace"} profiles the
 #'   surviving selected and mandatory terms, \code{"fixed"} freezes the
@@ -80,12 +80,12 @@
 #' @param method \code{"universal"} retains the original frozen-prediction
 #'   test. Use \code{"auto"} for an exact Gaussian linear-model F test or a
 #'   fitted-null bootstrap for any other outcome. \code{"bootstrap"} and
-#'   \code{"partial_F"} use the conventions of \code{\link{gselect_holdout}}.
+#'   \code{"partial_F"} use the conventions of \code{\link{autoreg_holdout}}.
 #' @param B Number of draws per bootstrap test.
 #' @param seed Nonnegative integer seed for the native bootstrap.
 #' @param ncores Number of OpenMP threads for held-out refits.
 #' @param cov_val Known Gaussian validation covariance up to scale, for
-#'   validation data independent of discovery. Use \code{gselect_holdout}
+#'   validation data independent of discovery. Use \code{autoreg_holdout}
 #'   when the covariance also links discovery and validation rows.
 #'
 #' @details
@@ -94,7 +94,7 @@
 #' a tail probability under a fitted null. Its calibration depends on the
 #' fitted sampling law. Even if discovery used GEE, validation refits assume
 #' independent validation rows unless a Gaussian covariance is supplied.
-#' See \code{\link{gselect_holdout}} for the nulls,
+#' See \code{\link{autoreg_holdout}} for the nulls,
 #' supported families, simulation assumptions and F-type statistics.
 #'
 #' @return A data frame with \code{group}, \code{p_value}, \code{adjusted},
@@ -117,7 +117,7 @@
 #' set.seed(37)
 #' X <- matrix(rnorm(300 * 5), 300, 5)
 #' y <- rbinom(300, 1, plogis(X[, 3]))
-#' fit <- gselect(X[1:200, ], y[1:200], binomial(), ic = "support", ncores = 1)
+#' fit <- autoglm(X[1:200, ], y[1:200], binomial(), ic = "support", ncores = 1)
 #' validate_groups(fit, X[201:300, ], y[201:300], method = "auto",
 #'                 B = 199, ncores = 2)
 #' @export
@@ -384,7 +384,7 @@ validate_groups <- function(fit, X_val, y_val, offset_val = NULL,
 #'
 #' Computes exact post-selection conditional \eqn{p}-values for each selected
 #' group in an enumerated signed Gaussian or GLS (including Phylogenetic GLS)
-#' \code{\link{gselect}} fit by conditioning on the exact quadratic-ray
+#' \code{\link{autoglm}} / \code{\link{autoreg}} fit by conditioning on the exact quadratic-ray
 #' selection event \eqn{\{\widehat S(y) = S_{\mathrm{obs}}\}}.
 #'
 #' For high-dimensional Gaussian/GLS fits where exhaustive enumeration is
@@ -555,7 +555,7 @@ selective_inference <- function(fit, target = c("selected", "full"),
 #' @param seed Random seed for reproducible fission noise.
 #' @param control Error control: \code{"FWER"} or \code{"FDR"}.
 #' @param alpha Nominal error level in \code{(0, 1)}.
-#' @param ... Additional arguments passed to \code{\link{gselect}}.
+#' @param ... Additional arguments passed to \code{\link{autoglm}}.
 #' @return A list with \code{fit} (selected on \eqn{Y_{\mathrm{tr}}}),
 #'   \code{tests} (data frame of exact \eqn{p}-values and universal e-values),
 #'   and \code{confirmed} group names.
@@ -574,7 +574,7 @@ select_fission <- function(X, y, dispersion, gamma = 1.0, seed = 1L,
   Y_val <- Y - (1.0 / gamma) * Z
   phi_tr <- phi * (1.0 + gamma^2)
   phi_val <- phi * (1.0 + 1.0 / gamma^2)
-  fit_tr <- gselect(X, Y_tr, family = stats::gaussian(), dispersion = phi_tr, ...)
+  fit_tr <- .autoreg_core(X, Y_tr, family = stats::gaussian(), dispersion = phi_tr, ...)
   # Exact conditional universal / F-style test on independent Y_val (known variance phi_val)
   fit_val_proxy <- fit_tr
   fit_val_proxy$dispersion <- phi_val
@@ -605,7 +605,7 @@ select_fission <- function(X, y, dispersion, gamma = 1.0, seed = 1L,
 #' @param seed Random seed.
 #' @param control Error control: \code{"FWER"} or \code{"FDR"}.
 #' @param alpha Nominal error level in \code{(0, 1)}.
-#' @param ... Additional arguments passed to \code{\link{gselect}}.
+#' @param ... Additional arguments passed to \code{\link{autoglm}}.
 #' @return A list with \code{fit}, \code{tests}, and \code{confirmed} group names.
 #' @export
 confirm_thinning <- function(X, y, train_frac = 0.5, offset = NULL,
@@ -658,7 +658,7 @@ confirm_thinning <- function(X, y, train_frac = 0.5, offset = NULL,
   off_tr <- if (is.null(offset)) NULL else if (fspec$link_id == 0L) offset * train_frac else offset + log(train_frac)
   off_val <- if (is.null(offset)) NULL else if (fspec$link_id == 0L) offset * (1.0 - train_frac) else offset + log(1.0 - train_frac)
 
-  fit_tr <- gselect(X, Y_tr, family = family, offset = off_tr, ...)
+  fit_tr <- .autoreg_core(X, Y_tr, family = family, offset = off_tr, ...)
   # Rescale frozen training coefficients to validation count scale (exact for Poisson!)
   fit_scaled <- fit_tr
   if (fspec$link_id == 0L) {

@@ -52,7 +52,7 @@ calibrate <- function(name, reps, B, ncores, n = 160L) {
   train <- design()
   X <- design()
   w <- if (name == "quasi_binomial") rep(10, n) else NULL
-  fit <- gselect(train, sample_null(name, train[, 1]), families[[name]], weights = w,
+  fit <- autoglm(train, sample_null(name, train[, 1]), families[[name]], weights = w,
                  always = 1L, ic = "custom", custom_penalty = 0, ncores = 1L)
   stopifnot(identical(unname(fit$selected), "candidate"))
   rejected <- unavailable <- failed <- draws <- 0L

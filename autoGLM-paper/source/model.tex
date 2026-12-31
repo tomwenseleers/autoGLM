@@ -10,7 +10,7 @@ For three decades, convex $L_1$ regularisation (the LASSO; \citealp{tibshirani19
   \item \emph{Fragmented software across data modalities:} Real scientific datasets rarely fit a plain homoscedastic univariate Gaussian linear model. Practitioners routinely require count or survival likelihoods (Poisson, negative binomial, binomial, multinomial, Cox proportional hazards), multichannel responses sharing a common active support, nonnegativity constraints ($\beta \ge 0$), mandatory adjustment covariates (ancestry principal components, clinical stage, spatial trends), phylogenetic covariance (PGLS), or longitudinal/clustered dependence (GEE). Existing $L_0$ packages such as \pkg{L0Learn} \citep{hazimeh2020} and \pkg{abess} \citep{zhu2020} each cover only a narrow slice of these models and omit integrated post-selection inference.
 \end{enumerate}
 
-This paper introduces a single unified framework for \emph{best subset selection} (BSS) and \emph{best subset of groups selection} (BSGS), implemented in the lean, OpenMP-parallelised R/C++17 package \auto\ (\code{gselect()} / \code{auto\_select()}). Designed as the sparse-regression counterpart to the automatic matrix, tensor, and reduced-rank factorisation suite \pkg{autoGMF}, \pkg{autoGTF}, and \pkg{autoGRRR} \citep{wenseleers2026gmf,wenseleers2026gtf,wenseleers2026grrr}, \auto\ unifies seemingly disparate sparse regression models under \emph{one} Fisher-information and Kraft-coded penalised-deviance objective. Rather than asking the user to run a blind cross-validation grid, \auto\ lets the user declare their scientific objective directly:
+This paper introduces a single unified framework for \emph{best subset selection} (BSS) and \emph{best subset of groups selection} (BSGS), implemented in the lean, OpenMP-parallelised R/C++17 package \auto\ (unified dispatcher \code{autoreg()} and task-specific wrappers \code{autoglm()}, \code{autoglmm()}, \code{autopglmm()}, \code{autogls()}, \code{autopgls()}, \code{autogee()}, and \code{autopgee()}). Designed as the sparse-regression counterpart to the automatic matrix, tensor, and reduced-rank factorisation suite \pkg{autoGMF}, \pkg{autoGTF}, and \pkg{autoGRRR} \citep{wenseleers2026gmf,wenseleers2026gtf,wenseleers2026grrr}, \auto\ unifies seemingly disparate sparse regression models under \emph{one} Fisher-information and Kraft-coded penalised-deviance objective. Rather than asking the user to run a blind cross-validation grid, \auto\ lets the user declare their scientific objective directly:
 \begin{itemize}
   \item \code{ic = "prediction"} for prediction, with a complexity penalty for estimating coefficients and identifying the active subset,
   \item \code{ic = "support"} for a family-wise entry threshold, with corrections for estimated dispersion, nonnegativity or clustering, or
@@ -27,7 +27,7 @@ This paper introduces a single unified framework for \emph{best subset selection
 \paragraph{Summary of Contributions.}
 Our work makes four methodological and computational contributions:
 \begin{enumerate}
-  \item \textbf{Broad statistical unification in a lean codebase.} Figure~\ref{fig:unification} and Table~\ref{tab:taxonomy} show how eleven distinct sparse-regression workflows reduce to a single call to \code{gselect()}. The entire compiled engine comprises just four focused C++17 files (\code{families.h}, \code{screen.cpp}, \code{active\_solver.cpp}, \code{sparse\_deconv.cpp}) and eight R modules.
+  \item \textbf{Broad statistical unification in a lean codebase.} Figure~\ref{fig:unification} and Table~\ref{tab:taxonomy} show how eleven distinct sparse-regression workflows reduce to a single call to \code{autoreg()} or its task-specific wrappers (\code{autoglm()}, \code{autopgls()}, \code{autogee()}, \code{autopgee()}). The entire compiled engine comprises compact C++17 modules (\code{families.h}, \code{screen.cpp}, \code{active\_solver.cpp}, \code{sparse\_deconv.cpp}, \code{fast\_glm.cpp}, \code{fast\_glmm.cpp}, \code{plink\_io.cpp}, \code{holdout.cpp}).
   \item \textbf{CV-free Fisher-information and Kraft-coded calibration.} We derive a unified additive-plus-cardinality penalty $\mathcal{P}_\bullet(S) = \sum_{g\in S}\tau_g + \psi(|S|)$ on the scaled deviance scale that automatically accounts for group degrees of freedom $r_g = d_g m_{\text{eff}}$, unknown residual dispersion ($\nu$ residual d.f.\ via Studentized $F$), nonnegative orthant constraints (exact $\bar\chi^2$ cone halving and moment-matched Gamma tails), and correlated cluster scores (Satterthwaite sandwich inflation).
   \item \textbf{Two high-throughput C++17/OpenMP solvers spanning $p = 10^6$ dense and $10^4\times 10^4\times 550$ sparse deconvolution.} For dense and general sparse problems, a single-pass OpenMP $O(G)$ top-$k$ Iterative Sure Independence Screening (ISIS) loop feeds an active-set combinatorial splicing solver (with 1-for-1 and 2-group swaps, plus exact enumeration for small $G$), solving one-million-predictor Gaussian designs in under five seconds with $F_1 = 0.857$ and zero false positives. For large sparse nonnegative identity-link deconvolution, a lock-free channel-parallel OpenMP solver with 15-pass neighbor-coupled peak-shift alignment resolves $1{,}000$ overlapping peaks across $10{,}000\times 550$ GC/MS matrices in seconds with $>96\%$ exact-scan and $99.8\%$ $\pm 1$-scan recovery.
   \item \textbf{Inference after selection.} A second use of the discovery outcomes for ordinary significance tests can inflate the type~I error rate \citep{berk2013,taylor2015}. We use held-out partial $F$ tests or a parametric null bootstrap to assess selected groups. The package also implements split likelihood ratios, conditional quadratic-ray tests, Gaussian data fission, Poisson thinning and cluster-robust Wald inference.
@@ -38,7 +38,7 @@ To keep the main text accessible to biostatisticians, bioinformaticians, ecologi
 
 \begin{table}[t]
 \centering
-\caption{\textbf{Unification taxonomy in \auto.} Eleven classical sparse regression and deconvolution workflows expressed through a single call to \code{gselect()} (or its formula wrapper \code{gselect\_formula()}).}
+\caption{\textbf{Unification taxonomy in \auto.} Eleven classical sparse regression and deconvolution workflows expressed through a single call to \code{autoreg()} or its task-specific wrappers (\code{autoglm()}, \code{autopgls()}, \code{autogee()}, \code{autopgee()}, all supporting both formula and zero-overhead matrix inputs).}
 \label{tab:taxonomy}
 \scriptsize
 \renewcommand{\arraystretch}{1.18}
@@ -46,17 +46,17 @@ To keep the main text accessible to biostatisticians, bioinformaticians, ecologi
 \toprule
 \textbf{Classical Problem} & \textbf{Scientific Domain} & \textbf{Unified \auto\ Specification} \\
 \midrule
-Best subset selection (BSS) & Ultrahigh-dim.\ QTL / GWAS ($p \le 10^6$) & \code{gselect(X, y, gaussian(), ic = "fdr")} \\
-Best subset of groups (BSGS) & LD blocks, gene pathways, splines, factors & \code{gselect(X, y, family, group = blocks)} \\
-Confounded sparse regression & GWAS + ancestry PCs; clinical covariates & \code{gselect(X, y, always = c("PC1","PC2"))} \\
-Nonnegative sparse deconvolution & GC/MS ($10^4\!\times\!10^4\!\times\!550$ sparse PSF) & \code{gselect(X\_sp, Y, poisson("identity"), nonnegative=TRUE)} \\
-Bulk cell-type deconvolution & scRNA-seq reference unmixing ($m$ samples) & \code{gselect(Ref, Bulk, gaussian(), nonnegative=TRUE, grouped=FALSE)} \\
+Best subset selection (BSS) & Ultrahigh-dim.\ QTL / GWAS ($p \le 10^6$) & \code{autoglm(X, y, gaussian(), ic = "fdr")} \\
+Best subset of groups (BSGS) & LD blocks, gene pathways, splines, factors & \code{autoglm(X, y, family, group = blocks)} \\
+Confounded sparse regression & GWAS + ancestry PCs; clinical covariates & \code{autoglm(X, y, always = c("PC1","PC2"))} \\
+Nonnegative sparse deconvolution & GC/MS ($10^4\!\times\!10^4\!\times\!550$ sparse PSF) & \code{autoglm(X\_sp, Y, poisson("identity"), nonnegative=TRUE)} \\
+Bulk cell-type deconvolution & scRNA-seq reference unmixing ($m$ samples) & \code{autoglm(Ref, Bulk, gaussian(), nonnegative=TRUE, grouped=FALSE)} \\
 Multi-class tumour panel & Molecular cancer subtypes (TCGA, SRBCT) & \code{autoglm(X, subtype, multinomial(), ic="prediction")} \\
 Sparse survival signature & High-dim.\ oncology prognosis (Cox PH) & \code{autoglm(X, Surv(time, status), cox())} \\
-Overdispersed multi-species GLM & Ecological counts + spatial confounders & \code{gselect(X, Y\_sp, nbinom2(), always=XY, grouped=TRUE)} \\
-Phylogenetic GLS (PGLS) & Evolutionary trait correlations on a tree & \code{gselect(X, y, phylo=tree, phylo\_model="lambda")} \\
-Clustered / Longitudinal GEE & Repeated clinical measures / multi-site trials & \code{gselect(X, y, binomial(), cluster=id, corstr="exchangeable")} \\
-Phylogenetic GEE & Non-Gaussian traits across a phylogeny & \code{gselect(X, y, binomial(), phylo=tree, corstr="phylo")} \\
+Overdispersed multi-species GLM & Ecological counts + spatial confounders & \code{autoglm(X, Y\_sp, nbinom2(), always=XY, grouped=TRUE)} \\
+Phylogenetic GLS (PGLS) & Evolutionary trait correlations on a tree & \code{autopgls(X, y, phylo=tree, phylo\_model="lambda")} \\
+Clustered / Longitudinal GEE & Repeated clinical measures / multi-site trials & \code{autogee(X, y, binomial(), cluster=id, corstr="exchangeable")} \\
+Phylogenetic GEE & Non-Gaussian traits across a phylogeny & \code{autopgee(X, y, binomial(), phylo=tree)} \\
 \bottomrule
 \end{tabularx}
 \end{table}

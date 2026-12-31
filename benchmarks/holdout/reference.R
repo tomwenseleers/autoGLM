@@ -129,7 +129,7 @@ run_check <- function(B = 99L, cores = 8L) {
   for (name in names(validation$data)) {
     e <- discovery$data[[name]]
     v <- validation$data[[name]]
-    f <- gselect(discovery$X, e$y, e$f, always = "pc", group = c("pc", "g", "g", "m"),
+    f <- autoglm(discovery$X, e$y, e$f, always = "pc", group = c("pc", "g", "g", "m"),
                  weights = e$w, ic = "custom", custom_penalty = 0, ncores = 1)
     stopifnot(identical(f$selected, c("g", "m")))
     check <- function(method, cores) {

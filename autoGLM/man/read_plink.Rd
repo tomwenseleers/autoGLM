@@ -43,8 +43,8 @@ per-SNP mean \eqn{2 \times \mathrm{MAF}} when \code{impute = "mean"}).
 }
 \details{
 For large-scale multilocus GWAS, you can also pass a \code{.bed} path or
-PLINK prefix directly to \code{\link{gselect}("cohort.bed", y, covariates = Q,
-ic = "fdr")}. \code{gselect()} then runs \strong{zero-expansion out-of-core
+PLINK prefix directly to \code{\link{autoglm}("cohort.bed", y, covariates = Q,
+ic = "fdr")} (or \code{\link{autoreg}()}). \code{autoglm()} then runs \strong{zero-expansion out-of-core
 2-bit OpenMP ISIS screening} directly over the packed \code{.bed} bytes
 without ever expanding the full genotype matrix into RAM, extracting only the
 top screened candidate loci for exact genome-wide \eqn{L_0} active-set

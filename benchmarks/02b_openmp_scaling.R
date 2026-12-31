@@ -21,12 +21,12 @@ act1 <- sort(sample.int(p1, s1))
 b1 <- rep(0.55, s1) * sample(c(-1, 1), s1, replace = TRUE)
 y1 <- as.numeric(X1[, act1] %*% b1) + rnorm(n1, sd = 1.0)
 # Warmup
-invisible(gselect(X1, y1, ic = "fdr", max_groups = 60L, screen_k = 150L, pair_swaps = FALSE, ncores = 8L))
+invisible(autoglm(X1, y1, ic = "fdr", max_groups = 60L, screen_k = 150L, pair_swaps = FALSE, ncores = 8L))
 t_base1 <- NA_real_
 for (th in threads) {
   el <- min(replicate(2L, {
     t0 <- proc.time()[3L]
-    f <- gselect(X1, y1, ic = "fdr", max_groups = 60L, screen_k = 150L, pair_swaps = FALSE, ncores = th)
+    f <- autoglm(X1, y1, ic = "fdr", max_groups = 60L, screen_k = 150L, pair_swaps = FALSE, ncores = th)
     proc.time()[3L] - t0
   }))
   if (th == 1L) t_base1 <- el
@@ -42,13 +42,13 @@ rm(X1); gc(FALSE)
 cat("=== OpenMP Scaling 2: Sparse Multichannel Deconv (5,000 x 5,000 x 226, s=500) ===\n")
 sd2 <- sim_deconv(n = 5000L, p = 5000L, k = 500L, m = 226L, seed = 7002L)
 # Warmup
-invisible(gselect(sd2$X, sd2$Y, family = poisson("identity"), intercept = FALSE,
+invisible(autoglm(sd2$X, sd2$Y, family = poisson("identity"), intercept = FALSE,
                   nonnegative = TRUE, grouped = TRUE, ic = "support", ncores = 8L))
 t_base2 <- NA_real_
 for (th in threads) {
   el <- min(replicate(2L, {
     t0 <- proc.time()[3L]
-    f <- gselect(sd2$X, sd2$Y, family = poisson("identity"), intercept = FALSE,
+    f <- autoglm(sd2$X, sd2$Y, family = poisson("identity"), intercept = FALSE,
                  nonnegative = TRUE, grouped = TRUE, ic = "support", ncores = th)
     proc.time()[3L] - t0
   }))

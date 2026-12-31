@@ -10,7 +10,7 @@ test_that("a held-out BED slice decodes mandatory and selected SNPs in the right
   pref <- tempfile("plink_holdout_")
   on.exit(unlink(paste0(pref, c(".bed", ".fam", ".bim"))), add = TRUE)
   write_plink(G, pref)
-  go <- function(y) gselect_holdout(paste0(pref, ".bed"), y, validation = test,
+  go <- function(y) autoreg_holdout(paste0(pref, ".bed"), y, validation = test,
                                     covariates = pcs, always = "rs7", ncores = 1L,
                                     keep_fits = TRUE, ic = "support")
   z <- go(y)
@@ -49,7 +49,7 @@ test_that("time and status can be held out jointly in the streaming PLINK fit", 
   v <- 181:270
   w <- rep(1, n)
   w[2] <- 0
-  z <- gselect_holdout(pref, y, cox(), weights = w, validation = v,
+  z <- autoreg_holdout(pref, y, cox(), weights = w, validation = v,
                        keep_fits = TRUE, ic = "support", ncores = 2L, B = 39L)
   fit <- z$fits[[1L]]
   expect_identical(fit$engine, "plink_isis_splicing")

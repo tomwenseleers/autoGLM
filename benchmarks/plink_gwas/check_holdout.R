@@ -13,7 +13,7 @@ for (trait in c("quant1", "qual1")) {
   if (binary) y <- y - 1
   stopifnot(!anyDuplicated(ids), !anyNA(y), !anyNA(split))
   bed <- paste0(trait, ".bed")
-  z <- gselect_holdout(bed, y, family = if (binary) binomial() else gaussian(),
+  z <- autoreg_holdout(bed, y, family = if (binary) binomial() else gaussian(),
                        folds = split, ic = "support", B = 1999, seed = 581,
                        max_groups = 128L, screen_k = 1024L, max_isis = 5L,
                        ncores = 6L, keep_fits = TRUE)

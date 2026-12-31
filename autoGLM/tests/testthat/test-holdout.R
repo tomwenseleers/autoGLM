@@ -7,7 +7,7 @@ test_that("held-out grouped F tests match offset precision-weighted QR fits", {
   train <- 1:180
   i <- 181:310
   gro <- c("a", "joint", "joint", "d", "e", "f")
-  fit <- gselect(x[train, ], y[train], group = gro, always = "a",
+  fit <- autoglm(x[train, ], y[train], group = gro, always = "a",
                  offset = o[train], weights = w[train], ic = "support", ncores = 1L)
   expect_setequal(fit$selected, c("joint", "f"))
   y[i[10L]] <- NA_real_
@@ -38,7 +38,7 @@ test_that("held-out grouped F tests match offset precision-weighted QR fits", {
 test_that("rank loss, aliases, saturated fits and empty models are explicit", {
   set.seed(22)
   x <- matrix(rnorm(500), 100, dimnames = list(NULL, letters[1:5]))
-  fit <- gselect(x, rowSums(x) + rnorm(100), group = c("j", "j", "c", "d", "e"),
+  fit <- autoglm(x, rowSums(x) + rnorm(100), group = c("j", "j", "c", "d", "e"),
                  always = "e", ic = "custom", custom_penalty = 0, ncores = 1L)
   y <- rnorm(100)
   v <- x
@@ -55,7 +55,7 @@ test_that("rank loss, aliases, saturated fits and empty models are explicit", {
   expect_true(all(sat$status == "no_residual_df" & is.na(sat$p_value)))
   zero <- validate_groups(fit, x, rep(0, 100), method = "partial_F")
   expect_true(all(zero$status == "zero_residual_variance" & !zero$confirmed))
-  invisible(capture.output(empty <- gselect_holdout(x, y, ic = "custom",
+  invisible(capture.output(empty <- autoreg_holdout(x, y, ic = "custom",
                                   custom_penalty = 1e6, ncores = 1L)))
   expect_equal(nrow(empty$groups), 0L)
   expect_equal(nrow(empty$tests), 0L)
@@ -64,7 +64,7 @@ test_that("rank loss, aliases, saturated fits and empty models are explicit", {
 test_that("frozen e-values stay the default and bootstrap tails are reproducible", {
   set.seed(921)
   x <- matrix(rnorm(720), 240)
-  fit <- gselect(x, x[, 1] + rnorm(240), ic = "support", ncores = 1L)
+  fit <- autoglm(x, x[, 1] + rnorm(240), ic = "support", ncores = 1L)
   v <- matrix(rnorm(600), 200)
   y <- rnorm(200)
   expect_identical(validate_groups(fit, v, y),
@@ -92,17 +92,17 @@ test_that("all splits use discovery alone, including mandatory terms and covaria
   pc <- cbind(pc1 = rnorm(260))
   y <- 2 * X[, 3] + pc[, 1] + rnorm(260)
   val <- seq(1, 260, by = 3)
-  original <- gselect_holdout(X, y, validation = val, covariates = pc, ncores = 1L,
+  original <- autoreg_holdout(X, y, validation = val, covariates = pc, ncores = 1L,
                               keep_fits = TRUE, ic = "support")
   y2 <- y
   y2[val] <- X[val, 2] + rnorm(length(val))
-  changed <- gselect_holdout(X, y2, validation = val, covariates = pc, ncores = 1L,
+  changed <- autoreg_holdout(X, y2, validation = val, covariates = pc, ncores = 1L,
                              keep_fits = TRUE, ic = "support")
   expect_identical(coef(original$fits[[1]]), coef(changed$fits[[1]]))
   expect_true(original$groups$confirmed[1L])
   expect_true(original$tests$stat[1L] > changed$tests$stat[1L])
   V <- 0.5^abs(outer(seq_len(260), seq_len(260), "-"))
-  gls <- gselect_holdout(X, y, validation = val, cov = V, ncores = 1L,
+  gls <- autoreg_holdout(X, y, validation = val, cov = V, ncores = 1L,
                          keep_fits = TRUE, ic = "support")
   M <- cbind(1, X[, gls$fits[[1L]]$selected, drop = FALSE])
   A <- V[val, -val] %*% solve(V[-val, -val])
@@ -111,7 +111,7 @@ test_that("all splits use discovery alone, including mandatory terms and covaria
   yy <- drop(W %*% (y[val] - A %*% y[-val]))
   expect_equal(gls$tests$stat, unname(coef(summary(lm(yy ~ adj - 1)))[-1, 3])^2,
                tolerance = 1e-9)
-  expect_equal(gselect_holdout(X, y, validation = val, prec = solve(V),
+  expect_equal(autoreg_holdout(X, y, validation = val, prec = solve(V),
                                ncores = 1L, ic = "support")$tests, gls$tests,
                tolerance = 1e-8)
 })
@@ -121,7 +121,7 @@ test_that("fold aggregation counts empty folds and keeps the full multiplicity",
   x <- matrix(rnorm(900), 300)
   y <- x[, 1] + rnorm(300)
   before <- .Random.seed
-  z <- gselect_holdout(x, y, folds = 3L, ic = "support", ncores = 2L, seed = 111)
+  z <- autoreg_holdout(x, y, folds = 3L, ic = "support", ncores = 2L, seed = 111)
   expect_identical(.Random.seed, before)
   expect_equal(tabulate(z$fold_id), rep(100L, 3L))
   expect_equal(z$groups$times_selected[1], 3L)
@@ -129,7 +129,7 @@ test_that("fold aggregation counts empty folds and keeps the full multiplicity",
     r <- z$tests$group == z$groups$group[j]
     expect_equal(z$groups$adjusted[j], min(1, 3 * z$tests$adjusted[r]))
   }
-  expect_equal(z$groups, gselect_holdout(x, y, folds = z$fold_id,
+  expect_equal(z$groups, autoreg_holdout(x, y, folds = z$fold_id,
                                          ic = "support", ncores = 1L)$groups)
   pieces <- data.frame(group = c("a", "b", "a", "c"), p_value = c(0.1, 0.005, 0.3, NA),
                        adjusted = c(0.2, 0.015, 0.3, NA))
@@ -137,9 +137,9 @@ test_that("fold aggregation counts empty folds and keeps the full multiplicity",
   expect_equal(combined$adjusted, c(0.6, 0.045, NA))
   expect_equal(combined$confirmed, c(FALSE, TRUE, FALSE))
   expect_equal(combined$times_tested, c(2L, 1L, 0L))
-  expect_error(gselect_holdout(x, y, validation = 1:4, folds = 2), "not both")
-  expect_error(gselect_holdout(x, y, validation = c(1, 1)), "distinct")
-  expect_error(gselect_holdout(x, y, folds = c(1, 2)), "one nonmissing")
+  expect_error(autoreg_holdout(x, y, validation = 1:4, folds = 2), "not both")
+  expect_error(autoreg_holdout(x, y, validation = c(1, 1)), "distinct")
+  expect_error(autoreg_holdout(x, y, folds = c(1, 2)), "one nonmissing")
 })
 
 
@@ -149,7 +149,7 @@ test_that("a full validation design can contain unnamed prespecified covariates"
   pc <- matrix(rnorm(400), 200)
   y <- 2 * x[, 2] + pc[, 1] + rnorm(200)
   v <- 121:200
-  z <- gselect_holdout(x, y, covariates = pc, validation = v, keep_fits = TRUE, ncores = 1L)
+  z <- autoreg_holdout(x, y, covariates = pc, validation = v, keep_fits = TRUE, ncores = 1L)
   design <- cbind(pc, x)[v, , drop = FALSE]
   external <- function(X) validate_groups(z$fits[[1]], X, y[v], method = "auto", ncores = 1L)
   expect_true("B" %in% z$groups$group)

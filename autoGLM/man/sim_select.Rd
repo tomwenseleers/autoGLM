@@ -28,7 +28,7 @@ sim_select(
 
 \item{group_size}{Number of columns per predictor group (default \code{1L}).}
 
-\item{family}{Family specification (same as \code{\link{gselect}}).}
+\item{family}{Family specification (same as \code{\link{autoglm}}).}
 
 \item{rho}{AR(1) predictor correlation in \code{[0, 1)}.}
 

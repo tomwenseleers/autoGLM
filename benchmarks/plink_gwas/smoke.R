@@ -28,7 +28,7 @@ test <- function() {
     pcs <- if (use_pc) z else NULL
     out <- lapply(1:3, function(h) {
       rows <- unname(which(fold == h))
-      fit <- gselect(paste0(path, ".bed"), replace(y, rows, NA_real_),
+      fit <- autoglm(paste0(path, ".bed"), replace(y, rows, NA_real_),
                      covariates = pcs, family = if (binary) binomial() else gaussian(),
                      ic = "support", alpha = 0.05, screen_k = 66L, max_groups = 10L,
                      ncores = 2L, keep_data = FALSE)

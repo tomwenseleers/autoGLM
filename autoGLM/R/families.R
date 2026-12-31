@@ -3,7 +3,7 @@
 #' Clean, \pkg{glmmTMB}/\pkg{turboglmm}-compatible distribution family
 #' constructors supported natively across \code{\link{autoglm}},
 #' \code{\link{autoglmm}}, \code{\link{autopglmm}}, \code{\link{autogee}},
-#' \code{\link{autopgee}}, and \code{\link{gselect}}:
+#' \code{\link{autopgee}}, and \code{\link{autoreg}}:
 #' \itemize{
 #'   \item \code{nbinom2()} (alias \code{nb()}): Negative Binomial NB2 with
 #'     quadratic variance \eqn{\mathrm{Var}(Y) = \mu + \mu^2 / \theta}.

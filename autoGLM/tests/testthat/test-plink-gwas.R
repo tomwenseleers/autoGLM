@@ -33,7 +33,7 @@ test_that("2-bit PLINK .bed/.bim/.fam I/O and out-of-core multilocus GWAS work c
   expect_equal(as.integer(attr(G_sp, "n_missing")), length(miss_idx))
 
   # 2. Direct out-of-core 2-bit streaming quantitative multilocus GWAS (Gaussian, FDR)
-  fit_q <- gselect(paste0(pref, ".bed"), y = y_quant, covariates = pop_cov,
+  fit_q <- autoglm(paste0(pref, ".bed"), y = y_quant, covariates = pop_cov,
                    family = stats::gaussian(), ic = "fdr", alpha = 0.05,
                    ncores = 2L)
   expect_s3_class(fit_q, "autoreg")
@@ -43,21 +43,21 @@ test_that("2-bit PLINK .bed/.bim/.fam I/O and out-of-core multilocus GWAS work c
   expect_equal(nrow(fit_q$bim_selected), length(fit_q$selected))
 
   # 3. Auto-reading phenotype from .fam column 6 when y = NULL
-  fit_fam <- gselect(pref, covariates = pop_cov, ic = "support", alpha = 0.05, ncores = 2L)
+  fit_fam <- autoglm(pref, covariates = pop_cov, ic = "support", alpha = 0.05, ncores = 2L)
   expect_true(all(paste0("rs", causal) %in% fit_fam$selected))
 
   # 4. Direct case-control binary GWAS (Binomial logit) with missing phenotypes
   eta_bin <- -0.8 + 0.8 * pop_cov[, 1L] + as.numeric(G[, causal[1:2]] %*% c(1.6, -1.6))
   y_bin <- stats::rbinom(n, 1L, stats::plogis(eta_bin))
   y_bin[c(1L, 10L)] <- NA_real_
-  fit_bin <- gselect(paste0(pref, ".bed"), y = y_bin, covariates = pop_cov,
+  fit_bin <- autoglm(paste0(pref, ".bed"), y = y_bin, covariates = pop_cov,
                      family = stats::binomial(), ic = "fdr", alpha = 0.10,
                      ncores = 2L)
   expect_equal(fit_bin$engine, "plink_isis_splicing")
   expect_true(all(paste0("rs", causal[1:2]) %in% fit_bin$selected))
   expect_equal(length(fit_bin$fitted.values), n)
 
-  # 5. Direct 10x Genomics .mtx.gz directory & 10x .h5 sparse count I/O + gselect(dir, y)
+  # 5. Direct 10x Genomics .mtx.gz directory & 10x .h5 sparse count I/O + autoglm(dir, y)
   Y_sc <- Matrix::Matrix(matrix(stats::rpois(120 * 50, 0.4), 120, 50), sparse = TRUE)
   rownames(Y_sc) <- paste0("Cell", seq_len(120))
   colnames(Y_sc) <- paste0("Gene", seq_len(50))
@@ -68,7 +68,7 @@ test_that("2-bit PLINK .bed/.bim/.fam I/O and out-of-core multilocus GWAS work c
   expect_s4_class(Y_sc_rt, "dgCMatrix")
   expect_equal(sum(abs(Y_sc_rt - Y_sc)), 0)
   y_sc <- 1.0 + 1.5 * as.numeric(Y_sc[, 5L]) - 1.4 * as.numeric(Y_sc[, 20L]) + stats::rnorm(120, 0, 0.5)
-  fit_sc <- gselect(d10x, y_sc, ic = "support", ncores = 2L)
+  fit_sc <- autoglm(d10x, y_sc, ic = "support", ncores = 2L)
   expect_true(all(c("Gene5", "Gene20") %in% fit_sc$selected))
   if (requireNamespace("rhdf5", quietly = TRUE)) {
     h5_f <- tempfile("as_10x_", fileext = ".h5")

@@ -66,7 +66,7 @@ gwas_rows <- list()
 # Quantitative GWAS: autoGLM (prediction & support) vs glmnet CV LASSO
 for (crit in c("prediction", "support", "fdr")) {
   t0 <- proc.time()[3L]
-  fg <- gselect(G_mat[tr, ], y_qt[tr], family = gaussian(), ic = crit,
+  fg <- autoglm(G_mat[tr, ], y_qt[tr], family = gaussian(), ic = crit,
                 max_groups = 40L, screen_k = 150L, pair_swaps = FALSE, ncores = 8L)
   el <- proc.time()[3L] - t0
   pr <- predict(fg, G_mat[te, ], shrink = (crit == "prediction"))
@@ -107,7 +107,7 @@ auc_fn <- function(y, p) {
 }
 for (crit in c("prediction", "support")) {
   t0 <- proc.time()[3L]
-  fc <- gselect(G_mat[tr, ], y_cc[tr], family = binomial(), ic = crit,
+  fc <- autoglm(G_mat[tr, ], y_cc[tr], family = binomial(), ic = crit,
                 max_groups = 30L, screen_k = 120L, pair_swaps = FALSE, ncores = 8L)
   el <- proc.time()[3L] - t0
   pr <- predict(fc, G_mat[te, ], type = "response")
@@ -178,7 +178,7 @@ P_true <- sweep(W_true, 2L, colSums(W_true), "/")
 sc_rows <- list()
 # (A) autoGLM Nonnegative Poisson Identity Grouped (exact count likelihood, shared present cell types!)
 t0 <- proc.time()[3L]
-f_sc_p <- gselect(Sig, Y_bulk_pois, family = poisson("identity"), intercept = FALSE,
+f_sc_p <- autoglm(Sig, Y_bulk_pois, family = poisson("identity"), intercept = FALSE,
                   nonnegative = TRUE, grouped = TRUE, ic = "support", ncores = 4L)
 el_p <- proc.time()[3L] - t0
 W_hat_p <- as.matrix(coef(f_sc_p))
@@ -192,7 +192,7 @@ sc_rows[["pois_sup"]] <- data.frame(
 )
 # (B) autoGLM Nonnegative Gaussian Grouped (log/raw scale comparison)
 t0 <- proc.time()[3L]
-f_sc_g <- gselect(Sig, Y_bulk_pois, family = gaussian(), intercept = FALSE,
+f_sc_g <- autoglm(Sig, Y_bulk_pois, family = gaussian(), intercept = FALSE,
                   nonnegative = TRUE, grouped = TRUE, ic = "support", ncores = 4L)
 el_g <- proc.time()[3L] - t0
 W_hat_g <- as.matrix(coef(f_sc_g))
@@ -265,7 +265,7 @@ yte_tc <- factor(breast.TCGA$data.test$subtype, levels = levels(ytr_tc))
 
 for (crit in c("prediction", "support")) {
   t0 <- proc.time()[3L]
-  fm <- gselect(Xtr_tc, ytr_tc, family = multinomial(), ic = crit,
+  fm <- autoglm(Xtr_tc, ytr_tc, family = multinomial(), ic = crit,
                 max_groups = 15L, screen_k = 60L, ncores = 4L)
   el <- proc.time()[3L] - t0
   pred_cls <- predict(fm, Xte_tc, type = "class")
@@ -313,7 +313,7 @@ acc_as <- acc_gl <- numeric(5L); k_as <- k_gl <- numeric(5L); t_as <- t_gl <- 0
 for (f in 1:5) {
   tr_f <- which(folds_sr != f); te_f <- which(folds_sr == f)
   t0 <- proc.time()[3L]
-  fsr <- gselect(X_sr[tr_f, ], y_sr[tr_f], family = multinomial(), ic = "prediction",
+  fsr <- autoglm(X_sr[tr_f, ], y_sr[tr_f], family = multinomial(), ic = "prediction",
                  max_groups = 10L, screen_k = 50L, pair_swaps = FALSE, ncores = 4L)
   t_as <- t_as + (proc.time()[3L] - t0)
   acc_as[f] <- mean(predict(fsr, X_sr[te_f, ], type = "class") == as.character(y_sr[te_f])) * 100
@@ -359,7 +359,7 @@ cindex_fn <- function(time, status, risk) {
 }
 for (crit in c("prediction", "support")) {
   t0 <- proc.time()[3L]
-  fcox <- gselect(scox$X[tr_c, ], scox$y[tr_c, ], family = cox(), ic = crit,
+  fcox <- autoglm(scox$X[tr_c, ], scox$y[tr_c, ], family = cox(), ic = crit,
                   max_groups = 20L, screen_k = 100L, pair_swaps = FALSE, ncores = 8L)
   el <- proc.time()[3L] - t0
   ci <- cindex_fn(scox$y[te_c, 1L], scox$y[te_c, 2L], predict(fcox, scox$X[te_c, ]))
@@ -413,7 +413,7 @@ X_mite <- cbind(X_env, W_sp)
 grp_mite <- c(env_grp, colnames(W_sp))
 
 t0 <- proc.time()[3L]
-f_mite_nb <- gselect(X_mite, Y_mite, family = nbinom2(), group = grp_mite,
+f_mite_nb <- autoglm(X_mite, Y_mite, family = nbinom2(), group = grp_mite,
                      always = colnames(W_sp), grouped = TRUE, ic = "support", ncores = 4L)
 el_mn <- proc.time()[3L] - t0
 cat("vegan::mite NB2 (spatial PCNM always): selected =", paste(f_mite_nb$selected, collapse = ", "),
@@ -444,9 +444,9 @@ X_carn <- cbind(
 )
 y_carn <- log(dc$GL)
 
-f_ols  <- gselect(X_carn, y_carn, exact = TRUE, ic = "support", keep_data = TRUE)
-f_pgls <- gselect(X_carn, y_carn, phylo = tr_c, phylo_model = "lambda",
-                  exact = TRUE, ic = "support", keep_data = TRUE)
+f_ols  <- autoglm(X_carn, y_carn, exact = TRUE, ic = "support", keep_data = TRUE)
+f_pgls <- autopgls(X_carn, y_carn, phylo = tr_c, phylo_model = "lambda",
+                   exact = TRUE, ic = "support", keep_data = TRUE)
 sel_pgls <- selective_inference(f_pgls, target = "selected", control = "FWER")
 sel_ols  <- selective_inference(f_ols,  target = "selected", control = "FWER")
 cat("ape::carnivora (n=", nrow(dc), ", log GL) OLS selected :", paste(f_ols$selected, collapse = ", "), "\n")
@@ -455,13 +455,13 @@ cat(sprintf("ape::carnivora PGLS (lambda=%.3f) selected: %s\n",
 print(sel_pgls)
 
 carn_coefs <- data.frame(
-  trait = rownames(coef(f_ols))[-1L],
+  trait = names(coef(f_ols))[-1L],
   OLS_coef = as.numeric(coef(f_ols))[-1L],
   PGLS_coef = as.numeric(coef(f_pgls))[-1L],
-  OLS_sel_p = vapply(rownames(coef(f_ols))[-1L], function(nm) {
+  OLS_sel_p = vapply(names(coef(f_ols))[-1L], function(nm) {
     idx <- match(nm, sel_ols$group); if (is.na(idx)) NA_real_ else sel_ols$p_value[idx]
   }, 0.0),
-  PGLS_sel_p = vapply(rownames(coef(f_pgls))[-1L], function(nm) {
+  PGLS_sel_p = vapply(names(coef(f_pgls))[-1L], function(nm) {
     idx <- match(nm, sel_pgls$group); if (is.na(idx)) NA_real_ else sel_pgls$p_value[idx]
   }, 0.0),
   phylo_lambda = round(f_pgls$phylo_lambda, 4),
@@ -502,9 +502,9 @@ for (r in seq_len(R_cal)) {
   Xc <- matrix(rnorm(n_cal * p_cal), n_cal, p_cal, dimnames = list(NULL, paste0("x", 1:p_cal)))
   yc <- rnorm(n_cal)
   # 1. Pure-null FWER (known & Studentized unknown variance)
-  f1 <- gselect(Xc, yc, dispersion = 1, ic = "support", exact = TRUE, keep_data = TRUE)
+  f1 <- autoglm(Xc, yc, dispersion = 1, ic = "support", exact = TRUE, keep_data = TRUE)
   if (length(f1$support) > 0L) fp_sup_known <- fp_sup_known + 1L
-  f2 <- gselect(Xc, yc, ic = "support", exact = TRUE, keep_data = TRUE)
+  f2 <- autoglm(Xc, yc, ic = "support", exact = TRUE, keep_data = TRUE)
   if (length(f2$support) > 0L) fp_sup_unk <- fp_sup_unk + 1L
 
   # 2. Pure-null Clustered GEE (30 clusters of size 4, strong ICC = 0.6)
@@ -513,8 +513,8 @@ for (r in seq_len(R_cal)) {
   # Cluster-level covariates (where ignoring clustering causes massive false positives!)
   xc_cl[, 1:5] <- xc_cl[rep(seq(1, n_cal, by = 4), each = 4), 1:5]
   yc_cl <- rnorm(30, sd = sqrt(0.6))[cl_c] + rnorm(n_cal, sd = sqrt(0.4))
-  fn_g <- gselect(xc_cl, yc_cl, ic = "support", exact = FALSE)
-  fa_g <- gselect(xc_cl, yc_cl, cluster = cl_c, corstr = "exchangeable",
+  fn_g <- autoglm(xc_cl, yc_cl, ic = "support", exact = FALSE)
+  fa_g <- autogee(xc_cl, yc_cl, cluster = cl_c, corstr = "exchangeable",
                   cluster_adjust = TRUE, ic = "support", exact = FALSE)
   if (length(fn_g$support) > 0L) fp_gee_naive <- fp_gee_naive + 1L
   if (length(fa_g$support) > 0L) fp_gee_adj <- fp_gee_adj + 1L
@@ -523,7 +523,7 @@ for (r in seq_len(R_cal)) {
   if (r <= 120L) {
     ys <- 1.2 * Xc[, 1] + rnorm(n_cal)
     # Use relaxed threshold (aic) so null noise predictors enter frequently -> test exact selective calibration!
-    fs <- gselect(Xc[, 1:6], ys, dispersion = 1, ic = "aic", exact = TRUE, keep_data = TRUE)
+    fs <- autoglm(Xc[, 1:6], ys, dispersion = 1, ic = "aic", exact = TRUE, keep_data = TRUE)
     if (length(fs$support) > 0L) {
       si <- selective_inference(fs, target = "full", control = "FWER")
       null_rows <- si[si$group != "x1", , drop = FALSE]
@@ -532,7 +532,7 @@ for (r in seq_len(R_cal)) {
     # Split-sample universal inference FWER on null variables
     Xv <- matrix(rnorm(n_cal * p_cal), n_cal, p_cal, dimnames = list(NULL, paste0("x", 1:p_cal)))
     yv <- 1.2 * Xv[, 1] + rnorm(n_cal)
-    f_aic <- gselect(Xc, ys, dispersion = 1, ic = "aic", exact = FALSE)
+    f_aic <- autoglm(Xc, ys, dispersion = 1, ic = "aic", exact = FALSE)
     if (length(f_aic$support) > 0L) {
       vg <- validate_groups(f_aic, Xv, yv, null = "subspace", control = "FWER", alpha = 0.05)
       if (any(vg$confirmed[vg$group != "x1"])) split_fwer_fp <- split_fwer_fp + 1L

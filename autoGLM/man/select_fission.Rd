@@ -33,7 +33,7 @@ inference power).}
 
 \item{alpha}{Nominal error level in \code{(0, 1)}.}
 
-\item{...}{Additional arguments passed to \code{\link{gselect}}.}
+\item{...}{Additional arguments passed to \code{\link{autoglm}}.}
 }
 \value{
 A list with \code{fit} (selected on \eqn{Y_{\mathrm{tr}}}),

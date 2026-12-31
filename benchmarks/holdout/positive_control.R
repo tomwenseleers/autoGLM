@@ -14,7 +14,7 @@ positive_control <- function(i, reps = 100L, B = 199L, n = 300L, ncores = 4L) {
     colnames(X) <- c("adjust", "one", "two", "a", "b", "c", "d")
     # sample_null() multiplies this linear predictor by 0.6.
     y <- sample_null(name, 0.5 * X[, 1L] + X[, 2L] - 0.75 * X[, 3L])
-    z <- gselect_holdout(X, y, families[[i]], group = groups, always = "adjust",
+    z <- autoreg_holdout(X, y, families[[i]], group = groups, always = "adjust",
                          ic = "aic", weights = w, method = "partial_F",
                          seed = i * 10000L + r, B = B, ncores = ncores)
     g <- z$groups

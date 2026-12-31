@@ -35,11 +35,11 @@ uses the minimum observed response).}
 }
 \value{
 A tagged \code{"family"} object accepted by \code{\link{autoglm}}
-  and \code{\link{gselect}}.
+  and \code{\link{autoreg}}.
 }
 \description{
 Harmonised extended outcome families for \code{\link{autoglm}},
-\code{\link{autoglmm}}, and \code{\link{gselect}}:
+\code{\link{autoglmm}}, and \code{\link{autoreg}}:
 \itemize{
   \item \code{zip()}: Zero-Inflated Poisson best subset & group selection
     via exact structural-zero EM (supports scalar or covariate-dependent

@@ -37,7 +37,8 @@ autoreg(x, ...)
 }
 \arguments{
 \item{x}{A model \code{formula}, dense numeric \code{matrix}, sparse
-\code{Matrix::dgCMatrix}, or 2-bit PLINK \code{.bed} path.}
+\code{Matrix::dgCMatrix}, 10x single-cell path (\code{.mtx}/\code{.h5}/\code{.h5ad}),
+or 2-bit PLINK \code{.bed} path.}
 
 \item{...}{Arguments dispatched to \code{\link{autoglmm}},
 \code{\link{autopglmm}}, \code{\link{autopgls}}, \code{\link{autopgee}},
@@ -84,15 +85,18 @@ Single unified S3 generic spanning every regression family in \pkg{autoGLM}:
   \item \strong{GLS (\code{\link{autogls}}):} dispatched when \code{cov} or
     \code{prec} is supplied.
   \item \strong{GLMs & High-Dimensional / Sparse / PLINK Selection
-    (\code{\link{autoglm}}, \code{\link{gselect}}):} default for univariate
-    and multichannel GLMs across all 19 outcome families.
+    (\code{\link{autoglm}}):} default for univariate and multichannel GLMs,
+    out-of-core 2-bit PLINK \code{.bed} GWAS, 10x single-cell sparse counts,
+    and sparse nonnegative multichannel deconvolution across all 19 outcome
+    families.
 }
 Every returned object inherits from the unified base S3 class \code{"autoreg"}
 and integrates seamlessly with \code{stats}, \pkg{emmeans},
-\pkg{marginaleffects}, \pkg{DHARMa}, and \pkg{generics}/\pkg{broom}.
+\pkg{marginaleffects}, \pkg{effects}, \pkg{DHARMa}, and
+\pkg{generics}/\pkg{broom}.
 }
 \seealso{
 \code{\link{autoglm}}, \code{\link{autoglmm}},
   \code{\link{autopglmm}}, \code{\link{autogls}}, \code{\link{autopgls}},
-  \code{\link{autogee}}, \code{\link{autopgee}}, \code{\link{gselect}}.
+  \code{\link{autogee}}, \code{\link{autopgee}}, \code{\link{autoreg_holdout}}.
 }

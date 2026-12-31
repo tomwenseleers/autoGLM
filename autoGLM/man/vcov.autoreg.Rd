@@ -35,7 +35,7 @@ A symmetric named numeric matrix.
 Extracts the parameter variance-covariance matrix on the model scale
 (\code{"model"}, inverse Fisher / GLS information), cluster- or HC-robust
 sandwich scale (\code{"sandwich"}), or strictly valid post-selection holdout
-scale (\code{"holdout"}, when fitted via \code{\link{gselect_holdout}}).
+scale (\code{"holdout"}, when fitted via \code{\link{autoreg_holdout}}).
 Unselected zeroed coefficients carry \code{0} variance unless
 \code{active_only = TRUE}.
 }

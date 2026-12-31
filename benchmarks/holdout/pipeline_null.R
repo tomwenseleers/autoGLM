@@ -16,7 +16,7 @@ check_pipeline <- function(name, sims = 1000L, B = 599L, ncores = 4L) {
   for (i in seq_len(sims)) {
     y <- switch(name, binomial = rbinom(n, 1, plogis(nuisance)),
                 Gaussian = rnorm(n, nuisance), sample_null(name, X[, 1L]))
-    z <- gselect_holdout(X, y, family, always = 1L, folds = 3L, ic = "aic",
+    z <- autoreg_holdout(X, y, family, always = 1L, folds = 3L, ic = "aic",
                          weights = w, method = "auto", seed = 62000L + i, B = B,
                          ncores = ncores)
     first <- z$tests[z$tests$fold == 1L, ]

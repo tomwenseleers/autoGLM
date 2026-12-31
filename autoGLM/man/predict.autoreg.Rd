@@ -17,7 +17,7 @@
 \item{object}{A fitted \code{"autoreg"} object.}
 
 \item{newdata}{Optional new design matrix (or data frame if fitted via
-\code{\link{gselect_formula}}). If omitted, returns training predictions.}
+\code{\link{autoglm}} or \code{\link{autoreg}} via a formula). If omitted, returns training predictions.}
 
 \item{offset}{Optional offset on the link scale for \code{newdata}.}
 

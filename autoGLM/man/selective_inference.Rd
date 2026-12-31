@@ -31,7 +31,7 @@ A data frame of exact conditional selective \eqn{p}-values,
 \description{
 Computes exact post-selection conditional \eqn{p}-values for each selected
 group in an enumerated signed Gaussian or GLS (including Phylogenetic GLS)
-\code{\link{gselect}} fit by conditioning on the exact quadratic-ray
+\code{\link{autoglm}} / \code{\link{autoreg}} fit by conditioning on the exact quadratic-ray
 selection event \eqn{\{\widehat S(y) = S_{\mathrm{obs}}\}}.
 }
 \details{

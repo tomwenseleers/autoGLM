@@ -17,11 +17,11 @@ knitr::opts_chunk$set(
 )
 ```
 
-Biological observations are rarely independent: species share evolutionary history along a phylogeny, clinical patients are measured repeatedly over time, and ecological plots are spatially structured with overdispersed species counts. `autoGLM` incorporates all three dependence structures natively inside `gselect()`.
+Biological observations are rarely independent: species share evolutionary history along a phylogeny, clinical patients are measured repeatedly over time, and ecological plots are spatially structured with overdispersed species counts. `autoGLM` incorporates all three dependence structures natively via `autopgls()`, `autogee()`, `autopgee()`, `autopglmm()`, `autoglm()`, and the unified `autoreg()` dispatcher.
 
 ## 1. Phylogenetic GLS with Automatic REML Pagel's $\lambda$
 
-Ignoring shared evolutionary ancestry under ordinary least squares (OLS) causes severe pseudoreplication. Passing an `ape::phylo` tree to `gselect(..., phylo = tree, phylo_model = "lambda")` automatically profiles Pagel's $\lambda \in [0, 1]$ by exact Gaussian REML, computes the Cholesky whitener $L^{-1}$, and carries out exact best subset selection and exact conditional selective inference in whitened coordinates.
+Ignoring shared evolutionary ancestry under ordinary least squares (OLS) causes severe pseudoreplication. Passing an `ape::phylo` tree to `autopgls(..., phylo = tree, phylo_model = "lambda")` (or `autoreg(...)`) automatically profiles Pagel's $\lambda \in [0, 1]$ by exact Gaussian REML, computes the Cholesky whitener $L^{-1}$, and carries out exact best subset selection and exact conditional selective inference in whitened coordinates.
 
 Here we analyse log gestation length (`GL`) across $n = 91$ carnivore species from `ape::carnivora`:
 
@@ -41,9 +41,9 @@ X <- log(as.matrix(dc[, c("FW", "SW", "FB", "SB", "LS")]))
 colnames(X) <- c("log_FW", "log_SW", "log_FB", "log_SB", "log_LS")
 y <- log(dc$GL)
 
-fit_ols  <- gselect(X, y, exact = TRUE, ic = "support", keep_data = TRUE)
-fit_pgls <- gselect(X, y, phylo = tree, phylo_model = "lambda",
-                    exact = TRUE, ic = "support", keep_data = TRUE)
+fit_ols  <- autoglm(X, y, exact = TRUE, ic = "support", keep_data = TRUE)
+fit_pgls <- autopgls(X, y, phylo = tree, phylo_model = "lambda",
+                     exact = TRUE, ic = "support", keep_data = TRUE)
 
 cat("OLS selected :", paste(fit_ols$selected, collapse = ", "), "\n")
 cat(sprintf("PGLS (REML Pagel's lambda = %.3f) selected: %s\n",
@@ -70,8 +70,8 @@ X_cl[, 1:6] <- X_cl[rep(seq(1, n, by = m_cl), each = m_cl), 1:6]
 u_cl <- rnorm(K, sd = sqrt(0.6))[cl]
 y_cl <- 1.1 * X_cl[, 1] - 0.9 * X_cl[, 7] + u_cl + rnorm(n, sd = sqrt(0.4))
 
-fit_naive <- gselect(X_cl, y_cl, ic = "support", exact = FALSE, ncores = 2)
-fit_gee   <- gselect(X_cl, y_cl, cluster = cl, corstr = "exchangeable",
+fit_naive <- autoglm(X_cl, y_cl, ic = "support", exact = FALSE, ncores = 2)
+fit_gee   <- autogee(X_cl, y_cl, cluster = cl, corstr = "exchangeable",
                      cluster_adjust = TRUE, ic = "support", exact = FALSE,
                      keep_data = TRUE, ncores = 2)
 
@@ -100,7 +100,7 @@ env_grp <- c("SubsDens", "WatrCont",
              rep("Topo", sum(grepl("^Topo", colnames(X_env)))))
 W_sp   <- as.matrix(mite.pcnm[, 1:4])
 
-fit_mite <- gselect(cbind(X_env, W_sp), Y_mite,
+fit_mite <- autoglm(cbind(X_env, W_sp), Y_mite,
                     family = nbinom2(), # automatic per-species NB2 theta
                     group = c(env_grp, colnames(W_sp)),
                     always = colnames(W_sp),

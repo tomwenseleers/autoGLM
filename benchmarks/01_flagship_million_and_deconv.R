@@ -55,7 +55,7 @@ mill_rows <- list()
 for (crit in c("prediction", "support", "fdr", "gic")) {
   gc(FALSE)
   t0 <- proc.time()[3L]
-  fit <- gselect(X, y, family = gaussian(), intercept = FALSE,
+  fit <- autoglm(X, y, family = gaussian(), intercept = FALSE,
                  ic = crit, max_groups = 120L, screen_k = 200L,
                  max_isis = 4L, pair_swaps = FALSE, keep_data = FALSE,
                  ncores = 8L)
@@ -94,7 +94,7 @@ true226 <- multi226$active
 for (crit in c("support", "prediction", "fdr")) {
   gc(FALSE)
   t0 <- proc.time()[3L]
-  f_d <- gselect(multi226$X, multi226$Y, family = poisson("identity"),
+  f_d <- autoglm(multi226$X, multi226$Y, family = poisson("identity"),
                  intercept = FALSE, nonnegative = TRUE, ic = crit, ncores = 8L)
   el <- proc.time()[3L] - t0
   m_ex <- metrics_support(f_d$support, true226, 10000L, tol_pos = 0L)
@@ -126,7 +126,7 @@ true550 <- multi550$active
 for (crit in c("support", "prediction")) {
   gc(FALSE)
   t0 <- proc.time()[3L]
-  f_550 <- gselect(X550, Y550, family = poisson("identity"),
+  f_550 <- autoglm(X550, Y550, family = poisson("identity"),
                    intercept = FALSE, nonnegative = TRUE, ic = crit, ncores = 8L)
   el <- proc.time()[3L] - t0
   m_ex <- metrics_support(f_550$support, true550, 10000L, tol_pos = 0L)

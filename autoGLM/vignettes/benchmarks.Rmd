@@ -47,7 +47,7 @@ After frequency, Hardy–Weinberg and LD filtering, the two-bit PLINK file conta
 With the outcome vector `y` and the ten-column matrix `pcs` in the order of `founders.fam`, the quantitative fit is
 
 ```r
-fit <- autoGLM::gselect(
+fit <- autoGLM::autoglm(
   "founders.bed", y, family = gaussian(), covariates = pcs,
   ic = "support", alpha = 0.05, max_groups = 128L,
   screen_k = 1024L, max_isis = 5L, ncores = 12L, keep_data = FALSE
@@ -126,7 +126,7 @@ and 2,786,000 null draws completed successfully.
 ![Observed rejection rates and pointwise 95% intervals across 15 families. A shows one prespecified null group. B and C show the probability of any false rejection after selecting from six null candidates using one split and three folds.](figures/holdout_calibration.png){width=100%}
 
 **What changes when the data choose the subset?** We ran
-[`gselect_holdout()`](https://tomwenseleers.github.io/autoGLM/reference/gselect_holdout.html)
+[`autoreg_holdout()`](https://tomwenseleers.github.io/autoGLM/reference/autoreg_holdout.html)
 on another 15,000 data sets. Each had one mandatory effect, six correlated
 null candidates and 300 observations. AIC selected a subset on 200 rows.
 We tested each selected group on the remaining 100 using Holm adjustment,

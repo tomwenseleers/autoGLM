@@ -45,5 +45,7 @@ coefficients to a named numeric vector (default \code{TRUE}).}
 }
 \description{
 Standard S3 extractor and display methods for fitted \code{"autoreg"}
-objects returned by \code{\link{gselect}} or \code{\link{gselect_formula}}.
+objects returned by \code{\link{autoreg}}, \code{\link{autoglm}}, or their
+specialised wrappers (\code{\link{autogls}}, \code{\link{autopgls}},
+\code{\link{autogee}}, \code{\link{autopgee}}).
 }

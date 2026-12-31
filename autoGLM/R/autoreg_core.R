@@ -1,152 +1,9 @@
-#' Unified Best Subset and Best Subset of Groups Selection for GLMs, GLS, and GEE
-#'
-#' Fits \eqn{L_0}-penalised best subset selection and best subset of groups
-#' selection across univariate and multivariate generalised linear models,
-#' generalised least squares (including phylogenetic GLS with automatic Pagel's
-#' \eqn{\lambda} profiling), and generalised estimating equations (including
-#' clustered and phylogenetic GEEs) in a single adaptive pass.
-#'
-#' All regression families share ONE Fisher-information penalised-deviance
-#' objective:
-#' \deqn{\mathcal{Q}_\bullet(S, B) = \sum_{k=1}^m \frac{D_k(Y_{\cdot k}, \widehat\mu_{\cdot k}(B))}{\phi_k} + \mathcal{P}_\bullet(S),}
-#' targeting either \strong{minimax predictive risk} (\code{ic = "prediction"}),
-#' \strong{FWER-calibrated support recovery} (\code{ic = "support"}), or
-#' \strong{FDR-calibrated support recovery} (\code{ic = "fdr"}).
-#'
-#' For ultrahigh-dimensional dense designs (\eqn{p \gg n}, up to \eqn{p = 10^6}),
-#' \code{gselect()} automatically runs OpenMP-parallelised Iterative Sure
-#' Independence Screening (ISIS) alternating exact residual screening with
-#' compiled C++17 active-set splicing until no outside group can improve
-#' \eqn{\mathcal{Q}_\bullet}. For large sparse nonnegative identity-link
-#' deconvolution (\code{dgCMatrix} with \code{nonnegative = TRUE}, e.g.
-#' \eqn{10{,}000 \times 10{,}000 \times 550} GC/MS), it automatically dispatches
-#' to the lock-free channel-parallel OpenMP sparse coordinate solver optimising
-#' the identical objective.
-#'
-#' @param X Design matrix (\code{n x p}), either a dense numeric \code{matrix},
-#'   a sparse \code{Matrix::dgCMatrix}, or a character path / prefix to a
-#'   2-bit PLINK 1.9 binary genotype file (\code{.bed}/\code{.bim}/\code{.fam};
-#'   triggers zero-expansion out-of-core OpenMP 2-bit ISIS multilocus GWAS). Do
-#'   not include a manual intercept column if \code{intercept = TRUE}.
-#' @param y Response: numeric vector of length \code{n}, numeric matrix
-#'   (\code{n x m}) for multichannel/multivariate outcomes, factor or count
-#'   matrix for \code{\link{multinomial}()}, or \code{survival::Surv(time, status)}
-#'   (or 2-column \code{cbind(time, status)}) for \code{\link{cox}()}.
-#'   May be \code{NULL} when \code{X} is a PLINK \code{.bed} path with a
-#'   phenotype in column 6 of the \code{.fam} file.
-#' @param family GLM family object/name (\code{gaussian()}, \code{poisson()},
-#'   \code{binomial()}, \code{Gamma("log")}, \code{inverse.gaussian()},
-#'   \code{quasipoisson()}, \code{quasibinomial()}), or
-#'   \code{\link{nbinom2}()} / \code{\link{nb}()}, \code{\link{nbinom1}()},
-#'   \code{\link{beta_family}()}, \code{\link{betabinomial}()},
-#'   \code{\link{tweedie}()}, \code{\link{multinomial}()},
-#'   \code{\link{cox}()}, \code{\link{zip}()}, \code{\link{zinb}()},
-#'   \code{\link{dirichlet_multinomial}()} / \code{\link{dm}()},
-#'   \code{\link{student_t}()}, or \code{\link{tobit}()}.
-#'   Missing values (\code{NA}) in \code{y} (both univariate and multichannel
-#'   response matrices) are handled natively without dropping partially observed
-#'   multichannel rows.
-#' @param group Optional length-\code{p} vector (integer, character, or factor)
-#'   assigning predictor columns to selectable groups. Columns sharing a label
-#'   enter or leave the model jointly. Defaults to one group per column.
-#' @param grouped Logical; for multichannel outcomes (\eqn{m > 1}), select
-#'   predictor groups jointly across all \eqn{m} channels (\code{TRUE}, default)
-#'   or independently per outcome column (\code{FALSE}).
-#' @param always Optional integer indices or column names of predictors that
-#'   must always remain in the model unpenalised (in addition to any intercept).
-#' @param intercept Logical; include an unpenalised intercept (default
-#'   \code{TRUE}; automatically \code{FALSE} for Cox models).
-#' @param nonnegative Logical; constrain selectable coefficients to be
-#'   nonnegative (\eqn{\beta_j \ge 0}; mandatory/intercept terms stay signed).
-#' @param weights Optional positive observation weights (length \code{n} or
-#'   \code{n x m}; for binomial proportions, pass trial totals here).
-#' @param offset Optional numeric offset on the link scale (scalar, length
-#'   \code{n}, or \code{n x m}).
-#' @param dispersion Optional positive dispersion scalar or length-\code{m}
-#'   vector. Leave \code{NULL} to fix at 1 for Poisson/binomial/NB2/multinomial/Cox
-#'   and estimate automatically for Gaussian/Gamma/IG/quasi models.
-#' @param ic Information criterion: \code{"prediction"} (minimax risk, default),
-#'   \code{"support"} (FWER-calibrated support recovery), \code{"fdr"}
-#'   (FDR-calibrated ABDJ/SLOPE hierarchy), or classical \code{"gic"},
-#'   \code{"bic"}, \code{"ebic"}, \code{"aic"}, \code{"custom"}.
-#' @param alpha Nominal FWER (\code{ic = "support"}) or FDR (\code{ic = "fdr"})
-#'   level in \code{(0, 1)} (default \code{0.05}).
-#' @param custom_penalty Optional per-group penalty vector when
-#'   \code{ic = "custom"}.
-#' @param cov Optional \code{n x n} residual covariance matrix for GLS.
-#' @param prec Optional \code{n x n} residual precision matrix for GLS.
-#' @param phylo Optional \code{ape::phylo} tree for Phylogenetic GLS
-#'   (Gaussian) or Phylogenetic GEE (non-Gaussian).
-#' @param phylo_model Phylogenetic correlation model: \code{"lambda"} (Pagel's
-#'   \eqn{\lambda}, default), \code{"brownian"}, or \code{"ou"}.
-#' @param phylo_param Optional parameter for \code{phylo_model}; leave
-#'   \code{NULL} with \code{"lambda"} to estimate Pagel's \eqn{\lambda} by REML.
-#' @param cluster Optional length-\code{n} cluster/subject factor or integer ID
-#'   for GEE marginal models.
-#' @param corstr Working correlation for GEE: \code{"independence"},
-#'   \code{"exchangeable"}, \code{"ar1"}, or \code{"phylo"}.
-#' @param rho Optional fixed GEE correlation parameter (estimated automatically
-#'   by method of moments when \code{NULL}).
-#' @param cluster_adjust Logical; adjust GEE penalties using cluster sandwich
-#'   variance inflation (default \code{TRUE} when \code{cluster} is supplied).
-#' @param max_groups Maximum number of selectable groups allowed in the model.
-#' @param exact Logical or \code{"auto"}; use exact exhaustive enumeration for
-#'   small problems (\code{TRUE}, or \code{"auto"} when \eqn{G \le 10} and
-#'   Gaussian/GLM). Required for exact quadratic-ray \code{\link{selective_inference}}.
-#' @param screen_k Maximum number of candidate groups carried in each ISIS
-#'   working pool when \eqn{G} is large (default \code{min(G, max(120L, 4L * max_groups))}).
-#' @param max_isis Maximum outer ISIS re-screening rounds (default \code{5L}).
-#' @param pair_swaps Logical; enable 2-group combinatorial moves (2-add and
-#'   1-out-2-in) to escape correlated suppressor traps (default \code{TRUE}
-#'   when working pool \eqn{\le 120}).
-#' @param ncores Positive integer number of OpenMP threads. Defaults to all
-#'   physical cores (capped at 2 during \code{R CMD check}).
-#' @param keep_data Logical; retain training design/response in the fitted
-#'   object for \code{\link{selective_inference}} or \code{\link{sandwich_inference}}
-#'   (default \code{FALSE} for large \eqn{p > 2000} to save RAM).
-#' @param max_irls Maximum IRLS iterations per active-set refit (default \code{25L}).
-#' @param tol Relative convergence tolerance (default \code{1e-7}).
-#' @param covariates Optional \code{n x q} numeric matrix/data frame of
-#'   unpenalised adjustment covariates (e.g., ancestry proportions \eqn{Q} from
-#'   \code{autoCluster::gcluster("cohort.bed", mode = "admixture")$Q}, principal
-#'   components, age, or batch) forced into the model alongside the intercept.
-#' @param ordered In grouped sparse deconvolution with adjacent predictors
-#'   representing successive shifts of a kernel, restrict joint shift and
-#'   collapse refits to predictors that overlap the trial window directly.
-#'   The trial window includes the full supports of both proposed shifts.
-#'   Other predictors remain in the mean. The test includes every affected
-#'   row. For example, use \code{ordered = TRUE} for a banded matrix of
-#'   translated peak shapes. The default is \code{FALSE}.
-#' @param staged_background Logical. In sparse grouped, nonnegative
-#'   Poisson deconvolution with an identity link, use the mandatory columns
-#'   to estimate the background from observations without significant excess
-#'   counts. If the original background underfits those observations, repeat
-#'   selection with this estimate held fixed, then jointly refit the selected
-#'   columns and the background. Requires multiple responses, a common
-#'   dispersion, constant positive weights and a full-rank nonnegative
-#'   background design. Both the individual excess test and the median
-#'   excess test on the retained rows use a one-sided scaled Poisson
-#'   deviance threshold of \code{log(n)}. This option is intended for
-#'   initialising a subsequent deconvolution. The second support can have
-#'   a higher objective for the preliminary design. Other fits are unchanged.
-#'   Defaults to \code{FALSE}. In sparse fits the returned
-#'   \code{staged_background} indicates whether selection was repeated.
-#' @param scale_X Logical; internally centre/scale dense continuous columns
-#'   before fitting and back-transform coefficients to the original scale
-#'   (default \code{FALSE}).
-#' @param separation_guard Separation safeguard for binary/count GLMs:
-#'   \code{"none"} (default), \code{"auto"}, or \code{"firth"}.
-#' @param disp_X Optional covariate-dependent dispersion design matrix.
-#' @param Z_zi Optional covariate-dependent zero-inflation design matrix.
-#' @param parent_map Optional named list mapping higher-order interaction
-#'   group labels to required parent main-effect labels (strong marginality).
-#' @return An object of class \code{"autoreg"} containing fitted
-#'   \code{coefficients}, \code{selected} group names, \code{support} indices,
-#'   \code{deviance}, \code{penalty}, \code{objective}, \code{dispersion},
-#'   \code{eta}, \code{fitted.values}, and diagnostic metadata.
-#' @aliases auto_select
-#' @export
-gselect <- function(X, y = NULL, family = stats::gaussian(),
+# =============================================================================
+# autoreg_core.R — Unified Internal Selection & Fitting Engine (.autoreg_core)
+# Dispatched by autoreg(), autoglm(), autogls(), autopgls(), autogee(),
+# autopgee(), autoglmm(), autopglmm(), autoglm_many(), and autoreg_holdout().
+# =============================================================================
+.autoreg_core <- function(X, y = NULL, family = stats::gaussian(),
                     group = NULL, grouped = TRUE, always = NULL,
                     intercept = TRUE, nonnegative = FALSE,
                     weights = NULL, offset = NULL, dispersion = NULL,
@@ -179,7 +36,7 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
       screen_k = screen_k, max_isis = max_isis, pair_swaps = pair_swaps,
       ncores = ncores, keep_data = keep_data, max_irls = max_irls, tol = tol,
       covariates = covariates, staged_background = staged_background,
-      ordered = ordered, model_label = "gselect", extra_class = NULL,
+      ordered = ordered, model_label = "autoreg", extra_class = NULL,
       call_obj = match.call()
     ))
   }
@@ -200,7 +57,7 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
     if (is_10x_path) {
       X <- read_10x(X)
     } else {
-      return(.gselect_plink(
+      return(.autoreg_plink(
         prefix = X, y = y, covariates = covariates, family = family,
         group = group, grouped = grouped, always = always,
         intercept = intercept, nonnegative = nonnegative,
@@ -238,7 +95,7 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
 
   # Dispatch harmonised extended families (ZIP, ZINB, DM, Student-t, Tobit)
   if (!is.function(family) && !is.null(attr(family, "aglm_ext"))) {
-    return(.gselect_extended(
+    return(.autoreg_extended(
       X = X, y = y, family = family,
       group = group, grouped = grouped, always = always,
       intercept = intercept, nonnegative = nonnegative,
@@ -520,111 +377,6 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
     }
   }
 
-  # Estimate pilot dispersion phi (and NB2 size theta if auto)
-  nu_df <- Inf
-  if (!is.null(dispersion)) {
-    phi <- rep_len(as.numeric(dispersion), m)
-  } else if (fspec$known_phi) {
-    phi <- rep(1.0, m)
-  } else if (fspec$id == 0L && fspec$link_id == 0L) {
-    # Gaussian dispersion estimation (respecting observation weights / masked NA cells!)
-    has_var_wt <- any(wt != 1.0)
-    if (!is_sparse && p_work <= 0.75 * n && p_work <= 500L) {
-      if (!has_var_wt) {
-        qrX <- qr(X_work)
-        if (qrX$rank == p_work && (n - p_work) >= 5L) {
-          R_full <- as.matrix(qr.resid(qrX, Y_fit - O_fit))
-          nu_df <- n - p_work
-          phi <- pmax(1e-10, colSums(R_full^2) / nu_df)
-        } else {
-          phi <- pmax(1e-10, apply(Y_fit - O_fit, 2L, stats::var))
-        }
-      } else {
-        phi <- numeric(m)
-        for (c in seq_len(m)) {
-          wc <- wt[, min(c, ncol(wt))]
-          ok_c <- wc > 0
-          df_c <- sum(ok_c) - p_work
-          if (df_c >= 5L) {
-            sw <- sqrt(wc[ok_c])
-            qrXc <- qr(X_work[ok_c, , drop = FALSE] * sw)
-            if (qrXc$rank == p_work) {
-              rc <- qr.resid(qrXc, (Y_fit[ok_c, c] - O_fit[ok_c, c]) * sw)
-              phi[c] <- max(1e-10, sum(rc^2) / df_c)
-              nu_df <- min(nu_df, df_c)
-              next
-            }
-          }
-          yc <- Y_fit[ok_c, c] - O_fit[ok_c, c]
-          phi[c] <- max(1e-10, if (length(yc) > 1L) stats::var(yc) else 1.0)
-        }
-      }
-    } else {
-      # High-dimensional initial scale estimate (refined via refitted residual after screening)
-      phi <- numeric(m)
-      for (c in seq_len(m)) {
-        wc <- wt[, min(c, ncol(wt))]
-        yc <- (Y_fit[, c] - O_fit[, c])[wc > 0]
-        s <- if (length(yc) > 1L) stats::var(yc) else 1.0
-        phi[c] <- if (is.finite(s) && s > 0) max(1e-10, s) else 1.0
-      }
-    }
-  } else {
-    # Gamma / IG / quasi pilot dispersion
-    phi <- rep(1.0, m)
-    if (!is_sparse && p_work <= 0.6 * n && p_work <= 200L) {
-      for (c in seq_len(m)) {
-        fit0 <- suppressWarnings(tryCatch(
-          stats::glm.fit(X_work, Y_fit[, c], weights = wt[, min(c, ncol(wt))],
-                         offset = O_fit[, c], family = fspec$f, intercept = FALSE),
-          error = function(e) NULL
-        ))
-        if (!is.null(fit0) && fit0$converged && fit0$df.residual >= 3L) {
-          vm <- pmax(1e-12, fspec$f$variance(fit0$fitted.values))
-          v <- sum(wt[, min(c, ncol(wt))] * (Y_fit[, c] - fit0$fitted.values)^2 / vm) / fit0$df.residual
-          if (is.finite(v) && v > 0) phi[c] <- if (fspec$quasi) max(1.0, v) else max(1e-8, v)
-        }
-      }
-    }
-  }
-
-  theta <- rep(fspec$theta, m)
-  if (fspec$id == 5L && fspec$auto_theta) {
-    for (c in seq_len(m)) {
-      wc <- wt[, min(c, ncol(wt))]
-      if (!is_sparse && p_work <= 0.6 * n && p_work <= 150L) {
-        fp <- suppressWarnings(tryCatch(
-          autoglm_fit(X_work, Y_fit[, c], family = stats::poisson(fspec$link),
-                      weights = wc, offset = O_fit[, c], add_intercept = FALSE,
-                      ncores = ncores, compute_vcov = FALSE),
-          error = function(e) NULL
-        ))
-        mu0 <- if (!is.null(fp) && fp$converged) fp$fitted.values else rep(max(1e-4, mean(Y_fit[, c])), n)
-      } else {
-        mu0 <- rep(max(1e-4, mean(Y_fit[, c])), n)
-      }
-      nuis <- .profile_family_nuisance(Y_fit[, c], mu0, wc, fspec, phi[c], theta[c], ncores)
-      theta[c] <- nuis$theta
-    }
-  } else if (fspec$id %in% c(8L, 9L, 10L, 11L)) {
-    phi <- rep(fspec$phi_init, m)
-    if (is.null(dispersion) && !is_sparse && p_work <= 0.6 * n && p_work <= 150L && ic != "none") {
-      for (c in seq_len(m)) {
-        wc <- wt[, min(c, ncol(wt))]
-        fp <- tryCatch(
-          autoglm_fit(X_work, Y_fit[, c], family = family,
-                      weights = wc, offset = O_fit[, c], add_intercept = FALSE,
-                      ncores = ncores, compute_vcov = FALSE),
-          error = function(e) NULL
-        )
-        if (!is.null(fp)) {
-          phi[c] <- fp$dispersion
-          if (!is.null(fp$theta)) theta[c] <- fp$theta
-        }
-      }
-    }
-  }
-
   # Effective group df and max_groups
   group_sizes <- if (G > 0L) tabulate(group_id_work[group_id_work > 0L], nbins = G) else integer(0)
   m_eff <- if (fspec$id == 6L) max(1L, m - 1L) else if (grouped) m else 1L
@@ -643,7 +395,8 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
 
   # ============================================================================
   # DISPATCH 0: Ultra-Fast Unpenalised GLM / GLS Engine (ic == "none")
-  # Directly invokes compiled cache-blocked OpenMP fast_glm_dense/sparse_cpp!
+  # Directly invokes compiled cache-blocked OpenMP fast_glm_dense/sparse_cpp
+  # before any pilot dispersion / QR / penalty setup!
   # ============================================================================
   if (ic == "none" && m == 1L && !is_gee && !nonnegative &&
       fspec$id %in% c(0L, 1L, 2L, 3L, 4L, 5L, 8L, 9L, 10L, 11L)) {
@@ -722,6 +475,125 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
       elapsed = as.numeric(proc.time()[3L] - t0),
       call = match.call()
     ), class = "autoreg"))
+  }
+
+  # Estimate pilot dispersion phi (and NB2 size theta if auto)
+  nu_df <- Inf
+  if (!is.null(dispersion)) {
+    phi <- rep_len(as.numeric(dispersion), m)
+  } else if (fspec$known_phi) {
+    phi <- rep(1.0, m)
+  } else if (fspec$id == 0L && fspec$link_id == 0L) {
+    # Gaussian dispersion estimation (OpenMP Cholesky fast path for univariate n > 500!)
+    has_var_wt <- any(wt != 1.0)
+    if (!is_sparse && p_work <= 0.75 * n && p_work <= 500L) {
+      if (m == 1L) {
+        fg0 <- tryCatch(
+          autoglm_fit(X_work, as.numeric(Y_fit[, 1L]), family = stats::gaussian(),
+                      weights = as.numeric(wt[, 1L]), offset = as.numeric(O_fit[, 1L]),
+                      add_intercept = FALSE, ncores = ncores, compute_vcov = FALSE),
+          error = function(e) NULL
+        )
+        if (!is.null(fg0) && fg0$rank == p_work && fg0$df.residual >= 5L && is.finite(fg0$dispersion)) {
+          nu_df <- fg0$df.residual
+          phi <- max(1e-10, fg0$dispersion)
+        } else {
+          yc <- (Y_fit[, 1L] - O_fit[, 1L])[wt[, 1L] > 0]
+          phi <- max(1e-10, if (length(yc) > 1L) stats::var(yc) else 1.0)
+        }
+      } else if (!has_var_wt) {
+        qrX <- qr(X_work)
+        if (qrX$rank == p_work && (n - p_work) >= 5L) {
+          R_full <- as.matrix(qr.resid(qrX, Y_fit - O_fit))
+          nu_df <- n - p_work
+          phi <- pmax(1e-10, colSums(R_full^2) / nu_df)
+        } else {
+          phi <- pmax(1e-10, apply(Y_fit - O_fit, 2L, stats::var))
+        }
+      } else {
+        phi <- numeric(m)
+        for (c in seq_len(m)) {
+          wc <- wt[, min(c, ncol(wt))]
+          ok_c <- wc > 0
+          df_c <- sum(ok_c) - p_work
+          if (df_c >= 5L) {
+            sw <- sqrt(wc[ok_c])
+            qrXc <- qr(X_work[ok_c, , drop = FALSE] * sw)
+            if (qrXc$rank == p_work) {
+              rc <- qr.resid(qrXc, (Y_fit[ok_c, c] - O_fit[ok_c, c]) * sw)
+              phi[c] <- max(1e-10, sum(rc^2) / df_c)
+              nu_df <- min(nu_df, df_c)
+              next
+            }
+          }
+          yc <- Y_fit[ok_c, c] - O_fit[ok_c, c]
+          phi[c] <- max(1e-10, if (length(yc) > 1L) stats::var(yc) else 1.0)
+        }
+      }
+    } else {
+      # High-dimensional initial scale estimate (refined via refitted residual after screening)
+      phi <- numeric(m)
+      for (c in seq_len(m)) {
+        wc <- wt[, min(c, ncol(wt))]
+        yc <- (Y_fit[, c] - O_fit[, c])[wc > 0]
+        s <- if (length(yc) > 1L) stats::var(yc) else 1.0
+        phi[c] <- if (is.finite(s) && s > 0) max(1e-10, s) else 1.0
+      }
+    }
+  } else {
+    # Gamma / IG / quasi pilot dispersion (using compiled OpenMP autoglm_fit!)
+    phi <- rep(1.0, m)
+    if (!is_sparse && p_work <= 0.6 * n && p_work <= 200L) {
+      for (c in seq_len(m)) {
+        wc <- wt[, min(c, ncol(wt))]
+        fit0 <- suppressWarnings(tryCatch(
+          autoglm_fit(X_work, as.numeric(Y_fit[, c]), family = family,
+                      weights = as.numeric(wc), offset = as.numeric(O_fit[, c]),
+                      add_intercept = FALSE, ncores = ncores, compute_vcov = FALSE),
+          error = function(e) NULL
+        ))
+        if (!is.null(fit0) && fit0$converged && fit0$df.residual >= 3L && is.finite(fit0$dispersion) && fit0$dispersion > 0) {
+          phi[c] <- if (fspec$quasi) max(1.0, fit0$dispersion) else max(1e-8, fit0$dispersion)
+        }
+      }
+    }
+  }
+
+  theta <- rep(fspec$theta, m)
+  if (fspec$id == 5L && fspec$auto_theta) {
+    for (c in seq_len(m)) {
+      wc <- wt[, min(c, ncol(wt))]
+      if (!is_sparse && p_work <= 0.6 * n && p_work <= 150L) {
+        fp <- suppressWarnings(tryCatch(
+          autoglm_fit(X_work, Y_fit[, c], family = stats::poisson(fspec$link),
+                      weights = wc, offset = O_fit[, c], add_intercept = FALSE,
+                      ncores = ncores, compute_vcov = FALSE),
+          error = function(e) NULL
+        ))
+        mu0 <- if (!is.null(fp) && fp$converged) fp$fitted.values else rep(max(1e-4, mean(Y_fit[, c])), n)
+      } else {
+        mu0 <- rep(max(1e-4, mean(Y_fit[, c])), n)
+      }
+      nuis <- .profile_family_nuisance(Y_fit[, c], mu0, wc, fspec, phi[c], theta[c], ncores)
+      theta[c] <- nuis$theta
+    }
+  } else if (fspec$id %in% c(8L, 9L, 10L, 11L)) {
+    phi <- rep(fspec$phi_init, m)
+    if (is.null(dispersion) && !is_sparse && p_work <= 0.6 * n && p_work <= 150L && ic != "none") {
+      for (c in seq_len(m)) {
+        wc <- wt[, min(c, ncol(wt))]
+        fp <- tryCatch(
+          autoglm_fit(X_work, Y_fit[, c], family = family,
+                      weights = wc, offset = O_fit[, c], add_intercept = FALSE,
+                      ncores = ncores, compute_vcov = FALSE),
+          error = function(e) NULL
+        )
+        if (!is.null(fp)) {
+          phi[c] <- fp$dispersion
+          if (!is.null(fp$theta)) theta[c] <- fp$theta
+        }
+      }
+    }
   }
 
   # GEE cluster inflation factors
@@ -1263,32 +1135,4 @@ gselect <- function(X, y = NULL, family = stats::gaussian(),
     elapsed = as.numeric(proc.time()[3L] - t0),
     call = match.call()
   ), class = "autoreg")
-}
-
-#' @rdname gselect
-#' @export
-auto_select <- gselect
-
-#' Formula Interface for autoGLM
-#'
-#' Automatically groups multi-column factor contrasts and spline/polynomial
-#' basis terms into predictor groups so entire formula terms enter or leave the
-#' model jointly.
-#'
-#' @param formula A standard R model formula (supports multivariate responses
-#'   via \code{cbind(y1, y2) ~ ...}, \code{Surv(time, status) ~ ...}, and
-#'   \code{offset(...)}).
-#' @param data Data frame containing variables in \code{formula}.
-#' @param always Optional character vector of formula term labels to force into
-#'   the model unpenalised.
-#' @param ... Additional arguments passed directly to \code{\link{gselect}}.
-#' @return An object of class \code{"autoreg"} with stored \code{terms} and
-#'   \code{xlevels} for \code{predict(..., newdata = df)}.
-#' @export
-gselect_formula <- function(formula, data, always = NULL, ...) {
-  .fit_formula_model(
-    formula = formula, data = data, always = always,
-    model_label = "gselect", extra_class = NULL,
-    call_obj = match.call(), ...
-  )
 }

@@ -51,7 +51,7 @@ design matrix with \code{\link[Matrix]{sparse.model.matrix}} (default \code{FALS
 \item{ncores}{Number of OpenMP threads.}
 
 \item{...}{Additional arguments passed to \code{\link{autoglm_fit}} or
-\code{\link{gselect}}.}
+\code{\link{autoglm}}.}
 }
 \value{
 A list with \code{results} (tidy data frame with \code{outcome},

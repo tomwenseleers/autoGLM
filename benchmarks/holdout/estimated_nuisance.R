@@ -8,7 +8,7 @@ check_pilot <- function(name, reps = 1000L, B = 199L, ncores = 4L) {
   X <- cbind(nuisance = runif(n, -1, 1), candidate = rnorm(n))
   sims <- vapply(seq_len(reps), function(i) {
     y <- sample_null(name, X[, 1L])
-    z <- gselect_holdout(X, y, family, always = 1L, keep_fits = TRUE,
+    z <- autoreg_holdout(X, y, family, always = 1L, keep_fits = TRUE,
                          ic = "custom", custom_penalty = 0, validation = 321:480,
                          B = B, seed = 21713L + i, ncores = ncores)
     fit <- z$fits[[1L]]

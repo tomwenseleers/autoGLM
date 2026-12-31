@@ -52,7 +52,7 @@ A list with \code{unit_price} (length-\code{G} base per-group
 \description{
 Computes per-group and cardinality-dependent complexity penalties on the
 scaled deviance scale (\eqn{2 \times} negative log-likelihood / \eqn{\phi})
-for all criteria unified in \code{\link{gselect}}.
+for all criteria unified in \code{\link{autoreg}} and \code{\link{autoglm}}.
 }
 \details{
 \describe{
@@ -75,6 +75,6 @@ for all criteria unified in \code{\link{gselect}}.
 }
 
 These penalties guide selection. To obtain group p-values after selection,
-use \code{\link{gselect_holdout}} or \code{\link{validate_groups}}
+use \code{\link{autoreg_holdout}} or \code{\link{validate_groups}}
 with \code{method = "auto"} and independent validation observations.
 }

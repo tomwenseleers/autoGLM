@@ -7,7 +7,7 @@ articles:
   glmm-and-marginal-effects: glmm-and-marginal-effects.html
   inference: inference.html
   phylo-and-gee: phylo-and-gee.html
-last_built: 2026-12-31T11:39Z
+last_built: 2026-12-31T12:32Z
 urls:
   reference: https://tomwenseleers.github.io/autoGLM/reference
   article: https://tomwenseleers.github.io/autoGLM/articles

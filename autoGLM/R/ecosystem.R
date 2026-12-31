@@ -36,7 +36,8 @@ NULL
 #' @export
 coef.autoglm <- function(object, shrink = FALSE, drop = TRUE, ...) {
   B <- coef.autoreg(object, shrink = shrink)
-  if (isTRUE(drop) && object$m == 1L && (is.matrix(B) || inherits(B, "Matrix"))) {
+  if (isTRUE(drop) && object$m == 1L &&
+      (is.matrix(B) || (inherits(B, "Matrix") && nrow(B) <= 5000L))) {
     v <- as.numeric(B[, 1L])
     names(v) <- rownames(B)
     return(v)
@@ -49,7 +50,7 @@ coef.autoglm <- function(object, shrink = FALSE, drop = TRUE, ...) {
 #' Extracts the parameter variance-covariance matrix on the model scale
 #' (\code{"model"}, inverse Fisher / GLS information), cluster- or HC-robust
 #' sandwich scale (\code{"sandwich"}), or strictly valid post-selection holdout
-#' scale (\code{"holdout"}, when fitted via \code{\link{gselect_holdout}}).
+#' scale (\code{"holdout"}, when fitted via \code{\link{autoreg_holdout}}).
 #' Unselected zeroed coefficients carry \code{0} variance unless
 #' \code{active_only = TRUE}.
 #'
@@ -79,7 +80,7 @@ vcov.autoreg <- function(object, type = c("auto", "model", "sandwich", "holdout"
 
   if (type == "holdout") {
     if (is.null(object$vcov_holdout)) {
-      stop("No holdout covariance attached. Fit via gselect_holdout() or use type = 'model' / 'sandwich'.",
+      stop("No holdout covariance attached. Fit via autoreg_holdout() or use type = 'model' / 'sandwich'.",
            call. = FALSE)
     }
     V <- object$vcov_holdout
@@ -416,7 +417,7 @@ emm_basis.autoreg <- function(object, trms, xlev, grid,
   # Transparent post-selection note when in-sample selection occurred without holdout vcov
   if (!identical(object$ic, "none") && is.null(object$vcov_holdout) && is.null(vcov.)) {
     if (!isTRUE(getOption("autoGLM.quiet_post_selection", FALSE))) {
-      message("Note: emmeans SEs use the active selected support. For finite-sample valid post-selection CIs, fit via gselect_holdout() or force inferential terms via `always`.")
+      message("Note: emmeans SEs use the active selected support. For finite-sample valid post-selection CIs, fit via autoreg_holdout() or force inferential terms via `always`.")
     }
   }
 

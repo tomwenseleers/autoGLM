@@ -16,11 +16,14 @@ Phylogenetic / Clustered GEE (autopgee,
 GLS (autogls): dispatched when cov or
     prec is supplied.
 GLMs &amp;amp; High-Dimensional / Sparse / PLINK Selection
-    (autoglm, gselect): default for univariate
-    and multichannel GLMs across all 19 outcome families.
+    (autoglm): default for univariate and multichannel GLMs,
+    out-of-core 2-bit PLINK .bed GWAS, 10x single-cell sparse counts,
+    and sparse nonnegative multichannel deconvolution across all 19 outcome
+    families.
 Every returned object inherits from the unified base S3 class "autoreg"
 and integrates seamlessly with stats, emmeans,
-marginaleffects, DHARMa, and generics/broom.'><meta property="og:description" content='Single unified S3 generic spanning every regression family in autoGLM:
+marginaleffects, effects, DHARMa, and
+generics/broom.'><meta property="og:description" content='Single unified S3 generic spanning every regression family in autoGLM:
 GLMMs (autoglmm): dispatched automatically when
     a formula contains lme4-style random effects ((1 | g),
     (1 + x | g), (1 | a/b), (1 | a) + (1 | b)) or when
@@ -37,11 +40,14 @@ Phylogenetic / Clustered GEE (autopgee,
 GLS (autogls): dispatched when cov or
     prec is supplied.
 GLMs &amp;amp; High-Dimensional / Sparse / PLINK Selection
-    (autoglm, gselect): default for univariate
-    and multichannel GLMs across all 19 outcome families.
+    (autoglm): default for univariate and multichannel GLMs,
+    out-of-core 2-bit PLINK .bed GWAS, 10x single-cell sparse counts,
+    and sparse nonnegative multichannel deconvolution across all 19 outcome
+    families.
 Every returned object inherits from the unified base S3 class "autoreg"
 and integrates seamlessly with stats, emmeans,
-marginaleffects, DHARMa, and generics/broom.'></head><body>
+marginaleffects, effects, DHARMa, and
+generics/broom.'></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -97,11 +103,14 @@ marginaleffects, DHARMa, and generics/broom.'></head><body>
 <li><p><strong>GLS (<code><a href="autogls.html">autogls</a></code>):</strong> dispatched when <code>cov</code> or
     <code>prec</code> is supplied.</p></li>
 <li><p><strong>GLMs &amp; High-Dimensional / Sparse / PLINK Selection
-    (<code><a href="autoglm.html">autoglm</a></code>, <code><a href="gselect.html">gselect</a></code>):</strong> default for univariate
-    and multichannel GLMs across all 19 outcome families.</p></li>
+    (<code><a href="autoglm.html">autoglm</a></code>):</strong> default for univariate and multichannel GLMs,
+    out-of-core 2-bit PLINK <code>.bed</code> GWAS, 10x single-cell sparse counts,
+    and sparse nonnegative multichannel deconvolution across all 19 outcome
+    families.</p></li>
 </ul><p>Every returned object inherits from the unified base S3 class <code>"autoreg"</code>
 and integrates seamlessly with <code>stats</code>, <span class="pkg">emmeans</span>,
-<span class="pkg">marginaleffects</span>, <span class="pkg">DHARMa</span>, and <span class="pkg">generics</span>/<span class="pkg">broom</span>.</p>
+<span class="pkg">marginaleffects</span>, <span class="pkg">effects</span>, <span class="pkg">DHARMa</span>, and
+<span class="pkg">generics</span>/<span class="pkg">broom</span>.</p>
     </div>
 
     <div class="section level2">
@@ -144,7 +153,8 @@ and integrates seamlessly with <code>stats</code>, <span class="pkg">emmeans</sp
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>A model <code>formula</code>, dense numeric <code>matrix</code>, sparse
-<code>Matrix::dgCMatrix</code>, or 2-bit PLINK <code>.bed</code> path.</p></dd>
+<code>Matrix::dgCMatrix</code>, 10x single-cell path (<code>.mtx</code>/<code>.h5</code>/<code>.h5ad</code>),
+or 2-bit PLINK <code>.bed</code> path.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
@@ -198,7 +208,7 @@ and integrates seamlessly with <code>stats</code>, <span class="pkg">emmeans</sp
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
     <div class="dont-index"><p><code><a href="autoglm.html">autoglm</a></code>, <code><a href="autoglmm.html">autoglmm</a></code>,
   <code><a href="autopglmm.html">autopglmm</a></code>, <code><a href="autogls.html">autogls</a></code>, <code><a href="autopgls.html">autopgls</a></code>,
-  <code><a href="autogee.html">autogee</a></code>, <code><a href="autopgee.html">autopgee</a></code>, <code><a href="gselect.html">gselect</a></code>.</p></div>
+  <code><a href="autogee.html">autogee</a></code>, <code><a href="autopgee.html">autopgee</a></code>, <code><a href="autoreg_holdout.html">autoreg_holdout</a></code>.</p></div>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

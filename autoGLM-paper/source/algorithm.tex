@@ -115,7 +115,7 @@ Path~A solves every dense or general sparse problem across all eight likelihood 
   In ultrahigh-dimensional Gaussian problems ($p \gg n$) with unknown noise variance $\phi$, the pilot variance $\widehat\phi^{(0)} = \Var(Y)$ grossly overestimates the true noise variance $\sigma^2$, masking weaker true signals during round~1. \auto\ updates $\widehat\phi^{(t)} = \|Y - \widehat\eta^{(t)}\|_2^2 / \max(5, n - p_{\text{act}})$ on \emph{every} ISIS round and re-solves until $|\log(\widehat\phi^{(t)} / \widehat\phi^{(t-1)})| \le 0.03$ and the support stabilises with no outside group passing the Rao KKT screen.
 \end{enumerate}
 
-\begin{algbox}{1}{Unified ISIS + Active-Set Splicing (\code{gselect()}, Path A)}
+\begin{algbox}{1}{Unified ISIS + Active-Set Splicing (\code{autoglm()} / \code{autoreg()}, Path A)}
 \textbf{Input:} $X \in \R^{n\times p}$ (dense or \code{dgCMatrix}), response $Y$, family, groups $1..G$, mandatory $W$, criterion $\bullet \in \{\text{\code{"prediction"}}, \text{\code{"support"}}, \text{\code{"fdr"}}, \dots\}$, optional \code{phylo}/\code{cov}/\code{cluster}.
 \begin{enumerate}\setlength{\itemsep}{1.5pt}
   \item \textbf{Preprocess \& Whiten:} If GLS/Phylo-GLS, profile Pagel's $\widehat\lambda$ by REML (if needed), factor $V = L L^\top$, and replace $(X, Y, O) \leftarrow L^{-1}(X, Y, O)$. If GEE, order clusters, estimate $\widehat\rho$, and compute sandwich inflation $\widehat v_g$ \eqref{eq:gee_infl}. If NB2 with auto $\theta$, estimate $\widehat\theta_k$. Compute penalty $(\tau_g, \psi(s))$ via \code{select\_penalty()}.
@@ -137,7 +137,7 @@ Path~A solves every dense or general sparse problem across all eight likelihood 
 
 Mass spectrometry (GC/MS, LC/MS) and spectral unmixing pose a fundamentally different regime: $X \in \R_{\ge 0}^{n \times p}$ is a banded sparse point-spread-function (PSF) convolution matrix (\code{dgCMatrix}, e.g.\ $n = p = 10{,}000$, bandwidth $\approx 25$ scans, $\mathrm{nnz}(X) \approx 2.5\times 10^5$), $Y \in \mathbb{Z}_{\ge 0}^{n \times m}$ has $m = 226$ to $550$ mass channels, the true support contains $s \approx 1{,}000$ overlapping peaks (too large for dense Cholesky active-set refits!), adjacent dictionary columns have correlation $r > 0.95$, and the likelihood is identity-link Poisson (or Gaussian/NB2/Gamma) with $\beta_{j,k} \ge 0$.
 
-When \code{X} is a sparse \code{dgCMatrix}, \code{nonnegative = TRUE}, identity link is used, and $G > 200$, \code{gselect()} automatically dispatches to \code{sparse\_deconv\_cpp} (Algorithm~2), which optimises the \emph{exact same} objective $\Qobj_\bullet(S, B)$ in $O(\mathrm{nnz}(X)\cdot m)$ time per sweep:
+When \code{X} is a sparse \code{dgCMatrix}, \code{nonnegative = TRUE}, identity link is used, and $G > 200$, \code{autoglm()} (via \code{autoreg()}) automatically dispatches to \code{sparse\_deconv\_cpp} (Algorithm~2), which optimises the \emph{exact same} objective $\Qobj_\bullet(S, B)$ in $O(\mathrm{nnz}(X)\cdot m)$ time per sweep:
 
 \begin{algbox}{2}{Lock-Free Channel-Parallel Sparse Deconvolution (\code{sparse\_deconv\_cpp}, Path B)}
 \textbf{Input:} Sparse PSF $X \in \R_{\ge 0}^{n\times p}$ (\code{dgCMatrix}), counts $Y \in \R_{\ge 0}^{n\times m}$, offset $O$, family $\in \{\text{Poisson, Gaussian, NB2, Gamma}\}$ with identity link, penalties $(\tau_j, \psi(s))$.

@@ -1,14 +1,18 @@
 # autoGLM 0.2.0
 
-* **Package renamed to `autoGLM` with unified `autoreg()` dispatcher & base S3 class `"autoreg"`:**
+* **Package renamed to `autoGLM` with unified `autoreg()` dispatcher, base S3 class `"autoreg"`, and subsumed `autoglm()` / `autoreg_holdout()`:**
   Added unified S3 generic `autoreg()` plus discoverable task-specific wrappers
   `autoglm()`, `autoglmm()`, `autopglmm()`, `autogls()`, `autopgls()`,
   `autogee()`, and `autopgee()` (*Generalised linear [mixed] / GLS / GEE model
-  with automatic feature selection*). All model fits inherit from unified S3
-  base class `"autoreg"`, default to `ic = "prediction"` (or pass `ic = "none"`
-  / `select = FALSE` for ultra-fast unpenalised fits), and accept both standard
-  R formulas (`y ~ x1 * x2 + (1|g)`) and zero-formula-overhead dense/sparse/PLINK
-  matrix inputs.
+  with automatic feature selection*). Subsumed the former `gselect()` and
+  `gselect_formula()` entry points directly into `autoglm()` and `autoreg()`
+  (internal engine `.autoreg_core()` with identical zero-overhead speed across
+  dense GLMs, sparse deconvolution, 10x single-cell inputs, and 2-bit PLINK
+  `.bed` GWAS) and renamed `gselect_holdout()` to `autoreg_holdout()`. All
+  model fits inherit from unified S3 base class `"autoreg"`, default to
+  `ic = "prediction"` (or pass `ic = "none"` / `select = FALSE` for ultra-fast
+  unpenalised fits), and accept both standard R formulas (`y ~ x1 * x2 + (1|g)`)
+  and zero-formula-overhead dense/sparse/PLINK matrix inputs.
 * **Zero-copy OpenMP active-set splicing (`src/active_solver.cpp`) & fast non-Gaussian auto-exact dispatch:**
   Eliminated intermediate $n \times d$ copies inside EDF IRLS refits, added
   warm-started deterministic OpenMP batch evaluation across splicing candidates,

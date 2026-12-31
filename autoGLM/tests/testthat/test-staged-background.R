@@ -21,17 +21,17 @@ test_that("staging is opt-in and ineligible sparse fits are unchanged", {
   X[X < 1e-6] <- 0
   B <- cbind(1, seq(0, 1, length.out = n))
   y <- matrix(rpois(n * 3, 10 + 5 * B[, 2] + 3500 * X[, 45] + 580 * X[, 68]), n)
-  args <- list(X = methods::as(cbind(X, B), "dgCMatrix"), y = y, always = n + 1:2,
+  args <- list(x = methods::as(cbind(X, B), "dgCMatrix"), y = y, always = n + 1:2,
                family = poisson("identity"), intercept = FALSE, nonnegative = TRUE,
                exact = FALSE, ncores = 1L)
-  expect_error(do.call(gselect, c(args, list(staged_background = NA))), "staged_background")
+  expect_error(do.call(autoglm, c(args, list(staged_background = NA))), "staged_background")
   for (case in list(list(always = NULL), list(y = y[, 1, drop = FALSE]),
                     list(grouped = FALSE), list(family = gaussian()),
                     list(weights = seq(1, 1.3, length.out = n)))) {
     a <- args
     a[names(case)] <- case
-    x <- do.call(gselect, a)
-    z <- do.call(gselect, c(a, list(staged_background = TRUE)))
+    x <- do.call(autoglm, a)
+    z <- do.call(autoglm, c(a, list(staged_background = TRUE)))
     expect_false(z$staged_background)
     expect_identical(x$support, z$support)
     expect_identical(x$coefficients, z$coefficients)
@@ -50,7 +50,7 @@ test_that("a staged fit recomputes the original deviance and penalty after selec
   set.seed(61208)
   y <- matrix(rpois(length(mu), mu), n)
   X <- methods::as(cbind(X, 1), "dgCMatrix")
-  fit <- gselect(X, y, always = n + 1L, family = poisson("identity"),
+  fit <- autoglm(X, y, always = n + 1L, family = poisson("identity"),
                  nonnegative = TRUE, intercept = FALSE, grouped = TRUE,
                  ic = "custom", custom_penalty = rep(40, n), exact = FALSE,
                  staged_background = TRUE, ncores = 1L)

@@ -5,15 +5,17 @@ subset of groups selection (ic = "prediction", "support", or
 select = FALSE) powered by our cache-blocked OpenMP C++17 Cholesky
 engine. Supports both an idiomatic R formula interface (with automatic
 multi-column factor grouping, strong marginality hierarchy, emmeans,
-marginaleffects, and DHARMa support) and a zero-formula-overhead
-matrix / sparse dgCMatrix / 2-bit PLINK interface.'><meta property="og:description" content='Fits a generalised linear model with unified \(L_0\) best subset or best
+marginaleffects, effects, and DHARMa support) and a
+zero-formula-overhead matrix / sparse dgCMatrix / 10x single-cell /
+2-bit PLINK .bed interface.'><meta property="og:description" content='Fits a generalised linear model with unified \(L_0\) best subset or best
 subset of groups selection (ic = "prediction", "support", or
 "fdr"), or a pure high-speed unpenalised GLM (ic = "none" or
 select = FALSE) powered by our cache-blocked OpenMP C++17 Cholesky
 engine. Supports both an idiomatic R formula interface (with automatic
 multi-column factor grouping, strong marginality hierarchy, emmeans,
-marginaleffects, and DHARMa support) and a zero-formula-overhead
-matrix / sparse dgCMatrix / 2-bit PLINK interface.'></head><body>
+marginaleffects, effects, and DHARMa support) and a
+zero-formula-overhead matrix / sparse dgCMatrix / 10x single-cell /
+2-bit PLINK .bed interface.'></head><body>
     <a href="#main" class="visually-hidden-focusable">Skip to contents</a>
 
 
@@ -58,9 +60,10 @@ subset of groups selection (<code>ic = "prediction"</code>, <code>"support"</cod
 <code>"fdr"</code>), or a pure high-speed unpenalised GLM (<code>ic = "none"</code> or
 <code>select = FALSE</code>) powered by our cache-blocked OpenMP C++17 Cholesky
 engine. Supports both an idiomatic R formula interface (with automatic
-multi-column factor grouping, strong marginality hierarchy, <code>emmeans</code>,
-<code>marginaleffects</code>, and <code>DHARMa</code> support) and a zero-formula-overhead
-matrix / sparse <code>dgCMatrix</code> / 2-bit PLINK interface.</p>
+multi-column factor grouping, strong marginality hierarchy, <span class="pkg">emmeans</span>,
+<span class="pkg">marginaleffects</span>, <span class="pkg">effects</span>, and <span class="pkg">DHARMa</span> support) and a
+zero-formula-overhead matrix / sparse <code>dgCMatrix</code> / 10x single-cell /
+2-bit PLINK <code>.bed</code> interface.</p>
     </div>
 
     <div class="section level2">
@@ -95,6 +98,28 @@ matrix / sparse <code>dgCMatrix</code> / 2-bit PLINK interface.</p>
 <span>  family <span class="op">=</span> <span class="fu">stats</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  ic <span class="op">=</span> <span class="st">"prediction"</span>,</span>
 <span>  select <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  group <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  grouped <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  always <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  intercept <span class="op">=</span> <span class="cn">TRUE</span>,</span>
+<span>  nonnegative <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  weights <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  offset <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  dispersion <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  alpha <span class="op">=</span> <span class="fl">0.05</span>,</span>
+<span>  custom_penalty <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  covariates <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  max_groups <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  exact <span class="op">=</span> <span class="st">"auto"</span>,</span>
+<span>  screen_k <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  max_isis <span class="op">=</span> <span class="fl">5L</span>,</span>
+<span>  pair_swaps <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  ncores <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  keep_data <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  max_irls <span class="op">=</span> <span class="fl">25L</span>,</span>
+<span>  tol <span class="op">=</span> <span class="fl">1e-07</span>,</span>
+<span>  staged_background <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  ordered <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  <span class="va">...</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -105,13 +130,16 @@ matrix / sparse <code>dgCMatrix</code> / 2-bit PLINK interface.</p>
 
 <dl><dt id="arg-x">x<a class="anchor" aria-label="anchor" href="#arg-x"></a></dt>
 <dd><p>A model <code>formula</code> (e.g. <code>y ~ x1 * x2 + x3</code>) or a design
-matrix <code>X</code> (dense <code>matrix</code>, sparse <code>dgCMatrix</code>, or PLINK
-<code>.bed</code> path).</p></dd>
+matrix <code>X</code> (dense numeric <code>matrix</code>, sparse
+<code>Matrix::dgCMatrix</code>, 10x single-cell directory/<code>.mtx</code>/<code>.h5</code>/<code>.h5ad</code>
+path, or 2-bit PLINK <code>.bed</code> path/prefix). Do not include a manual
+intercept column in matrix mode when <code>intercept = TRUE</code>.</p></dd>
 
 
 <dt id="arg--">...<a class="anchor" aria-label="anchor" href="#arg--"></a></dt>
-<dd><p>Arguments passed to the formula or matrix method (and onwards to
-<code><a href="gselect.html">gselect</a></code>).</p></dd>
+<dd><p>Additional arguments passed to the formula or matrix method
+(e.g. <code>scale_X</code>, <code>separation_guard</code>, <code>disp_X</code>, <code>Z_zi</code>,
+<code>parent_map</code>).</p></dd>
 
 
 <dt id="arg-data">data<a class="anchor" aria-label="anchor" href="#arg-data"></a></dt>
@@ -120,10 +148,14 @@ matrix <code>X</code> (dense <code>matrix</code>, sparse <code>dgCMatrix</code>,
 
 <dt id="arg-family">family<a class="anchor" aria-label="anchor" href="#arg-family"></a></dt>
 <dd><p>GLM family object or name (default <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian()</a></code>; supports
-all base-R families plus <code><a href="autoGLM_families.html">nbinom2()</a></code>/<code><a href="autoGLM_families.html">nb()</a></code>, <code><a href="autoGLM_families.html">nbinom1()</a></code>,
-<code><a href="autoGLM_families.html">beta_family()</a></code>, <code><a href="autoGLM_families.html">betabinomial()</a></code>, <code><a href="autoGLM_families.html">tweedie()</a></code>,
-<code><a href="extended_families.html">zip()</a></code>, <code><a href="extended_families.html">zinb()</a></code>, <code><a href="extended_families.html">dirichlet_multinomial()</a></code>/<code><a href="extended_families.html">dm()</a></code>,
-<code><a href="autoGLM_families.html">multinomial()</a></code>, <code><a href="autoGLM_families.html">cox()</a></code>, <code><a href="extended_families.html">student_t()</a></code>, and <code><a href="extended_families.html">tobit()</a></code>).</p></dd>
+all base-R families plus <code><a href="autoGLM_families.html">nbinom2()</a></code>/<code><a href="autoGLM_families.html">nb()</a></code>,
+<code><a href="autoGLM_families.html">nbinom1()</a></code>, <code><a href="autoGLM_families.html">beta_family()</a></code>,
+<code><a href="autoGLM_families.html">betabinomial()</a></code>, <code><a href="autoGLM_families.html">tweedie()</a></code>,
+<code><a href="extended_families.html">zip()</a></code>, <code><a href="extended_families.html">zinb()</a></code>,
+<code><a href="extended_families.html">dirichlet_multinomial()</a></code>/<code><a href="extended_families.html">dm()</a></code>,
+<code><a href="autoGLM_families.html">multinomial()</a></code>, <code><a href="autoGLM_families.html">cox()</a></code>,
+<code><a href="extended_families.html">student_t()</a></code>, and <code><a href="extended_families.html">tobit()</a></code>). Missing values
+(<code>NA</code>) in <code>y</code> (univariate and multichannel) are handled natively.</p></dd>
 
 
 <dt id="arg-ic">ic<a class="anchor" aria-label="anchor" href="#arg-ic"></a></dt>
@@ -139,7 +171,8 @@ equivalent to <code>ic = "none"</code>.</p></dd>
 
 <dt id="arg-always">always<a class="anchor" aria-label="anchor" href="#arg-always"></a></dt>
 <dd><p>Optional character vector of formula term names or one-sided
-formula (e.g. <code>~ treatment</code>) forced into the model unpenalised.</p></dd>
+formula (e.g. <code>~ treatment</code>), or integer/name predictor indices in
+matrix mode, forced into the model unpenalised.</p></dd>
 
 
 <dt id="arg-dispformula">dispformula<a class="anchor" aria-label="anchor" href="#arg-dispformula"></a></dt>
@@ -176,12 +209,131 @@ has \(\ge 32\) levels). Defaults to <code>FALSE</code>. Sparse <code>dgCMatrix</
 outcomes on the LHS (<code>Y_sp ~ x1 + x2</code>) are also supported directly.</p></dd>
 
 
-<dt id="arg-weights-offset-subset-na-action">weights, offset, subset, na.action<a class="anchor" aria-label="anchor" href="#arg-weights-offset-subset-na-action"></a></dt>
+<dt id="arg-weights">weights<a class="anchor" aria-label="anchor" href="#arg-weights"></a></dt>
+<dd><p>Optional nonnegative observation weights (length <code>n</code> or
+<code>n x m</code>; trial totals for binomial/beta-binomial proportions).</p></dd>
+
+
+<dt id="arg-offset">offset<a class="anchor" aria-label="anchor" href="#arg-offset"></a></dt>
+<dd><p>Optional numeric offset on the link scale (scalar, length
+<code>n</code>, or <code>n x m</code>).</p></dd>
+
+
+<dt id="arg-subset-na-action">subset, na.action<a class="anchor" aria-label="anchor" href="#arg-subset-na-action"></a></dt>
 <dd><p>Standard R model-frame arguments.</p></dd>
 
 
 <dt id="arg-y">y<a class="anchor" aria-label="anchor" href="#arg-y"></a></dt>
-<dd><p>Response vector, matrix, factor, or <code>Surv</code> object (matrix interface).</p></dd>
+<dd><p>Response: numeric vector of length <code>n</code>, numeric or sparse
+matrix (<code>n x m</code>) for multichannel/multivariate outcomes, factor or
+count matrix for <code><a href="autoGLM_families.html">multinomial()</a></code>, or
+<code>survival::Surv(time, status)</code> (or 2-column <code>cbind(time, status)</code>)
+for <code><a href="autoGLM_families.html">cox()</a></code>. May be <code>NULL</code> when <code>x</code> is a PLINK
+<code>.bed</code> path with a phenotype in column 6 of the <code>.fam</code> file.</p></dd>
+
+
+<dt id="arg-group">group<a class="anchor" aria-label="anchor" href="#arg-group"></a></dt>
+<dd><p>Optional length-<code>p</code> vector (integer, character, or factor)
+assigning predictor columns to selectable groups. Columns sharing a label
+enter or leave the model jointly. Defaults to one group per column.</p></dd>
+
+
+<dt id="arg-grouped">grouped<a class="anchor" aria-label="anchor" href="#arg-grouped"></a></dt>
+<dd><p>Logical; for multichannel outcomes (\(m &gt; 1\)), select
+predictor groups jointly across all \(m\) channels (<code>TRUE</code>, default)
+or independently per outcome column (<code>FALSE</code>).</p></dd>
+
+
+<dt id="arg-intercept">intercept<a class="anchor" aria-label="anchor" href="#arg-intercept"></a></dt>
+<dd><p>Logical; include an unpenalised intercept (default
+<code>TRUE</code>; automatically <code>FALSE</code> for Cox models).</p></dd>
+
+
+<dt id="arg-nonnegative">nonnegative<a class="anchor" aria-label="anchor" href="#arg-nonnegative"></a></dt>
+<dd><p>Logical; constrain selectable coefficients to be
+nonnegative (\(\beta_j \ge 0\); mandatory/intercept terms stay signed).</p></dd>
+
+
+<dt id="arg-dispersion">dispersion<a class="anchor" aria-label="anchor" href="#arg-dispersion"></a></dt>
+<dd><p>Optional positive dispersion scalar or length-<code>m</code>
+vector. Leave <code>NULL</code> to fix at 1 for Poisson/binomial/NB2/multinomial/Cox
+and estimate automatically for Gaussian/Gamma/IG/quasi models.</p></dd>
+
+
+<dt id="arg-alpha">alpha<a class="anchor" aria-label="anchor" href="#arg-alpha"></a></dt>
+<dd><p>Nominal FWER (<code>ic = "support"</code>) or FDR (<code>ic = "fdr"</code>)
+level in <code>(0, 1)</code> (default <code>0.05</code>).</p></dd>
+
+
+<dt id="arg-custom-penalty">custom_penalty<a class="anchor" aria-label="anchor" href="#arg-custom-penalty"></a></dt>
+<dd><p>Optional per-group penalty vector when
+<code>ic = "custom"</code>.</p></dd>
+
+
+<dt id="arg-covariates">covariates<a class="anchor" aria-label="anchor" href="#arg-covariates"></a></dt>
+<dd><p>Optional <code>n x q</code> numeric matrix/data frame of
+unpenalised adjustment covariates (e.g. ancestry proportions \(Q\) from
+<span class="pkg">autoCluster</span>, principal components, age, or batch) forced into the
+model alongside the intercept.</p></dd>
+
+
+<dt id="arg-max-groups">max_groups<a class="anchor" aria-label="anchor" href="#arg-max-groups"></a></dt>
+<dd><p>Maximum number of selectable groups allowed in the model.</p></dd>
+
+
+<dt id="arg-exact">exact<a class="anchor" aria-label="anchor" href="#arg-exact"></a></dt>
+<dd><p>Logical or <code>"auto"</code>; use exact exhaustive enumeration for
+small problems (<code>TRUE</code>, or <code>"auto"</code> when \(G \le 10\) and
+Gaussian/small GLM). Required for exact quadratic-ray
+<code><a href="selective_inference.html">selective_inference</a></code>.</p></dd>
+
+
+<dt id="arg-screen-k">screen_k<a class="anchor" aria-label="anchor" href="#arg-screen-k"></a></dt>
+<dd><p>Maximum number of candidate groups carried in each ISIS
+working pool when \(G\) is large (default <code>min(G, max(120L, 4L * max_groups))</code>).</p></dd>
+
+
+<dt id="arg-max-isis">max_isis<a class="anchor" aria-label="anchor" href="#arg-max-isis"></a></dt>
+<dd><p>Maximum outer ISIS re-screening rounds (default <code>5L</code>).</p></dd>
+
+
+<dt id="arg-pair-swaps">pair_swaps<a class="anchor" aria-label="anchor" href="#arg-pair-swaps"></a></dt>
+<dd><p>Logical; enable 2-group combinatorial moves (2-add and
+1-out-2-in) to escape correlated suppressor traps (default <code>TRUE</code>
+when working pool \(\le 120\)).</p></dd>
+
+
+<dt id="arg-ncores">ncores<a class="anchor" aria-label="anchor" href="#arg-ncores"></a></dt>
+<dd><p>Positive integer number of OpenMP threads. Defaults to all
+physical cores (capped at 2 during <code>R CMD check</code>).</p></dd>
+
+
+<dt id="arg-keep-data">keep_data<a class="anchor" aria-label="anchor" href="#arg-keep-data"></a></dt>
+<dd><p>Logical; retain training design/response in the fitted
+object for <code><a href="selective_inference.html">selective_inference</a></code> or <code><a href="sandwich_inference.html">sandwich_inference</a></code>
+(default <code>FALSE</code> for large \(p &gt; 2000\) to save RAM).</p></dd>
+
+
+<dt id="arg-max-irls">max_irls<a class="anchor" aria-label="anchor" href="#arg-max-irls"></a></dt>
+<dd><p>Maximum IRLS iterations per active-set refit (default <code>25L</code>).</p></dd>
+
+
+<dt id="arg-tol">tol<a class="anchor" aria-label="anchor" href="#arg-tol"></a></dt>
+<dd><p>Relative convergence tolerance (default <code>1e-7</code>).</p></dd>
+
+
+<dt id="arg-staged-background">staged_background<a class="anchor" aria-label="anchor" href="#arg-staged-background"></a></dt>
+<dd><p>Logical; in sparse grouped nonnegative Poisson
+identity-link deconvolution, estimate the background from quiet rows
+without significant excess counts and repeat selection if underfitted
+before a final joint refit (default <code>FALSE</code>).</p></dd>
+
+
+<dt id="arg-ordered">ordered<a class="anchor" aria-label="anchor" href="#arg-ordered"></a></dt>
+<dd><p>Logical; in grouped sparse deconvolution with adjacent
+predictors representing successive kernel shifts (e.g. a banded matrix of
+translated peak shapes), restrict joint shift and collapse refits to
+predictors overlapping the trial window directly (default <code>FALSE</code>).</p></dd>
 
 </dl></div>
     <div class="section level2">
@@ -189,10 +341,28 @@ outcomes on the LHS (<code>Y_sp ~ x1 + x2</code>) are also supported directly.</
     <p>An object of class <code>c("autoglm", "autoreg")</code>.</p>
     </div>
     <div class="section level2">
+    <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
+    <p>All regression families share ONE Fisher-information penalised-deviance
+objective:
+$$\mathcal{Q}_\bullet(S, B) = \sum_{k=1}^m \frac{D_k(Y_{\cdot k}, \widehat\mu_{\cdot k}(B))}{\phi_k} + \mathcal{P}_\bullet(S),$$
+targeting <strong>minimax predictive risk</strong> (<code>ic = "prediction"</code>),
+<strong>FWER-calibrated support recovery</strong> (<code>ic = "support"</code>), or
+<strong>FDR-calibrated support recovery</strong> (<code>ic = "fdr"</code>).
+For ultrahigh-dimensional dense designs (\(p \gg n\), up to \(p = 10^6\))
+and 2-bit PLINK <code>.bed</code> files, <code>autoglm()</code> automatically runs
+OpenMP-parallelised Iterative Sure Independence Screening (ISIS) alternating
+exact residual screening with compiled C++17 active-set splicing. For large
+sparse nonnegative identity-link deconvolution (<code>dgCMatrix</code> with
+<code>nonnegative = TRUE</code>, e.g. multichannel chromatography or bulk
+deconvolution), it automatically dispatches to the lock-free channel-parallel
+OpenMP sparse coordinate solver optimising the identical objective.</p>
+    </div>
+    <div class="section level2">
     <h2 id="see-also">See also<a class="anchor" aria-label="anchor" href="#see-also"></a></h2>
-    <div class="dont-index"><p><code><a href="autoglm_fit.html">autoglm_fit</a></code>, <code><a href="autogls.html">autogls</a></code>,
-  <code><a href="autopgls.html">autopgls</a></code>, <code><a href="autogee.html">autogee</a></code>, <code><a href="autopgee.html">autopgee</a></code>,
-  <code><a href="autoglmm.html">autoglmm</a></code>, <code><a href="autopglmm.html">autopglmm</a></code>, <code><a href="gselect.html">gselect</a></code>.</p></div>
+    <div class="dont-index"><p><code><a href="autoreg.html">autoreg</a></code>, <code><a href="autoglm_fit.html">autoglm_fit</a></code>,
+  <code><a href="autoglm_many.html">autoglm_many</a></code>, <code><a href="autogls.html">autogls</a></code>, <code><a href="autopgls.html">autopgls</a></code>,
+  <code><a href="autogee.html">autogee</a></code>, <code><a href="autopgee.html">autopgee</a></code>, <code><a href="autoglmm.html">autoglmm</a></code>,
+  <code><a href="autopglmm.html">autopglmm</a></code>, <code><a href="autoreg_holdout.html">autoreg_holdout</a></code>.</p></div>
     </div>
 
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

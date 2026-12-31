@@ -9,8 +9,8 @@
 #' per-SNP mean \eqn{2 \times \mathrm{MAF}} when \code{impute = "mean"}).
 #'
 #' For large-scale multilocus GWAS, you can also pass a \code{.bed} path or
-#' PLINK prefix directly to \code{\link{gselect}("cohort.bed", y, covariates = Q,
-#' ic = "fdr")}. \code{gselect()} then runs \strong{zero-expansion out-of-core
+#' PLINK prefix directly to \code{\link{autoglm}("cohort.bed", y, covariates = Q,
+#' ic = "fdr")} (or \code{\link{autoreg}()}). \code{autoglm()} then runs \strong{zero-expansion out-of-core
 #' 2-bit OpenMP ISIS screening} directly over the packed \code{.bed} bytes
 #' without ever expanding the full genotype matrix into RAM, extracting only the
 #' top screened candidate loci for exact genome-wide \eqn{L_0} active-set
@@ -102,7 +102,7 @@ write_plink <- function(G, prefix, fam = NULL, bim = NULL) {
 }
 
 # Zero-expansion out-of-core 2-bit PLINK .bed streaming ISIS GWAS solver
-.gselect_plink <- function(prefix, y = NULL, covariates = NULL,
+.autoreg_plink <- function(prefix, y = NULL, covariates = NULL,
                            family = stats::gaussian(),
                            group = NULL, grouped = TRUE, always = NULL,
                            intercept = TRUE, nonnegative = FALSE,
@@ -174,7 +174,7 @@ write_plink <- function(G, prefix, fam = NULL, bim = NULL) {
       alw <- always
       grp_comb <- group
     }
-    fit <- gselect(
+    fit <- .autoreg_core(
       X = X_comb, y = y, family = family, group = grp_comb, grouped = grouped,
       always = alw, intercept = intercept, nonnegative = nonnegative,
       weights = weights, offset = offset, dispersion = dispersion,

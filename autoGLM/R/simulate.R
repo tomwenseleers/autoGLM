@@ -9,7 +9,7 @@
 #' @param s Number of active groups.
 #' @param m Number of response channels (or classes for multinomial).
 #' @param group_size Number of columns per predictor group (default \code{1L}).
-#' @param family Family specification (same as \code{\link{gselect}}).
+#' @param family Family specification (same as \code{\link{autoglm}}).
 #' @param rho AR(1) predictor correlation in \code{[0, 1)}.
 #' @param signal Signal amplitude scale for active coefficients.
 #' @param sigma Gaussian error SD.

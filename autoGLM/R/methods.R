@@ -1,7 +1,9 @@
 #' Extract Coefficients, Fitted Values, Residuals, and Summaries for autoGLM Fits
 #'
 #' Standard S3 extractor and display methods for fitted \code{"autoreg"}
-#' objects returned by \code{\link{gselect}} or \code{\link{gselect_formula}}.
+#' objects returned by \code{\link{autoreg}}, \code{\link{autoglm}}, or their
+#' specialised wrappers (\code{\link{autogls}}, \code{\link{autopgls}},
+#' \code{\link{autogee}}, \code{\link{autopgee}}).
 #'
 #' @param x,object A fitted \code{"autoreg"} object.
 #' @param shrink Logical; if \code{TRUE}, apply optional empirical-Bayes /
@@ -108,7 +110,7 @@ residuals.autoreg <- function(object, type = c("response", "pearson", "deviance"
 #'
 #' @param object A fitted \code{"autoreg"} object.
 #' @param newdata Optional new design matrix (or data frame if fitted via
-#'   \code{\link{gselect_formula}}). If omitted, returns training predictions.
+#'   \code{\link{autoglm}} or \code{\link{autoreg}} via a formula). If omitted, returns training predictions.
 #' @param offset Optional offset on the link scale for \code{newdata}.
 #' @param type \code{"response"} (default: conditional mean, class probabilities,
 #'   or Cox relative risk), \code{"link"} (linear predictor), or \code{"class"}

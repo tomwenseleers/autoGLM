@@ -196,7 +196,7 @@ no additional selections.</p>
 <code>pcs</code> in the order of <code>founders.fam</code>, the
 quantitative fit is</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">autoGLM</span><span class="fu">::</span><span class="fu"><a href="../reference/gselect.html">gselect</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">autoGLM</span><span class="fu">::</span><span class="fu"><a href="../reference/autoglm.html">autoglm</a></span><span class="op">(</span></span>
 <span>  <span class="st">"founders.bed"</span>, <span class="va">y</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian</a></span><span class="op">(</span><span class="op">)</span>, covariates <span class="op">=</span> <span class="va">pcs</span>,</span>
 <span>  ic <span class="op">=</span> <span class="st">"support"</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>, max_groups <span class="op">=</span> <span class="fl">128L</span>,</span>
 <span>  screen_k <span class="op">=</span> <span class="fl">1024L</span>, max_isis <span class="op">=</span> <span class="fl">5L</span>, ncores <span class="op">=</span> <span class="fl">12L</span>, keep_data <span class="op">=</span> <span class="cn">FALSE</span></span>
@@ -426,7 +426,7 @@ C show the probability of any false rejection after selecting from six
 null candidates using one split and three folds.</div>
 </div>
 <p><strong>What changes when the data choose the subset?</strong> We ran
-<a href="https://tomwenseleers.github.io/autoGLM/reference/gselect_holdout.html"><code>gselect_holdout()</code></a>
+<a href="https://tomwenseleers.github.io/autoGLM/reference/autoreg_holdout.html"><code>autoreg_holdout()</code></a>
 on another 15,000 data sets. Each had one mandatory effect, six
 correlated null candidates and 300 observations. AIC selected a subset
 on 200 rows. We tested each selected group on the remaining 100 using

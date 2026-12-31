@@ -32,7 +32,7 @@ for (panel in c("founders", "qwas")) {
       set.seed(20261228L)
       invisible(gc())
       seconds <- system.time({
-        fit <- gselect(bed, replace(y, rows, NA_real_),
+        fit <- autoglm(bed, replace(y, rows, NA_real_),
                        family = if (binary) binomial() else gaussian(),
                        ic = "support", alpha = 0.05, covariates = pcs,
                        max_groups = 128L, screen_k = 1024L, max_isis = 5L,

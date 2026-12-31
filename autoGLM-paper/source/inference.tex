@@ -117,7 +117,7 @@ For the parametric bootstrap the bounds inherit the approximation in
 the individual tests.
 
 \paragraph{Implementation.}
-\code{gselect\_holdout()} runs selection within each split, including the
+\code{autoreg\_holdout()} runs selection within each split, including the
 iterative screen for packed PLINK input. Only active and compulsory
 genotypes are needed for validation. With a separate validation cohort
 \code{validate\_groups()} performs these refits when passed
@@ -195,7 +195,7 @@ which are \emph{strictly independent} conditional on the true mean $\mu = X\beta
 \subsection{Exact Poisson Count Thinning (\texorpdfstring{\code{confirm\_thinning()}}{confirm\_thinning()})}
 \label{sec:thinning}
 
-A random split of the rows can break a chromatographic peak across two samples. For independent Poisson counts, \code{confirm\_thinning()} instead uses binomial thinning \citep{neufeld2024}. It draws $Y_{\text{tr}} \sim \mathrm{Binomial}(Y, \rho)$ and sets $Y_{\text{val}} = Y - Y_{\text{tr}}$. Because independent thinning of $Y_{ik} \sim \mathrm{Poisson}(\mu_{ik})$ produces strictly independent $Y_{\text{tr},ik} \sim \mathrm{Poisson}(\rho \mu_{ik})$ and $Y_{\text{val},ik} \sim \mathrm{Poisson}((1-\rho)\mu_{ik})$ on the \emph{exact same} design matrix $X$, \auto\ fits \code{gselect()} on $Y_{\text{tr}}$, rescales the frozen intensity estimates cleanly by $(1-\rho)/\rho$ (for identity link) or adds offset $\log((1-\rho)/\rho)$ (for log link), and runs fast $O(\mathrm{nnz})$ universal validation on $Y_{\text{val}}$. Moreover, passing a vector of thinning fractions \code{train\_frac = c(0.5, 0.5, ...)} pools per-split e-values via $E_g^{\text{pool}} = B^{-1} \sum_{b=1}^B (E_{b,g} / |\widehat S_b|)$, reducing Monte Carlo thinning variance while preserving exact finite-sample FWER/FDR validity (Theorem~\ref{thm:thinning} in Appendix~\ref{app:inference}).
+A random split of the rows can break a chromatographic peak across two samples. For independent Poisson counts, \code{confirm\_thinning()} instead uses binomial thinning \citep{neufeld2024}. It draws $Y_{\text{tr}} \sim \mathrm{Binomial}(Y, \rho)$ and sets $Y_{\text{val}} = Y - Y_{\text{tr}}$. Because independent thinning of $Y_{ik} \sim \mathrm{Poisson}(\mu_{ik})$ produces strictly independent $Y_{\text{tr},ik} \sim \mathrm{Poisson}(\rho \mu_{ik})$ and $Y_{\text{val},ik} \sim \mathrm{Poisson}((1-\rho)\mu_{ik})$ on the \emph{exact same} design matrix $X$, \auto\ fits \code{autoglm()} on $Y_{\text{tr}}$, rescales the frozen intensity estimates cleanly by $(1-\rho)/\rho$ (for identity link) or adds offset $\log((1-\rho)/\rho)$ (for log link), and runs fast $O(\mathrm{nnz})$ universal validation on $Y_{\text{val}}$. Moreover, passing a vector of thinning fractions \code{train\_frac = c(0.5, 0.5, ...)} pools per-split e-values via $E_g^{\text{pool}} = B^{-1} \sum_{b=1}^B (E_{b,g} / |\widehat S_b|)$, reducing Monte Carlo thinning variance while preserving exact finite-sample FWER/FDR validity (Theorem~\ref{thm:thinning} in Appendix~\ref{app:inference}).
 
 \subsection{Cluster-Robust Liang--Zeger Sandwich Wald (\texorpdfstring{\code{sandwich\_inference()}}{sandwich\_inference()})}
 \label{sec:sandwich}
@@ -217,7 +217,7 @@ where $H = X_A^\top W X_A$ is the model bread and $U_c = \sum_{i\in c} x_{i,A} r
 \toprule
 \textbf{Function} & \textbf{Best Use Case} & \textbf{Calibration} & \textbf{Mechanism \& Requirements} \\
 \midrule
-\code{gselect\_holdout()} & Split or rotate folds & Exact Gaussian $F$ or fitted-null bootstrap & Repeat selection on discovery rows, refit both models on validation rows and adjust across groups and folds \\
+\code{autoreg\_holdout()} & Split or rotate folds & Exact Gaussian $F$ or fitted-null bootstrap & Repeat selection on discovery rows, refit both models on validation rows and adjust across groups and folds \\
 \code{validate\_groups()} & External validation & Refitted tests or universal e-values & \code{"auto"} refits both models. Universal inference uses a fixed predictive density and a valid null likelihood bound \\
 \code{selective\_inference()} & Small-$G$ Gaussian / GLS / Phylo-GLS (100\% data) & Exact conditional FWER / FDR & Closed-form quadratic-ray intersection; truncated $\chi_{r_g}$ (known $\phi$) or $\mathrm{Beta}(r_g/2, \nu/2)$ (unknown $\phi$) \\
 \code{select\_fission()} & Single Gaussian / GLS dataset at any $p \gg n$ & Exact finite-sample FWER / FDR & Independent noisy split $Y \pm \gamma^{\pm 1} Z$; known variance $\phi$; universal e-values on $Y_{\text{val}}$ \\

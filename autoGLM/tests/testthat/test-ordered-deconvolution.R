@@ -7,7 +7,7 @@ test_that("ordered shifts preserve the conditional objective on the original row
   S <- rbind(c(5200,900,0,500), c(0,7000,250,0), c(700,3000,500,1300))
   Y <- round(5 + x[,c(15L,19L,98L)] %*% S)
   fit <- function(ordered, cores = 1L)
-    gselect(X, Y, family = poisson("identity"), intercept = FALSE, nonnegative = TRUE,
+    autoglm(X, Y, family = poisson("identity"), intercept = FALSE, nonnegative = TRUE,
             always = n+1L, ic = "gic", grouped = TRUE, ncores = cores, ordered = ordered)
   a <- fit(TRUE)
   b <- fit(TRUE, 2L)

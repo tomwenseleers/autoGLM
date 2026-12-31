@@ -80,20 +80,20 @@
 
 #' Select and test groups on disjoint rows
 #'
-#' Run \code{\link{gselect}} on discovery rows, then test each selected group
+#' Run \code{\link{autoglm}} / \code{\link{autoreg}} on discovery rows, then test each selected group
 #' with the remaining rows. All the screening and selection steps are repeated
 #' within each discovery sample. To validate an existing fit on a separate
 #' data set, use \code{\link{validate_groups}} with \code{method = "auto"}.
 #'
 #' @param X Numeric design, sparse matrix or 10x input accepted by
-#'   \code{gselect}. A PLINK prefix or SNP-major \code{.bed} path streams
+#'   \code{\link{autoglm}}. A PLINK prefix or SNP-major \code{.bed} path streams
 #'   single-response GLMs and Cox models with one group per SNP. For other
 #'   PLINK models supply a matrix, for example from \code{\link{read_plink}}.
 #' @param y Response in the same row order as \code{X} or the PLINK
 #'   \code{.fam} file. Supply binary outcomes as 0/1, multinomial outcomes
 #'   as a factor or count matrix, and right-censored survival outcomes as
 #'   \code{cbind(time, status)} with status 1 for an event and 0 for censoring.
-#' @param family Any outcome family supported by \code{gselect}.
+#' @param family Any outcome family supported by \code{\link{autoglm}}.
 #' @param ... Other named selection arguments, e.g. \code{group}, \code{always},
 #'   \code{ic}, \code{nonnegative} or \code{max_groups}. Discovery can
 #'   constrain coefficient signs. The held-out tests are two-sided and
@@ -124,7 +124,7 @@
 #' @param control \code{"FWER"} uses Holm adjustment and \code{"FDR"} uses
 #'   Benjamini--Yekutieli adjustment within each split.
 #' @param alpha Overall validation error level for this analysis.
-#' @param selection_alpha Error target passed as \code{alpha} to \code{gselect}.
+#' @param selection_alpha Error target passed as \code{alpha} to \code{\link{autoglm}}.
 #' @param B Number of null draws per bootstrap test. The minimum possible
 #'   simulated p-value is \eqn{1/(B+1)} before multiplicity adjustment.
 #' @param seed Nonnegative integer seed for the split and native null draws.
@@ -191,27 +191,27 @@
 #' on discovery. No independence between folds is required. The fitted-null
 #' bootstrap uses an approximate reference distribution.
 #'
-#' @return An \code{autoGLM_holdout} list. \code{groups} has one row per
+#' @return An \code{autoreg_holdout} list. \code{groups} has one row per
 #'   group selected in any discovery split, with selection and test counts,
 #'   across-fold \code{p_value}, \code{adjusted} and \code{confirmed}.
 #'   The \code{tests} table gives the within-fold results (decisions use
 #'   \code{alpha / K}). \code{by_response} gives ordinary multichannel
 #'   details. \code{fold_id} gives the validation fold of each row, with
 #'   zero for training-only rows. \code{fits} is populated if requested.
-#' @seealso \code{\link{validate_groups}}, \code{\link{gselect}}
+#' @seealso \code{\link{validate_groups}}, \code{\link{autoglm}}, \code{\link{autoreg}}
 #' @examples
 #' set.seed(8)
 #' X <- matrix(rnorm(300 * 6), 300, 6)
 #' y <- 2 * X[, 2] - X[, 4] + rnorm(300)
-#' z <- gselect_holdout(X, y, folds = 3, ic = "support", seed = 41, ncores = 2)
+#' z <- autoreg_holdout(X, y, folds = 3, ic = "support", seed = 41, ncores = 2)
 #' z$groups
 #'
 #' counts <- rpois(300, exp(0.5 + 0.6 * X[, 2]))
-#' b <- gselect_holdout(X, counts, poisson(), validation = 201:300,
+#' b <- autoreg_holdout(X, counts, poisson(), validation = 201:300,
 #'                      ic = "support", B = 199, seed = 29, ncores = 2)
 #' b$tests
 #' @export
-gselect_holdout <- function(X, y, family = stats::gaussian(), ...,
+autoreg_holdout <- function(X, y, family = stats::gaussian(), ...,
                             validation = NULL, folds = NULL, covariates = NULL,
                             weights = NULL, offset = NULL, cov = NULL, prec = NULL,
                             phylo = NULL, phylo_model = c("lambda", "brownian", "ou"),
@@ -223,8 +223,8 @@ gselect_holdout <- function(X, y, family = stats::gaussian(), ...,
   args <- list(...)
   if (length(args) && (is.null(names(args)) || any(!nzchar(names(args))) ||
                        anyDuplicated(names(args)) ||
-                       !all(names(args) %in% names(formals(gselect)))))
-    stop("Pass named gselect arguments in ...")
+                       !all(names(args) %in% names(formals(.autoreg_core)))))
+    stop("Pass named autoreg/autoglm arguments in ...")
   if (!is.null(args$cluster))
     stop("A GEE working correlation alone is insufficient to simulate a clustered null.")
   if (!is.logical(keep_fits) || length(keep_fits) != 1L || is.na(keep_fits))
@@ -298,7 +298,7 @@ gselect_holdout <- function(X, y, family = stats::gaussian(), ...,
     Y <- subset_rows(data$y)
     if (packed) Y[val, ] <- NA_real_
     # Do not let a preceding fold's design matrix or fit accumulate in memory.
-    fit <- gselect(X = if (packed) X else subset_rows(X), y = Y,
+    fit <- .autoreg_core(X = if (packed) X else subset_rows(X), y = Y,
                    family = family, alpha = selection_alpha,
                    covariates = subset_rows(covariates),
                    offset = if (is.null(offset)) NULL else subset_rows(data$off),
@@ -335,10 +335,6 @@ gselect_holdout <- function(X, y, family = stats::gaussian(), ...,
                  control = opt$control, alpha = alpha, method = opt$method),
             class = "autoreg_holdout")
 }
-
-#' @rdname gselect_holdout
-#' @export
-autoreg_holdout <- gselect_holdout
 
 #' @export
 print.autoreg_holdout <- function(x, ...) {

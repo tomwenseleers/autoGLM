@@ -29,11 +29,11 @@
   \scriptsize $\bullet$ Gaussian, Poisson, Binomial\\[-1pt]
   $\bullet$ NB2 (auto $\theta$), Gamma, IG, Quasi\\[-1pt]
   $\bullet$ Shared (\code{grouped=TRUE}) or per-outcome\\[-1pt]
-  \color{indigoink}\code{gselect(X, Y, family)}
+  \color{indigoink}\code{autoglm(X, Y, family)}
 };
 \node[box=tealink, right=3.5mm of f1] (f2) {
   \textbf{2.\;Best Subset of Groups (BSGS)}\\[1pt]
-  \scriptsize $\bullet$ Factor contrasts (\code{gselect\_formula})\\[-1pt]
+  \scriptsize $\bullet$ Factor contrasts (formula interface)\\[-1pt]
   $\bullet$ LD blocks, pathways, spline bases\\[-1pt]
   $\bullet$ Compulsory \code{always} terms\\[-1pt]
   \color{tealink}\code{group = blocks, always = W}

@@ -6,7 +6,7 @@ This repository contains the R/C++17 package (`autoGLM/`), a preliminary manuscr
 
 ## Highlights
 
-- **Unified `autoreg()` dispatcher, task-specific interfaces & zero-formula-overhead C++17 engines:** `autoreg()`, `autoglm()`, `autoglmm()`, `autopglmm()`, `autogls()`, `autopgls()`, `autogee()`, `autopgee()`, `gselect()`, plus direct compiled `autoglm_fit()`, `autoglmm_fit()`, `autoglm_many()`, and `autoglmm_many()`—supporting **19 clean outcome families** (`gaussian`, `binomial`, `poisson`, `Gamma`, `inverse.gaussian`, `quasipoisson`, `quasibinomial`, `nbinom2`/`nb`, `nbinom1`, `beta_family`, `betabinomial`, `tweedie`, `zip`, `zinb`, `dirichlet_multinomial`/`dm`, `multinomial`, `cox`, `student_t`, `tobit`), covariate-dependent `dispformula`/`ziformula`, strong marginality hierarchy, phylogenetic non-independence, nonnegativity constraints (including stable identity-link nonnegative Poisson/NB2/Gamma deconvolution), sparse `dgCMatrix` covariates & sparse formulas (`sparse = TRUE / "auto"` via `Matrix::sparse.model.matrix()`), sparse `dgCMatrix` outcomes (`Y_sp ~ ...` and zero-densification `*_many()`), native `NA` responses, direct 2-bit PLINK `.bed` GWAS, and 10x `.mtx`/`.h5` I/O.
+- **Unified `autoreg()` dispatcher, task-specific interfaces & zero-formula-overhead C++17 engines:** `autoreg()`, `autoglm()`, `autoglmm()`, `autopglmm()`, `autogls()`, `autopgls()`, `autogee()`, `autopgee()`, plus direct compiled `autoglm_fit()`, `autoglmm_fit()`, `autoglm_many()`, and `autoglmm_many()`—supporting **19 clean outcome families** (`gaussian`, `binomial`, `poisson`, `Gamma`, `inverse.gaussian`, `quasipoisson`, `quasibinomial`, `nbinom2`/`nb`, `nbinom1`, `beta_family`, `betabinomial`, `tweedie`, `zip`, `zinb`, `dirichlet_multinomial`/`dm`, `multinomial`, `cox`, `student_t`, `tobit`), covariate-dependent `dispformula`/`ziformula`, strong marginality hierarchy, phylogenetic non-independence, nonnegativity constraints (including stable identity-link nonnegative Poisson/NB2/Gamma deconvolution), sparse `dgCMatrix` covariates & sparse formulas (`sparse = TRUE / "auto"` via `Matrix::sparse.model.matrix()`), sparse `dgCMatrix` outcomes (`Y_sp ~ ...` and zero-densification `*_many()`), native `NA` responses, direct 2-bit PLINK `.bed` GWAS, and 10x `.mtx`/`.h5` I/O.
 - **Native `emmeans`, `marginaleffects`, `effects`, `DHARMa`, `insight` & `broom` ecosystem:** Full S3 extractors (`vcov()`, `confint()`, `logLik()`, `residuals()`, `simulate()`, `ranef()`, `VarCorr()`) on base S3 class `"autoreg"`, direct `plot(effects::allEffects(fit))` / `predictorEffects()` support via `effSources.autoreg()`, exact Gauss–Hermite `average_effects()`, and valid post-selection coverage via `refit_holdout()`.
 - **Selection and confirmation:** Choose `ic = "prediction"` (default), `ic = "support"`, `ic = "fdr"`, or `ic = "none"` (unpenalised fast fit). [Test selected groups](https://tomwenseleers.github.io/autoGLM/articles/inference.html#held-out-tests) on held-out observations.
 - **Flagship scalability & sparse-truth recovery:**
@@ -15,10 +15,10 @@ This repository contains the R/C++17 package (`autoGLM/`), a preliminary manuscr
   - **[PLINK 2 tutorial](https://tomwenseleers.github.io/autoGLM/articles/benchmarks.html#plink-gwas)** on 1,910,654 real SNPs and 3,202 individuals. The joint fit recovered **49/49** simulated quantitative effects in **46.44 s** and **12/23** binary effects in **73.81 s** with no additional selections. [Reproduce the founder comparisons, LD clumping and held-out tests](benchmarks/plink_gwas/).
   - **1,000,000-variable dense Gaussian ($n = 1{,}000, s = 60$):** `4.75 s`, **TP = 45, FP = 0, $F_1 = 0.857$, $\|\hat\beta - \beta^\star\|_2 = 0.474$**.
   - **$10{,}000 \times 10{,}000 \times 550$ GC/MS Poisson deconvolution (1,000 overlapping peaks):** `18.3 s`, **Exact TP = 963, FP = 7 ($F_1 = 0.978$), $\pm 1$-scan TP = 998 ($F_1 = 0.9985$), spectral $r = 0.9987$**; full-chromatogram Poisson count-thinning FWER confirmation in `24.0 s`.
-  - **25,000-SNP LD-block GWAS & 50,000-SNP direct 2-bit PLINK `.bed` GWAS:** `0.14 s` (**37.5× faster** than 5-fold CV `glmnet`), **Test $R^2 = 0.639$**, **12/12 causal LD blocks, 0 FP ($F_1 = 1.000$)** vs. 96 FP for LASSO; plus direct out-of-core 2-bit PLINK streaming (`gselect("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")`) on `2,500 × 50,000` SNPs in **0.86 s** (**6/6 TP, 0 FP, $F_1 = 1.000$**).
+  - **25,000-SNP LD-block GWAS & 50,000-SNP direct 2-bit PLINK `.bed` GWAS:** `0.14 s` (**37.5× faster** than 5-fold CV `glmnet`), **Test $R^2 = 0.639$**, **12/12 causal LD blocks, 0 FP ($F_1 = 1.000$)** vs. 96 FP for LASSO; plus direct out-of-core 2-bit PLINK streaming (`autoglm("cohort.bed", y, covariates = pop$Q[, -1], ic = "fdr")`) on `2,500 × 50,000` SNPs in **0.86 s** (**6/6 TP, 0 FP, $F_1 = 1.000$**).
   - **2,000-gene Cox PH survival:** `0.03 s` (**3,667× faster** than 5-fold CV `glmnet`), **C-index = 0.846**, **6/6 TP, 0 FP ($F_1 = 1.000$)**.
   - **Harmonised extended families & native `NA`s:** Exact support recovery ($F_1 = \mathbf{1.000}$) across `zinb()`, `dirichlet_multinomial()`, `student_t()`, `tobit()`, and 15% multichannel `NA`s without dropping partially observed rows.
-- **Inference after selection:** `refit_holdout()`, `gselect_holdout()`, `validate_groups()`, `selective_inference()`, `select_fission()`, `confirm_thinning()`, and `sandwich_inference()`.
+- **Inference after selection:** `refit_holdout()`, `autoreg_holdout()`, `validate_groups()`, `selective_inference()`, `select_fission()`, `confirm_thinning()`, and `sandwich_inference()`.
 
 ## Feature Comparison vs. Competing R Regression Packages
 
@@ -47,7 +47,7 @@ This repository contains the R/C++17 package (`autoGLM/`), a preliminary manuscr
 ![200-Replicate Type I Error, GEE Sandwich, and Post-Selection Inference Calibration](autoGLM/man/figures/fig4_calibration_and_inference.png)
 
 **Ordered peak deconvolution.** For sparse designs whose columns are
-successive shifts of a peak shape, use `gselect(..., ordered = TRUE)`.
+successive shifts of a peak shape, use `autoglm(..., ordered = TRUE)`.
 The solver jointly refits peaks that overlap a proposed move and scores
 the change on every affected observation.
 [GCMSprime](https://tomwenseleers.github.io/GCMSprime/articles/algorithm.html)
@@ -82,7 +82,7 @@ remotes::install_github("tomwenseleers/autoGLM", subdir = "autoGLM")
 
 ## Which selected predictors hold up on new data?
 
-`gselect_holdout()` repeats the complete search on discovery rows and tests
+`autoreg_holdout()` repeats the complete search on discovery rows and tests
 each selected group on the remaining rows. For example, to test groups in
 a negative binomial regression with a known size parameter, run
 
@@ -92,7 +92,7 @@ set.seed(37)
 X <- matrix(rnorm(500 * 12), 500, 12)
 y <- rnbinom(500, size = 4, mu = exp(1 + 0.6 * X[, 3] - 0.5 * X[, 7]))
 
-out <- gselect_holdout(X, y, nbinom2(4), folds = 3, ic = "support",
+out <- autoreg_holdout(X, y, nbinom2(4), folds = 3, ic = "support",
                        B = 1999, seed = 41, ncores = 4)
 out$groups
 ```

@@ -109,8 +109,8 @@ mean genotype (\(2 \times \mathrm{MAF}\)), and <code>"zero"</code> fills with 0.
     <div class="section level2">
     <h2 id="details">Details<a class="anchor" aria-label="anchor" href="#details"></a></h2>
     <p>For large-scale multilocus GWAS, you can also pass a <code>.bed</code> path or
-PLINK prefix directly to <code><a href="gselect.html">gselect</a>("cohort.bed", y, covariates = Q,
-ic = "fdr")</code>. <code><a href="gselect.html">gselect()</a></code> then runs <strong>zero-expansion out-of-core
+PLINK prefix directly to <code><a href="autoglm.html">autoglm</a>("cohort.bed", y, covariates = Q,
+ic = "fdr")</code> (or <code><a href="autoreg.html">autoreg()</a></code>). <code><a href="autoglm.html">autoglm()</a></code> then runs <strong>zero-expansion out-of-core
 2-bit OpenMP ISIS screening</strong> directly over the packed <code>.bed</code> bytes
 without ever expanding the full genotype matrix into RAM, extracting only the
 top screened candidate loci for exact genome-wide \(L_0\) active-set
