@@ -45,7 +45,7 @@ for trait in ["quant1", "qual1"]:
         assert len(selected) == int(item["called"]) and len(selected & truth) == int(item["tp"])
         compare(
             item["panel"],
-            "autoSelect",
+            "autoGLM",
             "support",
             item["n"],
             item["p"],
@@ -71,7 +71,7 @@ for trait in ["quant1", "qual1"]:
 assert len(results) == 24
 for row in results:
     assert row["p"] in (10000, 1910654)
-    if row["method"] == "autoSelect":
+    if row["method"] == "autoGLM":
         pair = [
             z
             for z in results
@@ -86,5 +86,5 @@ with (root / "comparison.csv").open("w", newline="") as out:
     table.writeheader()
     table.writerows(results)
 for z in results:
-    if z["method"] == "autoSelect":
+    if z["method"] == "autoGLM":
         print(z)

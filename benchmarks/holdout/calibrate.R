@@ -1,7 +1,7 @@
 # A fixed-design null calibration for every supported outcome family.
 # Each fit uses an independent discovery sample. With one candidate at
 # zero selection cost we test that particular null in every validation.
-library(autoSelect)
+library(autoGLM)
 
 families <- list(Gaussian = gaussian(), Poisson = poisson(), binomial = binomial(),
                  NB2 = nbinom2(4), Gamma = Gamma("log"),

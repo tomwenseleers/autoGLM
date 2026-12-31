@@ -6,10 +6,10 @@ suppressPackageStartupMessages({
   library(patchwork)
 })
 
-res_dir <- "c:/Users/bherr/Documents/Github/autoSelect/benchmarks/results"
-pdf_dir <- "c:/Users/bherr/Documents/Github/autoSelect/autoSelect-paper/source/figures"
-man_dir <- "c:/Users/bherr/Documents/Github/autoSelect/autoSelect/man/figures"
-vig_dir <- "c:/Users/bherr/Documents/Github/autoSelect/autoSelect/vignettes/figures"
+res_dir <- "c:/Users/bherr/Documents/Github/autoGLM/benchmarks/results"
+pdf_dir <- "c:/Users/bherr/Documents/Github/autoGLM/autoGLM-paper/source/figures"
+man_dir <- "c:/Users/bherr/Documents/Github/autoGLM/autoGLM/man/figures"
+vig_dir <- "c:/Users/bherr/Documents/Github/autoGLM/autoGLM/vignettes/figures"
 for (d in c(pdf_dir, man_dir, vig_dir)) dir.create(d, recursive = TRUE, showWarnings = FALSE)
 
 # Harmonised auto-suite colour palette
@@ -51,7 +51,7 @@ dec <- read.csv(file.path(res_dir, "deconv_benchmark.csv"), stringsAsFactors = F
 omp <- read.csv(file.path(res_dir, "openmp_scaling.csv"), stringsAsFactors = FALSE)
 
 mil$label <- factor(mil$method, levels = rev(mil$method))
-mil$highlight <- ifelse(grepl("fdr", mil$method), "Best F1 (FDR)", "autoSelect")
+mil$highlight <- ifelse(grepl("fdr", mil$method), "Best F1 (FDR)", "autoGLM")
 mil$ann <- sprintf("F1=%.3f | %.2fs | FP=%d", mil$F1, mil$seconds, mil$FP)
 
 p1a <- ggplot(mil, aes(x = label, y = F1, fill = highlight)) +
@@ -59,7 +59,7 @@ p1a <- ggplot(mil, aes(x = label, y = F1, fill = highlight)) +
   geom_text(aes(label = ann), hjust = -0.04, size = 2.6, colour = col_ink, fontface = "bold") +
   scale_y_continuous(breaks = c(0, 0.5, 1.0)) +
   coord_flip(ylim = c(0, 1.42)) +
-  scale_fill_manual(values = c("Best F1 (FDR)" = col_green, "autoSelect" = col_teal)) +
+  scale_fill_manual(values = c("Best F1 (FDR)" = col_green, "autoGLM" = col_teal)) +
   labs(title = "A. 1,000,000-Variable Dense Gaussian",
        subtitle = "n = 1,000, p = 1,000,000, s = 60 (OpenMP ISIS)",
        x = NULL, y = "Support Recovery F1 Score") +
@@ -121,7 +121,7 @@ sc_sum <- read.csv(file.path(res_dir, "scrna_deconv.csv"), stringsAsFactors = FA
 
 gwas$short_m <- sub(" \\(5-fold CV\\)", "\n(5-fold CV)", gwas$method)
 gwas$short_m <- factor(gwas$short_m, levels = rev(unique(gwas$short_m)))
-gwas$is_gl <- ifelse(grepl("glmnet", gwas$method), "glmnet CV", "autoSelect")
+gwas$is_gl <- ifelse(grepl("glmnet", gwas$method), "glmnet CV", "autoGLM")
 gwas$lab_txt <- sprintf("F1=%.2f | %s=%.2f | %.2fs (FP=%d)",
                         gwas$block_F1, ifelse(gwas$metric_name == "Test R2", "R2", "AUC"),
                         gwas$metric, gwas$seconds, gwas$block_FP)
@@ -132,16 +132,16 @@ p2a <- ggplot(gwas, aes(x = short_m, y = block_F1, fill = is_gl)) +
   facet_wrap(~ trait, scales = "free_y", ncol = 1) +
   scale_y_continuous(breaks = c(0, 0.5, 1.0)) +
   coord_flip(ylim = c(0, 1.92)) +
-  scale_fill_manual(values = c("autoSelect" = col_teal, "glmnet CV" = col_coral)) +
+  scale_fill_manual(values = c("autoGLM" = col_teal, "glmnet CV" = col_coral)) +
   labs(title = "A. 25,000-SNP LD-Block GWAS",
-       subtitle = "autoSelect vs. glmnet 5-fold CV (30-38x faster, 0 vs. 93-96 FP blocks)",
+       subtitle = "autoGLM vs. glmnet 5-fold CV (30-38x faster, 0 vs. 93-96 FP blocks)",
        x = NULL, y = "Causal LD-Block Recovery F1") +
   theme_pub(9.5) +
   theme(strip.text = element_text(face = "bold", colour = col_ink),
         panel.grid.major.y = element_blank())
 
 sc_prop$status <- ifelse(sc_prop$is_present, "Present (6 types)", "Absent (8 types, exact 0)")
-p2b <- ggplot(sc_prop, aes(x = P_true, y = P_autoSelect, colour = status)) +
+p2b <- ggplot(sc_prop, aes(x = P_true, y = P_autoGLM, colour = status)) +
   geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "#94a3b8", linewidth = 0.5) +
   geom_point(alpha = 0.72, size = 1.6) +
   annotate("text", x = 0.03, y = 0.52, hjust = 0, size = 2.8, fontface = "bold", colour = col_ink,
@@ -150,15 +150,15 @@ p2b <- ggplot(sc_prop, aes(x = P_true, y = P_autoSelect, colour = status)) +
   scale_colour_manual(values = c("Present (6 types)" = col_teal, "Absent (8 types, exact 0)" = col_amber)) +
   labs(title = "B. scRNA-seq Bulk Unmixing",
        subtitle = "500 markers x 14 cell types x 40 bulk samples",
-       x = "True Cell-Type Proportion", y = "Estimated Proportion (autoSelect)", colour = NULL) +
+       x = "True Cell-Type Proportion", y = "Estimated Proportion (autoGLM)", colour = NULL) +
   theme_pub(9.5) +
   theme(legend.position = "bottom", legend.margin = margin(-4, 0, 0, 0))
 
 # Panel C: Maximum spurious weight leaked onto each of the 8 ABSENT cell types
 absent_df <- sc_prop[!sc_prop$is_present, ]
-leak <- aggregate(cbind(P_autoSelect, P_nnls) ~ cell_type, data = absent_df, FUN = max)
+leak <- aggregate(cbind(P_autoGLM, P_nnls) ~ cell_type, data = absent_df, FUN = max)
 leak_long <- rbind(
-  data.frame(cell_type = leak$cell_type, method = "autoSelect Nonneg. L0", max_leak = leak$P_autoSelect * 100),
+  data.frame(cell_type = leak$cell_type, method = "autoGLM Nonneg. L0", max_leak = leak$P_autoGLM * 100),
   data.frame(cell_type = leak$cell_type, method = "Unpenalised Dense NNLS", max_leak = leak$P_nnls * 100)
 )
 leak_long$cell_type <- factor(leak_long$cell_type, levels = leak$cell_type[order(leak$P_nnls)])
@@ -166,9 +166,9 @@ leak_long$cell_type <- factor(leak_long$cell_type, levels = leak$cell_type[order
 p2c <- ggplot(leak_long, aes(x = cell_type, y = max_leak, fill = method)) +
   geom_col(position = position_dodge(width = 0.7), width = 0.64) +
   annotate("text", x = 1.6, y = 0.88, hjust = 1, size = 2.55, fontface = "bold", colour = col_teal,
-           label = "autoSelect = exact 0.00%\non all 8 absent lineages") +
+           label = "autoGLM = exact 0.00%\non all 8 absent lineages") +
   coord_flip() +
-  scale_fill_manual(values = c("autoSelect Nonneg. L0" = col_teal, "Unpenalised Dense NNLS" = col_coral)) +
+  scale_fill_manual(values = c("autoGLM Nonneg. L0" = col_teal, "Unpenalised Dense NNLS" = col_coral)) +
   labs(title = "C. False Leakage on Absent Types",
        subtitle = "Max spurious proportion (%) across 40 samples",
        x = NULL, y = "Max False-Positive Proportion (%)", fill = NULL) +
@@ -188,9 +188,9 @@ carn <- read.csv(file.path(res_dir, "carnivora_coefs.csv"), stringsAsFactors = F
 # Panel A: Cox 2,000-gene survival (F1 & log10 speedup vs glmnet) + TCGA parsimony summary
 cox_sub <- canc[grepl("Cox", canc$dataset), ]
 cox_sub$f1_val <- as.numeric(sub(".*F1=([0-9.]+).*", "\\1", cox_sub$secondary_metric))
-cox_sub$short_m <- c("autoSelect Cox\n(prediction)", "autoSelect Cox\n(support)", "glmnet Cox\n(5-fold CV)")
+cox_sub$short_m <- c("autoGLM Cox\n(prediction)", "autoGLM Cox\n(support)", "glmnet Cox\n(5-fold CV)")
 cox_sub$short_m <- factor(cox_sub$short_m, levels = rev(cox_sub$short_m))
-cox_sub$is_gl <- ifelse(grepl("glmnet", cox_sub$method), "glmnet CV", "autoSelect")
+cox_sub$is_gl <- ifelse(grepl("glmnet", cox_sub$method), "glmnet CV", "autoGLM")
 cox_sub$lab <- sprintf("F1=%.3f | C-idx=0.846\n%.2fs | k=%d genes", cox_sub$f1_val, cox_sub$seconds, as.integer(cox_sub$n_features))
 
 p3a <- ggplot(cox_sub, aes(x = short_m, y = f1_val, fill = is_gl)) +
@@ -198,9 +198,9 @@ p3a <- ggplot(cox_sub, aes(x = short_m, y = f1_val, fill = is_gl)) +
   geom_text(aes(label = lab), hjust = -0.05, size = 2.75, colour = col_ink, fontface = "bold") +
   scale_y_continuous(breaks = c(0, 0.5, 1.0)) +
   coord_flip(ylim = c(0, 1.62)) +
-  scale_fill_manual(values = c("autoSelect" = col_teal, "glmnet CV" = col_coral)) +
+  scale_fill_manual(values = c("autoGLM" = col_teal, "glmnet CV" = col_coral)) +
   labs(title = "A. 2,000-Gene Cox PH Survival",
-       subtitle = "n = 400/200, s = 6 true genes (autoSelect is 3,667x faster than glmnet CV)",
+       subtitle = "n = 400/200, s = 6 true genes (autoGLM is 3,667x faster than glmnet CV)",
        x = NULL, y = "Support Recovery F1 Score") +
   theme_pub(10) +
   theme(panel.grid.major.y = element_blank())
@@ -250,7 +250,7 @@ ci_hi <- mapply(function(k, n) stats::binom.test(k, n)$conf.int[2], k_succ, cal$
 cal$lo <- ci_lo * 100
 cal$hi <- ci_hi * 100
 cal$emp_pct <- cal$empirical * 100
-cal$status <- ifelse(grepl("naive OLS", cal$check), "Uncalibrated Naive Baseline", "autoSelect Calibrated")
+cal$status <- ifelse(grepl("naive OLS", cal$check), "Uncalibrated Naive Baseline", "autoGLM Calibrated")
 cal$label <- factor(cal$check, levels = rev(cal$check))
 cal$ann <- sprintf("%.1f%%  (n=%d)", cal$emp_pct, cal$replicates)
 
@@ -267,7 +267,7 @@ fig4 <- ggplot(cal, aes(x = label, y = emp_pct, colour = status)) +
            size = 2.9, fontface = "bold", colour = col_ink) +
   scale_x_discrete(expand = expansion(add = c(0.55, 0.95))) +
   coord_flip(ylim = c(0, 62)) +
-  scale_colour_manual(values = c("autoSelect Calibrated" = col_teal, "Uncalibrated Naive Baseline" = col_coral)) +
+  scale_colour_manual(values = c("autoGLM Calibrated" = col_teal, "Uncalibrated Naive Baseline" = col_coral)) +
   labs(title = "Empirical Type I Error / FWER Calibration Across 200 Replicates (95% Clopper-Pearson CIs)",
        subtitle = "Studentized F, GEE sandwich inflation (48% -> 8%), exact selective ray, split-LRT universal, and data fission",
        x = NULL, y = "Empirical Null Rejection / FWER Rate (%)", colour = NULL) +

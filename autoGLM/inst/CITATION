@@ -1,0 +1,8 @@
+bibentry(
+  bibtype = "Manual",
+  title   = "autoGLM: Unified GLMs, GLMMs, GLS & GEEs with Automatic Feature Selection and Post-Selection Inference",
+  author  = person("Tom", "Wenseleers"),
+  year    = "2026",
+  note    = paste("R package version", meta$Version),
+  url     = "https://tomwenseleers.github.io/autoGLM/"
+)

@@ -1,4 +1,4 @@
-"cell_type","sample","is_present","P_true","P_autoSelect","P_nnls"
+"cell_type","sample","is_present","P_true","P_autoGLM","P_nnls"
 "CD4_Naive","Sample1",TRUE,0.366542258352018,0.356324570254232,0.356940127092542
 "CD4_Mem","Sample1",FALSE,0,0,0
 "CD8_Naive","Sample1",FALSE,0,0,0.00194330220768838

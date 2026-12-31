@@ -1,6 +1,6 @@
 # Run in a private working copy after run.py. Outputs beginning "private_"
 # contain variant identifiers. Publish only the aggregate summary tables.
-suppressPackageStartupMessages(library(autoSelect))
+suppressPackageStartupMessages(library(autoGLM))
 args <- commandArgs(trailingOnly = TRUE)
 source("holdout.R")
 K <- 3L

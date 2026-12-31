@@ -1,4 +1,4 @@
-# Flagship Stress Benchmarks for autoSelect:
+# Flagship Stress Benchmarks for autoGLM:
 #   (1) 1,000,000-variable dense Gaussian regression (n = 1,000, p = 1,000,000, s = 60).
 #   (2) 10,000 x 10,000 multichannel nonnegative Poisson identity-link GC/MS
 #       deconvolution (1,000 overlapping peaks across m = 226 and m = 550 channels).
@@ -6,13 +6,13 @@
 #       & split-sample universal FWER/FDR null check).
 
 suppressPackageStartupMessages({
-  library(autoSelect)
+  library(autoGLM)
   library(Matrix)
 })
 
-dir.create("c:/Users/bherr/Documents/Github/autoSelect/benchmarks/results",
+dir.create("c:/Users/bherr/Documents/Github/autoGLM/benchmarks/results",
            recursive = TRUE, showWarnings = FALSE)
-res_dir <- "c:/Users/bherr/Documents/Github/autoSelect/benchmarks/results"
+res_dir <- "c:/Users/bherr/Documents/Github/autoGLM/benchmarks/results"
 
 metrics_support <- function(sel_idx, true_idx, p, tol_pos = 0L) {
   if (tol_pos == 0L) {
@@ -65,11 +65,11 @@ for (crit in c("prediction", "support", "fdr", "gic")) {
   beta_err <- sqrt(sum((b_hat - beta)^2))
   b_shr <- as.numeric(coef(fit, shrink = TRUE)[, 1L])
   beta_err_shr <- sqrt(sum((b_shr - beta)^2))
-  cat(sprintf("autoSelect %-10s | %.2fs | TP=%2d FP=%2d FN=%2d F1=%.3f MCC=%.3f | ||b-b*||=%.3f (shr=%.3f)\n",
+  cat(sprintf("autoGLM %-10s | %.2fs | TP=%2d FP=%2d FN=%2d F1=%.3f MCC=%.3f | ||b-b*||=%.3f (shr=%.3f)\n",
               crit, el, m_sup["TP"], m_sup["FP"], m_sup["FN"],
               m_sup["F1"], m_sup["MCC"], beta_err, beta_err_shr))
   mill_rows[[crit]] <- data.frame(
-    method = paste0("autoSelect (", crit, ")"),
+    method = paste0("autoGLM (", crit, ")"),
     seconds = round(el, 3),
     TP = m_sup["TP"], FP = m_sup["FP"], FN = m_sup["FN"],
     F1 = round(m_sup["F1"], 4), MCC = round(m_sup["MCC"], 4),
@@ -103,11 +103,11 @@ for (crit in c("support", "prediction", "fdr")) {
   spec_r <- if (length(common) > 0L) {
     cor(as.numeric(f_d$coefficients[common, ]), as.numeric(multi226$beta_true[common, ]))
   } else NA_real_
-  cat(sprintf("m=226 autoSelect %-10s | %.2fs | Exact: TP=%3d FP=%2d F1=%.4f | +-1: TP=%3d F1=%.4f | spec_r=%.4f\n",
+  cat(sprintf("m=226 autoGLM %-10s | %.2fs | Exact: TP=%3d FP=%2d F1=%.4f | +-1: TP=%3d F1=%.4f | spec_r=%.4f\n",
               crit, el, m_ex["TP"], m_ex["FP"], m_ex["F1"], m_t1["TP"], m_t1["F1"], spec_r))
   deconv_rows[[paste0("m226_", crit)]] <- data.frame(
     setup = "GC/MS 10k x 10k x 226 (1000 peaks)",
-    method = paste0("autoSelect (", crit, ")"),
+    method = paste0("autoGLM (", crit, ")"),
     seconds = round(el, 3),
     TP = m_ex["TP"], FP = m_ex["FP"], FN = m_ex["FN"],
     F1 = round(m_ex["F1"], 4), MCC = round(m_ex["MCC"], 4),
@@ -135,11 +135,11 @@ for (crit in c("support", "prediction")) {
   spec_r <- if (length(common) > 0L) {
     cor(as.numeric(f_550$coefficients[common, ]), as.numeric(B550[common, ]))
   } else NA_real_
-  cat(sprintf("m=550 autoSelect %-10s | %.2fs | Exact: TP=%3d FP=%2d F1=%.4f | +-1: TP=%3d F1=%.4f | spec_r=%.4f\n",
+  cat(sprintf("m=550 autoGLM %-10s | %.2fs | Exact: TP=%3d FP=%2d F1=%.4f | +-1: TP=%3d F1=%.4f | spec_r=%.4f\n",
               crit, el, m_ex["TP"], m_ex["FP"], m_ex["F1"], m_t1["TP"], m_t1["F1"], spec_r))
   deconv_rows[[paste0("m550_", crit)]] <- data.frame(
     setup = "GC/MS 10k x 10k x 550 (1000 peaks)",
-    method = paste0("autoSelect (", crit, ")"),
+    method = paste0("autoGLM (", crit, ")"),
     seconds = round(el, 3),
     TP = m_ex["TP"], FP = m_ex["FP"], FN = m_ex["FN"],
     F1 = round(m_ex["F1"], 4), MCC = round(m_ex["MCC"], 4),
@@ -161,7 +161,7 @@ cat(sprintf("m=550 Count-Thinning FWER   | %.2fs | Confirmed=%3d | Exact TP=%3d 
             el_ct, length(conf_idx), m_ct["TP"], m_ct["FP"], m_ct["F1"]))
 deconv_rows[["m550_thinning"]] <- data.frame(
   setup = "GC/MS 10k x 10k x 550 (1000 peaks)",
-  method = "autoSelect Count-Thinning (FWER 5%)",
+  method = "autoGLM Count-Thinning (FWER 5%)",
   seconds = round(el_ct, 3),
   TP = m_ct["TP"], FP = m_ct["FP"], FN = m_ct["FN"],
   F1 = round(m_ct["F1"], 4), MCC = round(m_ct["MCC"], 4),

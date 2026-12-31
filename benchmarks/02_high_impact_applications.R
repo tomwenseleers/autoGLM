@@ -1,4 +1,4 @@
-# High-Impact Multi-Disciplinary Applications & Calibration Benchmarks for autoSelect:
+# High-Impact Multi-Disciplinary Applications & Calibration Benchmarks for autoGLM:
 #   1. Predictive GWAS (n=600 x p=25,000 LD-block diploid SNPs: quantitative & binary traits)
 #   2. Single-Cell RNA-seq Bulk Cell-Type Deconvolution (500 markers x 12 cell types x 40 bulk samples)
 #   3. Real Cancer Genomics: TCGA breast subtypes & miRNA->mRNA (mixOmics::breast.TCGA),
@@ -9,11 +9,11 @@
 #   5. Rigorous Calibration & Selective Inference (200-rep FWER/FDR, exact selective ray, fission)
 
 suppressPackageStartupMessages({
-  library(autoSelect)
+  library(autoGLM)
   library(Matrix)
 })
 
-res_dir <- "c:/Users/bherr/Documents/Github/autoSelect/benchmarks/results"
+res_dir <- "c:/Users/bherr/Documents/Github/autoGLM/benchmarks/results"
 dir.create(res_dir, recursive = TRUE, showWarnings = FALSE)
 
 f1_score <- function(sel, truth) {
@@ -63,7 +63,7 @@ y_cc <- rbinom(n_tot, 1L, plogis(1.85 * eta_gwas / sd(eta_gwas)))
 tr <- seq_len(n_tr); te <- (n_tr + 1L):n_tot
 gwas_rows <- list()
 
-# Quantitative GWAS: autoSelect (prediction & support) vs glmnet CV LASSO
+# Quantitative GWAS: autoGLM (prediction & support) vs glmnet CV LASSO
 for (crit in c("prediction", "support", "fdr")) {
   t0 <- proc.time()[3L]
   fg <- gselect(G_mat[tr, ], y_qt[tr], family = gaussian(), ic = crit,
@@ -74,10 +74,10 @@ for (crit in c("prediction", "support", "fdr")) {
   # Evaluate LD-block recovery (standard in GWAS: hit causal LD block!)
   sel_blks <- unique(ld_blocks[fg$support])
   m_blk <- f1_score(sel_blks, paste0("LD", causal_blks))
-  cat(sprintf("GWAS-QT autoSelect %-10s | %.2fs | R2=%.3f | LD-blocks: TP=%2d FP=%2d F1=%.3f (k=%d)\n",
+  cat(sprintf("GWAS-QT autoGLM %-10s | %.2fs | R2=%.3f | LD-blocks: TP=%2d FP=%2d F1=%.3f (k=%d)\n",
               crit, el, r2, m_blk["TP"], m_blk["FP"], m_blk["F1"], length(fg$support)))
   gwas_rows[[paste0("qt_", crit)]] <- data.frame(
-    trait = "Quantitative (h2=0.65)", method = paste0("autoSelect (", crit, ")"),
+    trait = "Quantitative (h2=0.65)", method = paste0("autoGLM (", crit, ")"),
     seconds = round(el, 3), metric_name = "Test R2", metric = round(r2, 4),
     n_sel = length(fg$support), block_TP = m_blk["TP"], block_FP = m_blk["FP"],
     block_F1 = round(m_blk["F1"], 4), stringsAsFactors = FALSE
@@ -100,7 +100,7 @@ gwas_rows[["qt_glmnet"]] <- data.frame(
   block_F1 = round(m_gl["F1"], 4), stringsAsFactors = FALSE
 )
 
-# Case-Control Binary GWAS: autoSelect Binomial vs glmnet CV Logistic
+# Case-Control Binary GWAS: autoGLM Binomial vs glmnet CV Logistic
 auc_fn <- function(y, p) {
   r <- rank(p); n1 <- sum(y == 1); n0 <- sum(y == 0)
   (sum(r[y == 1]) - n1 * (n1 + 1) / 2) / (n1 * n0)
@@ -113,10 +113,10 @@ for (crit in c("prediction", "support")) {
   pr <- predict(fc, G_mat[te, ], type = "response")
   auc <- auc_fn(y_cc[te], pr)
   m_blk <- f1_score(unique(ld_blocks[fc$support]), paste0("LD", causal_blks))
-  cat(sprintf("GWAS-CC autoSelect %-10s | %.2fs | AUC=%.3f | LD-blocks: TP=%2d FP=%2d F1=%.3f (k=%d)\n",
+  cat(sprintf("GWAS-CC autoGLM %-10s | %.2fs | AUC=%.3f | LD-blocks: TP=%2d FP=%2d F1=%.3f (k=%d)\n",
               crit, el, auc, m_blk["TP"], m_blk["FP"], m_blk["F1"], length(fc$support)))
   gwas_rows[[paste0("cc_", crit)]] <- data.frame(
-    trait = "Case-Control (Binary)", method = paste0("autoSelect (", crit, ")"),
+    trait = "Case-Control (Binary)", method = paste0("autoGLM (", crit, ")"),
     seconds = round(el, 3), metric_name = "Test AUC", metric = round(auc, 4),
     n_sel = length(fc$support), block_TP = m_blk["TP"], block_FP = m_blk["FP"],
     block_F1 = round(m_blk["F1"], 4), stringsAsFactors = FALSE
@@ -176,7 +176,7 @@ Y_bulk_pois <- matrix(rpois(n_genes * n_bulk, as.numeric(mu_bulk)), n_genes, n_b
 P_true <- sweep(W_true, 2L, colSums(W_true), "/")
 
 sc_rows <- list()
-# (A) autoSelect Nonnegative Poisson Identity Grouped (exact count likelihood, shared present cell types!)
+# (A) autoGLM Nonnegative Poisson Identity Grouped (exact count likelihood, shared present cell types!)
 t0 <- proc.time()[3L]
 f_sc_p <- gselect(Sig, Y_bulk_pois, family = poisson("identity"), intercept = FALSE,
                   nonnegative = TRUE, grouped = TRUE, ic = "support", ncores = 4L)
@@ -185,12 +185,12 @@ W_hat_p <- as.matrix(coef(f_sc_p))
 P_hat_p <- sweep(W_hat_p, 2L, pmax(1e-12, colSums(W_hat_p)), "/")
 m_p <- f1_score(f_sc_p$support, present_types)
 sc_rows[["pois_sup"]] <- data.frame(
-  method = "autoSelect Nonneg. Poisson (grouped, support)",
+  method = "autoGLM Nonneg. Poisson (grouped, support)",
   seconds = round(el_p, 3), TP = m_p["TP"], FP = m_p["FP"], F1 = round(m_p["F1"], 4),
   prop_r = round(cor(as.numeric(P_hat_p), as.numeric(P_true)), 4),
   prop_rmse = round(sqrt(mean((P_hat_p - P_true)^2)), 4), stringsAsFactors = FALSE
 )
-# (B) autoSelect Nonnegative Gaussian Grouped (log/raw scale comparison)
+# (B) autoGLM Nonnegative Gaussian Grouped (log/raw scale comparison)
 t0 <- proc.time()[3L]
 f_sc_g <- gselect(Sig, Y_bulk_pois, family = gaussian(), intercept = FALSE,
                   nonnegative = TRUE, grouped = TRUE, ic = "support", ncores = 4L)
@@ -199,7 +199,7 @@ W_hat_g <- as.matrix(coef(f_sc_g))
 P_hat_g <- sweep(W_hat_g, 2L, pmax(1e-12, colSums(W_hat_g)), "/")
 m_g <- f1_score(f_sc_g$support, present_types)
 sc_rows[["gaus_sup"]] <- data.frame(
-  method = "autoSelect Nonneg. Gaussian (grouped, support)",
+  method = "autoGLM Nonneg. Gaussian (grouped, support)",
   seconds = round(el_g, 3), TP = m_g["TP"], FP = m_g["FP"], F1 = round(m_g["F1"], 4),
   prop_r = round(cor(as.numeric(P_hat_g), as.numeric(P_true)), 4),
   prop_rmse = round(sqrt(mean((P_hat_g - P_true)^2)), 4), stringsAsFactors = FALSE
@@ -230,7 +230,7 @@ ct_sc <- confirm_thinning(Sig, Y_bulk_pois, train_frac = 0.5, family = poisson("
 el_ct <- proc.time()[3L] - t0
 m_ct <- f1_score(match(ct_sc$confirmed, cell_names), present_types)
 sc_rows[["thinning"]] <- data.frame(
-  method = "autoSelect Poisson Thinning (FWER 5%)",
+  method = "autoGLM Poisson Thinning (FWER 5%)",
   seconds = round(el_ct, 3), TP = m_ct["TP"], FP = m_ct["FP"], F1 = round(m_ct["F1"], 4),
   prop_r = NA_real_, prop_rmse = NA_real_, stringsAsFactors = FALSE
 )
@@ -243,7 +243,7 @@ prop_df <- data.frame(
   sample = rep(colnames(W_true), each = K_types),
   is_present = rep(seq_len(K_types) %in% present_types, times = n_bulk),
   P_true = as.numeric(P_true),
-  P_autoSelect = as.numeric(P_hat_p),
+  P_autoGLM = as.numeric(P_hat_p),
   P_nnls = as.numeric(P_nnls),
   stringsAsFactors = FALSE
 )
@@ -272,11 +272,11 @@ for (crit in c("prediction", "support")) {
   pred_pr  <- predict(fm, Xte_tc, type = "response")
   acc <- mean(pred_cls == as.character(yte_tc)) * 100
   ll  <- -mean(log(pmax(1e-12, pred_pr[cbind(seq_along(yte_tc), as.integer(yte_tc))])))
-  cat(sprintf("TCGA Subtypes autoSelect %-10s | %.2fs | genes=%2d | Acc=%.1f%% | LogLoss=%.3f\n",
+  cat(sprintf("TCGA Subtypes autoGLM %-10s | %.2fs | genes=%2d | Acc=%.1f%% | LogLoss=%.3f\n",
               crit, el, length(fm$support), acc, ll))
   cancer_rows[[paste0("tcga_", crit)]] <- data.frame(
     dataset = "TCGA Breast Subtypes (150/70 x 200)",
-    method = paste0("autoSelect Multinomial CLR (", crit, ")"),
+    method = paste0("autoGLM Multinomial CLR (", crit, ")"),
     seconds = round(el, 3), n_features = length(fm$support),
     primary_metric = sprintf("%.1f%% acc", acc), secondary_metric = sprintf("LL=%.3f", ll),
     stringsAsFactors = FALSE
@@ -326,11 +326,11 @@ for (f in 1:5) {
   acc_gl[f] <- mean(colnames(pg)[max.col(pg)] == as.character(y_sr[te_f])) * 100
   k_gl[f] <- length(unique(unlist(lapply(coef(gsr, s = "lambda.min"), function(v) which(as.numeric(v)[-1L] != 0)))))
 }
-cat(sprintf("SRBCT 5-fold CV autoSelect         | %.2fs | mean genes=%.1f | Acc=%.1f%%\n", t_as/5, mean(k_as), mean(acc_as)))
+cat(sprintf("SRBCT 5-fold CV autoGLM         | %.2fs | mean genes=%.1f | Acc=%.1f%%\n", t_as/5, mean(k_as), mean(acc_as)))
 cat(sprintf("SRBCT 5-fold CV glmnet             | %.2fs | mean genes=%.1f | Acc=%.1f%%\n", t_gl/5, mean(k_gl), mean(acc_gl)))
 cancer_rows[["srbct_as"]] <- data.frame(
   dataset = "SRBCT Paediatric Tumours (63 x 2,308, 5-fold)",
-  method = "autoSelect Multinomial CLR (prediction)",
+  method = "autoGLM Multinomial CLR (prediction)",
   seconds = round(t_as / 5, 3), n_features = round(mean(k_as), 1),
   primary_metric = sprintf("%.1f%% CV acc", mean(acc_as)), secondary_metric = "4 classes",
   stringsAsFactors = FALSE
@@ -364,11 +364,11 @@ for (crit in c("prediction", "support")) {
   el <- proc.time()[3L] - t0
   ci <- cindex_fn(scox$y[te_c, 1L], scox$y[te_c, 2L], predict(fcox, scox$X[te_c, ]))
   mc <- f1_score(fcox$selected, scox$active_groups)
-  cat(sprintf("Cox 2000-gene autoSelect %-10s | %.2fs | C-idx=%.3f | TP=%d FP=%d F1=%.3f\n",
+  cat(sprintf("Cox 2000-gene autoGLM %-10s | %.2fs | C-idx=%.3f | TP=%d FP=%d F1=%.3f\n",
               crit, el, ci, mc["TP"], mc["FP"], mc["F1"]))
   cancer_rows[[paste0("cox_", crit)]] <- data.frame(
     dataset = "High-Dim Survival Cox (400/200 x 2,000)",
-    method = paste0("autoSelect Cox PH (", crit, ")"),
+    method = paste0("autoGLM Cox PH (", crit, ")"),
     seconds = round(el, 3), n_features = length(fcox$support),
     primary_metric = sprintf("C-index=%.3f", ci),
     secondary_metric = sprintf("F1=%.3f (TP=%d, FP=%d)", mc["F1"], mc["TP"], mc["FP"]),
@@ -549,7 +549,7 @@ cal_df <- data.frame(
     "Support FWER (Gaussian, known variance)",
     "Support FWER (Gaussian, Studentized unknown variance)",
     "Clustered null (naive OLS, ignoring ICC=0.6)",
-    "Clustered null (autoSelect GEE + sandwich inflation)",
+    "Clustered null (autoGLM GEE + sandwich inflation)",
     "Exact conditional selective p <= 0.05 on selected nulls",
     "Split-sample universal inference FWER (null vars after AIC)",
     "Gaussian data fission FWER (pure null after AIC)"

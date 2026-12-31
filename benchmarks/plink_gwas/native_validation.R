@@ -1,7 +1,7 @@
 # Recheck the public hold-out API against the independent base R analyses.
 # Run in the private working directory after infer.R, bootstrap.R and
 # probit_check.R. Only the aggregate table belongs in the repository.
-library(autoSelect)
+library(autoGLM)
 native_validation <- function(threads = 8L) {
   parts <- list()
   for (panel in c("founders", "qwas")) for (trait in c("quant1", "qual1")) {

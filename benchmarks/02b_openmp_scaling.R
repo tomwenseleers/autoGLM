@@ -1,13 +1,13 @@
-# OpenMP thread-scaling benchmark for both C++17 kernels of autoSelect:
+# OpenMP thread-scaling benchmark for both C++17 kernels of autoGLM:
 #   1. Path A: Dense ultrahigh-dimensional Gaussian ISIS (n=800, p=250,000, s=30)
 #   2. Path B: Sparse nonnegative multichannel Poisson GC/MS (n=p=5,000, m=226, s=500)
 
 suppressPackageStartupMessages({
-  library(autoSelect)
+  library(autoGLM)
   library(Matrix)
 })
 
-res_dir <- "c:/Users/bherr/Documents/Github/autoSelect/benchmarks/results"
+res_dir <- "c:/Users/bherr/Documents/Github/autoGLM/benchmarks/results"
 dir.create(res_dir, recursive = TRUE, showWarnings = FALSE)
 
 threads <- c(1L, 2L, 4L, 8L)

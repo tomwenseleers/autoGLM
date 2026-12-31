@@ -61,11 +61,11 @@ draw <- function() {
   text(25, -1.05, "5% nominal level", adj = 0, cex = 0.92, col = accent)
 }
 
-png("autoSelect/vignettes/figures/holdout_calibration.png", width = 9.6, height = 5.25,
+png("autoGLM/vignettes/figures/holdout_calibration.png", width = 9.6, height = 5.25,
     units = "in", res = 205, pointsize = 11, type = "cairo", bg = "white")
 draw()
 invisible(dev.off())
-pdf("autoSelect-paper/source/figures/holdout_calibration.pdf", width = 9.6,
+pdf("autoGLM-paper/source/figures/holdout_calibration.pdf", width = 9.6,
     height = 5.25, pointsize = 11, useDingbats = FALSE)
 draw()
 invisible(dev.off())

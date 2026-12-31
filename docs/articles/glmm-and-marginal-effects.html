@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Fast GLMs, GLMMs, Phylogenetic GLMMs &amp; emmeans / marginaleffects • autoSelect</title>
+<title>Fast GLMs, GLMMs, Phylogenetic GLMMs &amp; emmeans / marginaleffects • autoGLM</title>
 <!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="../katex-auto.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
@@ -20,7 +20,7 @@
 
     <nav class="navbar navbar-expand-lg fixed-top bg-dark" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
 
-    <a class="navbar-brand me-2" href="../index.html">autoSelect</a>
+    <a class="navbar-brand me-2" href="../index.html">autoGLM</a>
 
     <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
@@ -31,7 +31,7 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/autoSelect.html">Get Started</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/autoGLM.html">Get Started</a></li>
 <li class="active nav-item"><a class="nav-link" href="../articles/glmm-and-marginal-effects.html">GLMMs &amp; emmeans</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/phylo-and-gee.html">Phylo &amp; GEE</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/inference.html">Inference</a></li>
@@ -43,7 +43,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/tomwenseleers/autoSelect/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/tomwenseleers/autoGLM/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul>
 </div>
 
@@ -60,13 +60,13 @@
       <h1>Fast GLMs, GLMMs, Phylogenetic GLMMs &amp; emmeans / marginaleffects</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/tomwenseleers/autoSelect/blob/main/autoSelect/vignettes/glmm-and-marginal-effects.Rmd" class="external-link"><code>vignettes/glmm-and-marginal-effects.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/tomwenseleers/autoGLM/blob/main/autoGLM/vignettes/glmm-and-marginal-effects.Rmd" class="external-link"><code>vignettes/glmm-and-marginal-effects.Rmd</code></a></small>
       <div class="d-none name"><code>glmm-and-marginal-effects.Rmd</code></div>
     </div>
 
     
     
-<p><code>autoSelect</code> provides discoverable, task-specific model
+<p><code>autoGLM</code> provides discoverable, task-specific model
 functions—each supporting <strong>both</strong> standard R formulas and
 zero-formula-overhead matrix / sparse / PLINK inputs, with automatic
 <span class="math inline">L_0</span> feature/group selection enabled by
@@ -86,21 +86,27 @@ unpenalised fits:</p>
 </tr></thead>
 <tbody>
 <tr class="odd">
+<td><code><a href="../reference/autoreg.html">autoreg()</a></code></td>
+<td>Unified regression dispatcher (base S3 class
+<code>"autoreg"</code>)</td>
+<td><code>autoreg(y ~ trt * x1 + x2 + (1 \| grp), data = df, family = binomial())</code></td>
+</tr>
+<tr class="even">
 <td><code><a href="../reference/autoglm.html">autoglm()</a></code></td>
 <td>Generalised linear model with automatic feature selection</td>
 <td><code>autoglm(y ~ trt * x1 + x2, data = df, family = nbinom2())</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><code><a href="../reference/autoglmm.html">autoglmm()</a></code></td>
 <td>Generalised linear mixed model with automatic feature selection</td>
 <td><code>autoglmm(y ~ trt + x1 + (1 + x1 \| grp), data = df, family = binomial())</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code><a href="../reference/autopglmm.html">autopglmm()</a></code></td>
 <td>Phylogenetic / pedigree GLMM with automatic feature selection</td>
 <td><code>autopglmm(y ~ x1 + x2, data = df, phylo = tree, family = poisson())</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>
 <code><a href="../reference/autogls.html">autogls()</a></code> / <code><a href="../reference/autopgls.html">autopgls()</a></code>
 </td>
@@ -108,21 +114,21 @@ unpenalised fits:</p>
 selection</td>
 <td><code>autopgls(log_GL ~ log_FW + log_LS, data = df, phylo = tree)</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>
 <code><a href="../reference/autogee.html">autogee()</a></code> / <code><a href="../reference/autopgee.html">autopgee()</a></code>
 </td>
 <td>Clustered / Phylogenetic GEE with automatic feature selection</td>
 <td><code>autogee(y ~ trt + x1, data = df, cluster = id, corstr = "exchangeable")</code></td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>
 <code><a href="../reference/autoglm_fit.html">autoglm_fit()</a></code> / <code><a href="../reference/autoglmm_fit.html">autoglmm_fit()</a></code>
 </td>
 <td>Zero-formula-overhead C++17 OpenMP direct kernels</td>
 <td><code>autoglm_fit(X, y, family = binomial(), ncores = 8)</code></td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>
 <code><a href="../reference/autoglm_many.html">autoglm_many()</a></code> / <code><a href="../reference/autoglmm_many.html">autoglmm_many()</a></code>
 </td>
@@ -140,20 +146,20 @@ Families<a class="anchor" aria-label="anchor" href="#generalised-linear-models-w
 with no prefixes: <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian()</a></code>, <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial()</a></code>,
 <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson()</a></code>, <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">Gamma()</a></code>,
 <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">inverse.gaussian()</a></code>, <code><a href="https://rdrr.io/r/stats/family.html" class="external-link">quasipoisson()</a></code>,
-<code><a href="https://rdrr.io/r/stats/family.html" class="external-link">quasibinomial()</a></code>, <code><a href="../reference/autoSelect_families.html">nbinom2()</a></code> (or
-<code><a href="../reference/autoSelect_families.html">nb()</a></code>), <code><a href="../reference/autoSelect_families.html">nbinom1()</a></code>, <code><a href="../reference/autoSelect_families.html">beta_family()</a></code>,
-<code><a href="../reference/autoSelect_families.html">betabinomial()</a></code>, <code><a href="../reference/autoSelect_families.html">tweedie()</a></code>, <code><a href="../reference/extended_families.html">zip()</a></code>,
+<code><a href="https://rdrr.io/r/stats/family.html" class="external-link">quasibinomial()</a></code>, <code><a href="../reference/autoGLM_families.html">nbinom2()</a></code> (or
+<code><a href="../reference/autoGLM_families.html">nb()</a></code>), <code><a href="../reference/autoGLM_families.html">nbinom1()</a></code>, <code><a href="../reference/autoGLM_families.html">beta_family()</a></code>,
+<code><a href="../reference/autoGLM_families.html">betabinomial()</a></code>, <code><a href="../reference/autoGLM_families.html">tweedie()</a></code>, <code><a href="../reference/extended_families.html">zip()</a></code>,
 <code><a href="../reference/extended_families.html">zinb()</a></code>, <code><a href="../reference/extended_families.html">dirichlet_multinomial()</a></code> (or
-<code><a href="../reference/extended_families.html">dm()</a></code>), <code><a href="../reference/autoSelect_families.html">multinomial()</a></code>, <code><a href="../reference/autoSelect_families.html">cox()</a></code>,
+<code><a href="../reference/extended_families.html">dm()</a></code>), <code><a href="../reference/autoGLM_families.html">multinomial()</a></code>, <code><a href="../reference/autoGLM_families.html">cox()</a></code>,
 <code><a href="../reference/extended_families.html">student_t()</a></code>, and <code><a href="../reference/extended_families.html">tobit()</a></code>.</p>
 <p>When fitting formulas with interactions (<code>trt * x1</code>) or
 polynomials, <code>hierarchy = "strong"</code> (default) enforces
 statistical marginality so an interaction cannot enter the selected
 model unless its parent main effects are also active:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoSelect/">autoSelect</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoGLM/">autoGLM</a></span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Attaching package: 'autoSelect'</span></span>
+<span><span class="co">#&gt; Attaching package: 'autoGLM'</span></span>
 <span><span class="co">#&gt; The following object is masked from 'package:utils':</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;     zip</span></span>
@@ -172,14 +178,14 @@ model unless its parent main effects are also active:</p>
 <span></span>
 <span><span class="co"># Generalised linear model with automatic feature selection (NB2)</span></span>
 <span><span class="va">fit_nb</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/autoglm.html">autoglm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">trt</span> <span class="op">*</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span> <span class="op">+</span> <span class="va">x4</span>, data <span class="op">=</span> <span class="va">df</span>,</span>
-<span>                  family <span class="op">=</span> <span class="fu"><a href="../reference/autoSelect_families.html">nbinom2</a></span><span class="op">(</span><span class="op">)</span>, ic <span class="op">=</span> <span class="st">"support"</span>, ncores <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span></span>
+<span>                  family <span class="op">=</span> <span class="fu"><a href="../reference/autoGLM_families.html">nbinom2</a></span><span class="op">(</span><span class="op">)</span>, ic <span class="op">=</span> <span class="st">"support"</span>, ncores <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span></span>
 <span><span class="va">fit_nb</span><span class="op">$</span><span class="va">selected</span></span>
 <span><span class="co">#&gt; [1] "trt"    "x1"     "trt:x1"</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="va">fit_nb</span><span class="op">)</span></span>
 <span><span class="co">#&gt; (Intercept)     trtHigh      trtLow          x1          x2          x3 </span></span>
-<span><span class="co">#&gt;  0.81867585  0.58057346  0.06468664  0.51670558  0.00000000  0.00000000 </span></span>
+<span><span class="co">#&gt;  0.81867582  0.58057404  0.06468667  0.51670608  0.00000000  0.00000000 </span></span>
 <span><span class="co">#&gt;          x4  trtHigh:x1   trtLow:x1 </span></span>
-<span><span class="co">#&gt;  0.00000000  0.34432939 -0.09961047</span></span></code></pre></div>
+<span><span class="co">#&gt;  0.00000000  0.34432726 -0.09961096</span></span></code></pre></div>
 <p>For zero-formula overhead on large numeric or sparse matrices, pass
 <code>X, y</code> directly—or call <code><a href="../reference/autoglm_fit.html">autoglm_fit()</a></code> for raw
 unpenalised OpenMP IRLS (running 1.5–3× faster than 8-thread
@@ -192,9 +198,9 @@ factors or interactions, pass <code>sparse = TRUE</code> (or
 supported directly:</p>
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/model.matrix.html" class="external-link">model.matrix</a></span><span class="op">(</span><span class="op">~</span> <span class="va">trt</span> <span class="op">*</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span> <span class="op">+</span> <span class="va">x4</span>, data <span class="op">=</span> <span class="va">df</span><span class="op">)</span></span>
-<span><span class="va">fit_fast</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/autoglm_fit.html">autoglm_fit</a></span><span class="op">(</span><span class="va">X</span>, <span class="va">df</span><span class="op">$</span><span class="va">y</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/autoSelect_families.html">nbinom2</a></span><span class="op">(</span><span class="op">)</span>, ncores <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span></span>
+<span><span class="va">fit_fast</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/autoglm_fit.html">autoglm_fit</a></span><span class="op">(</span><span class="va">X</span>, <span class="va">df</span><span class="op">$</span><span class="va">y</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/autoGLM_families.html">nbinom2</a></span><span class="op">(</span><span class="op">)</span>, ncores <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/Extremes.html" class="external-link">max</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/MathFun.html" class="external-link">abs</a></span><span class="op">(</span><span class="va">fit_fast</span><span class="op">$</span><span class="va">coefficients</span> <span class="op">-</span> <span class="fu"><a href="https://rdrr.io/r/stats/coef.html" class="external-link">coef</a></span><span class="op">(</span><span class="fu"><a href="../reference/autoglm.html">autoglm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">trt</span> <span class="op">*</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span> <span class="op">+</span> <span class="va">x4</span>,</span>
-<span>                                             data <span class="op">=</span> <span class="va">df</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/autoSelect_families.html">nbinom2</a></span><span class="op">(</span><span class="op">)</span>, ic <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
+<span>                                             data <span class="op">=</span> <span class="va">df</span>, family <span class="op">=</span> <span class="fu"><a href="../reference/autoGLM_families.html">nbinom2</a></span><span class="op">(</span><span class="op">)</span>, ic <span class="op">=</span> <span class="st">"none"</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="co">#&gt; [1] 2.223317e-07</span></span></code></pre></div>
 <div class="section level3">
 <h3 id="covariate-dependent-dispersion-zero-inflation-dispformula-ziformula">Covariate-Dependent Dispersion &amp; Zero-Inflation
@@ -257,7 +263,7 @@ adaptive Gauss–Hermite quadrature (<code>nAGQ = 9</code>).</p>
 <span>                     ic <span class="op">=</span> <span class="st">"support"</span>, ncores <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span></span>
 <span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_glmm</span><span class="op">)</span></span>
 <span><span class="co">#&gt; autoglmm fit (binomial / logit, REML, solver = block_laplace)</span></span>
-<span><span class="co">#&gt;   Dimensions : n = 600, p = 5, groups G = 5 | logLik = -371.73 | time = 0.050s</span></span>
+<span><span class="co">#&gt;   Dimensions : n = 600, p = 5, groups G = 5 | logLik = -371.73 | time = 0.060s</span></span>
 <span><span class="co">#&gt;   Random eff.:grp(sd=0.548)</span></span>
 <span><span class="co">#&gt;   Selection  : ic = 'support' | selected 2 / 5 groups: trt, x1</span></span>
 <span><span class="co">#&gt; </span></span>
@@ -318,18 +324,22 @@ Laplace-Newton with automatic fixed-effect <span class="math inline">L_0</span> 
 <hr>
 </div>
 <div class="section level2">
-<h2 id="native-emmeans-marginaleffects-dharma-valid-post-selection-inference">3. Native <code>emmeans</code>, <code>marginaleffects</code>,
-<code>DHARMa</code> &amp; Valid Post-Selection Inference<a class="anchor" aria-label="anchor" href="#native-emmeans-marginaleffects-dharma-valid-post-selection-inference"></a>
+<h2 id="native-emmeans-marginaleffects-effects-dharma-valid-post-selection-inference">3. Native <code>emmeans</code>, <code>marginaleffects</code>,
+<code>effects</code>, <code>DHARMa</code> &amp; Valid Post-Selection
+Inference<a class="anchor" aria-label="anchor" href="#native-emmeans-marginaleffects-effects-dharma-valid-post-selection-inference"></a>
 </h2>
-<p>Every <code>autoglm</code>, <code>autoglmm</code>,
-<code>autopglmm</code>, <code>autogls</code>, <code>autopgls</code>,
-<code>autogee</code>, and <code>autopgee</code> object implements full
-<code>stats</code>, <code>emmeans</code>, <code>marginaleffects</code>,
+<p>Every <code>autoreg</code> model (<code>autoglm</code>,
+<code>autoglmm</code>, <code>autopglmm</code>, <code>autogls</code>,
+<code>autopgls</code>, <code>autogee</code>, and <code>autopgee</code>)
+implements full <code>stats</code>, <code>emmeans</code>,
+<code>marginaleffects</code>, <code>effects</code>
+(<code>allEffects()</code>, <code>Effect()</code>,
+<code>predictorEffects()</code>, <code>plot(allEffects(fit))</code>),
 <code>insight</code>, <code>DHARMa</code>, and <code>generics</code>
 (<code>tidy()</code> / <code>glance()</code>) S3 methods.</p>
 <p>Crucially, computing naïve standard errors on the same data used for
 variable selection invalidates confidence-interval coverage.
-<code>autoSelect</code> warns automatically when <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> /
+<code>autoGLM</code> warns automatically when <code><a href="https://rdrr.io/r/stats/vcov.html" class="external-link">vcov()</a></code> /
 <code>emmeans()</code> / <code>marginaleffects</code> are called on an
 in-sample selected model, and provides
 <strong><code><a href="../reference/refit_holdout.html">refit_holdout()</a></code></strong> to refit the selected
@@ -339,7 +349,7 @@ post-selection coverage:</p>
 <code class="sourceCode R"><span><span class="co"># 1. Discover features on training half; refit selected model on holdout half</span></span>
 <span><span class="va">tr</span> <span class="op">&lt;-</span> <span class="fl">1</span><span class="op">:</span><span class="fl">200</span>; <span class="va">va</span> <span class="op">&lt;-</span> <span class="fl">201</span><span class="op">:</span><span class="fl">350</span></span>
 <span><span class="va">fit_disc</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/autoglm.html">autoglm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">trt</span> <span class="op">*</span> <span class="va">x1</span> <span class="op">+</span> <span class="va">x2</span> <span class="op">+</span> <span class="va">x3</span> <span class="op">+</span> <span class="va">x4</span>, data <span class="op">=</span> <span class="va">df</span><span class="op">[</span><span class="va">tr</span>, <span class="op">]</span>,</span>
-<span>                    family <span class="op">=</span> <span class="fu"><a href="../reference/autoSelect_families.html">nbinom2</a></span><span class="op">(</span><span class="op">)</span>, ic <span class="op">=</span> <span class="st">"support"</span>, always <span class="op">=</span> <span class="op">~</span> <span class="va">trt</span>, ncores <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span></span>
+<span>                    family <span class="op">=</span> <span class="fu"><a href="../reference/autoGLM_families.html">nbinom2</a></span><span class="op">(</span><span class="op">)</span>, ic <span class="op">=</span> <span class="st">"support"</span>, always <span class="op">=</span> <span class="op">~</span> <span class="va">trt</span>, ncores <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span></span>
 <span><span class="va">fit_val</span>  <span class="op">&lt;-</span> <span class="fu"><a href="../reference/refit_holdout.html">refit_holdout</a></span><span class="op">(</span><span class="va">fit_disc</span>, <span class="va">df</span><span class="op">[</span><span class="va">va</span>, <span class="op">]</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># 2. Valid post-selection marginal means &amp; pairwise contrasts via emmeans</span></span>
@@ -380,7 +390,22 @@ post-selection coverage:</p>
 <span><span class="co">#&gt; Term: trt</span></span>
 <span><span class="co">#&gt; Type: response</span></span>
 <span></span>
-<span><span class="co"># 4. Exact Gauss-Hermite population-averaged GLMM contrasts (marginalising random effects)</span></span>
+<span><span class="co"># 4. Partial effect displays via the effects package (allEffects / predictorEffects)</span></span>
+<span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"effects"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span>
+<span>  <span class="va">ae</span> <span class="op">&lt;-</span> <span class="fu">effects</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/effects/man/effect.html" class="external-link">allEffects</a></span><span class="op">(</span><span class="va">fit_val</span><span class="op">)</span></span>
+<span>  <span class="va">ae</span></span>
+<span>  <span class="co"># plot(ae)  # publication-ready lattice effect displays with 95% bands</span></span>
+<span><span class="op">}</span></span>
+<span><span class="co">#&gt;  model: .aglm_eff_y ~ trt + x1 + trt:x1</span></span>
+<span><span class="co">#&gt; </span></span>
+<span><span class="co">#&gt;  trt*x1 effect</span></span>
+<span><span class="co">#&gt;          x1</span></span>
+<span><span class="co">#&gt; trt              -2       -1      0.4         2         3</span></span>
+<span><span class="co">#&gt;   Control 0.7176350 1.172172 2.329774  5.108037  8.343373</span></span>
+<span><span class="co">#&gt;   High    0.8755415 1.898148 5.607956 19.341488 41.931766</span></span>
+<span><span class="co">#&gt;   Low     0.8837492 1.378360 2.568087  5.229539  8.156372</span></span>
+<span></span>
+<span><span class="co"># 5. Exact Gauss-Hermite population-averaged GLMM contrasts (marginalising random effects)</span></span>
 <span><span class="va">fit_unpen</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/autoglmm.html">autoglmm</a></span><span class="op">(</span><span class="va">y</span> <span class="op">~</span> <span class="va">trt</span> <span class="op">+</span> <span class="va">x1</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">grp</span><span class="op">)</span>, data <span class="op">=</span> <span class="va">df_m</span>,</span>
 <span>                      family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span><span class="op">)</span>, ic <span class="op">=</span> <span class="st">"none"</span>, ncores <span class="op">=</span> <span class="fl">2L</span><span class="op">)</span></span>
 <span><span class="fu"><a href="../reference/average_effects.html">average_effects</a></span><span class="op">(</span><span class="va">fit_unpen</span>, variable <span class="op">=</span> <span class="st">"trt"</span><span class="op">)</span></span>
@@ -425,27 +450,33 @@ random-effect setup:</p>
 <hr>
 </div>
 <div class="section level2">
-<h2 id="head-to-head-speed-vs--fastglm-8t-turboglmm-8t-glmmtmb-lme4">5. Head-to-Head Speed vs. <code>fastglm</code> (8T),
-<code>turboglmm</code> (8T), <code>glmmTMB</code> &amp;
-<code>lme4</code><a class="anchor" aria-label="anchor" href="#head-to-head-speed-vs--fastglm-8t-turboglmm-8t-glmmtmb-lme4"></a>
+<h2 id="sparse-truth-speed-exact-zero-recovery-vs--fastglm-8t-turboglmm-8t-glmmtmb-lme4">5. Sparse-Truth Speed &amp; Exact-Zero Recovery
+vs. <code>fastglm</code> (8T), <code>turboglmm</code> (8T),
+<code>glmmTMB</code> &amp; <code>lme4</code><a class="anchor" aria-label="anchor" href="#sparse-truth-speed-exact-zero-recovery-vs--fastglm-8t-turboglmm-8t-glmmtmb-lme4"></a>
 </h2>
 <p>On an 8-core Intel i9-11950H workstation (strict apples-to-apples
-8-thread budget for <code>autoSelect</code>, <code>fastglm</code>
-v0.1.5, and <code>turboglmm</code> v0.0.1), <code><a href="../reference/autoglm_fit.html">autoglm_fit()</a></code>
-runs <strong>1.5–3× faster</strong> than 8-thread
-<code>fastglmPure(LLT)</code> and <strong>7–46× faster</strong> than
-<code>fastglmPure(QR)</code>, while <code><a href="../reference/autoglmm_fit.html">autoglmm_fit()</a></code> /
-<code><a href="../reference/autoglmm.html">autoglmm()</a></code> runs <strong>1.2–3.9× faster</strong> than
-8-thread <code>turboglmm</code> across single-level, random-slope, and
-direct/iterative crossed GLMMs (<code>0.47 s</code>
+8-thread budget for <code>autoGLM</code>, <code>fastglm</code> v0.1.5,
+and <code>turboglmm</code> v0.0.1; sparse ground truth with 3–5 nonzero
+slopes and 6–45 exact zeros), <code>autoglm_fit(..., ic = "none")</code>
+runs <strong>2–3× faster than 8-thread
+<code>fastglmPure(LLT)</code></strong> and <strong>9–42× faster than
+<code>fastglmPure(QR)</code></strong>, while
+<code>autoglmm_fit(..., ic = "none")</code> runs <strong>1.4–3.8× faster
+than 8-thread <code>turboglmm</code></strong> across single-level,
+random-slope, and direct/iterative crossed GLMMs (<code>0.57 s</code>
 vs. <code>1.62 s</code> for <code>turboglmm(solver = "iterative")</code>
-and <code>27.4 s</code> for default <code>turboglmm</code> on a 100k
+and <code>31.4 s</code> for default <code>turboglmm</code> on a 100k
 <span class="math inline">3{,}000 \times 3{,}000</span> crossed Binomial
-GLMM), <strong>77–1,926× faster</strong> than <code>glmmTMB</code>, and
-<strong>41–1,142× faster</strong> than <code>lme4</code>:</p>
+GLMM), <strong>135–2,315× faster than <code>glmmTMB</code></strong>, and
+<strong>44–1,438× faster than <code>lme4</code></strong>. With
+<code>ic = "support"</code>, <code>autoGLM</code> recovers <strong><span class="math inline">F_1 = 1.000</span> and 100% True-Zero
+Specificity</strong> across all 11 GLM/GLMM sparse-truth scenarios
+(vs. 0% exact zeros for every competitor), cutting GLM <span class="math inline">L_2</span> error by <strong>2.0–4.1×</strong> while
+still outpacing dense <code>glmmTMB</code>/<code>lme4</code> by
+<strong>9–231×</strong>:</p>
 <div class="float">
-<img src="figures/fig4_fastglm_turboglmm_benchmarks.png" style="width:100.0%" alt="Head-to-head GLM speed vs. fastglm/stats::glm and GLMM speed vs. turboglmm (8T), glmmTMB, and lme4"><div class="figcaption">Head-to-head GLM speed vs. fastglm/stats::glm
-and GLMM speed vs. turboglmm (8T), glmmTMB, and lme4</div>
+<img src="figures/fig4_fastglm_turboglmm_benchmarks.png" style="width:100.0%" alt="Sparse-truth GLM and GLMM speed and exact-zero recovery vs. fastglm, turboglmm, glmmTMB, and lme4"><div class="figcaption">Sparse-truth GLM and GLMM speed and exact-zero
+recovery vs. fastglm, turboglmm, glmmTMB, and lme4</div>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

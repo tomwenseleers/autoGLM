@@ -45,7 +45,7 @@ draw <- function() {
     ys <- y0 - 1:5 * 1.055
     rect(0.1, y0 - 0.44, 103.5, y0 + 0.44, border = NA, col = "#EDF3F7")
     text(0.7, y0, c("Quantitative trait", "Binary trait")[j], font = 2, cex = 1.02, adj = 0, col = ink)
-    labels <- c("autoSelect", "PLINK", "PLINK + clumping", "PLINK", "PLINK + clumping")
+    labels <- c("autoGLM", "PLINK", "PLINK + clumping", "PLINK", "PLINK + clumping")
     text(0.7, ys, labels, adj = 0, col = c(teal, rep(ink, 4)), cex = 0.96, font = c(2, 1, 1, 1, 1))
     text(28.6, ys, c("joint", expression(10^{-6}), expression(10^{-6}), "Bonf.", "Bonf."),
          adj = 1, col = muted, cex = 0.9)

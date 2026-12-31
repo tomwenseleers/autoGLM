@@ -1,6 +1,6 @@
 # Optional end-to-end streamed test on the 10,000-variant tutorial panels.
 # Run in a private copy with holdout.R, the two .bed panels, and qwas.fam.
-library(autoSelect)
+library(autoGLM)
 source("holdout.R")
 fold <- pedigree_folds()
 results <- list()

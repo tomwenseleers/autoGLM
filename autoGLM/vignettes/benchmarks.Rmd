@@ -1,0 +1,275 @@
+---
+title: "Large-Scale Benchmarks & High-Impact Applications"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Large-Scale Benchmarks & High-Impact Applications}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(collapse = TRUE, comment = "#>")
+```
+
+This article summarises the reproducible large-scale stress tests, multi-disciplinary applications, and 200-replicate calibration checks in `benchmarks/` on an 8-core Windows workstation running R 4.5.0.
+
+## Which SNPs explain the trait? {#plink-gwas}
+
+The [PLINK 2 GWAS tutorial](https://www.cog-genomics.org/plink/2.0/tutorials/qwas1) combines real genotypes with two simulated traits. The tutorial assigns equal positive effects to the causal SNPs after standardising genotypes and sets heritability near 0.9. It thresholds a continuous trait to obtain case status. These strong signals make it easier to detect the underlying effects. Can we recover those particular SNPs when many neighbours carry much the same information?
+
+We searched **1,910,654 autosomal SNPs** in the [expanded 1000 Genomes cohort](https://doi.org/10.1016/j.cell.2022.08.004). In the full panel of 3,202 individuals, including relatives, `autoGLM` recovered **all 49 quantitative effects in 46.44 s** and **12 of 23 binary effects in 73.81 s**. Neither joint fit selected an additional SNP. These two analyses used no ancestry covariates.
+
+### Same individuals and covariates for both methods
+
+For a closer comparison we retained the **2,583 pedigree founders** and included the first ten genotype principal components (PCs) in every model. The binary trait had 279 cases and 2,304 controls in this subset. PLINK tested one SNP at a time by linear or logistic regression, with Firth fallback disabled as in the tutorial. `autoGLM` fitted SNPs jointly. We counted exact SNP identifiers. The *other* column counts selections outside the simulation's nonzero coefficients.
+
+| Trait | Method | Recovered | Other | Time (s) |
+|:---|:---|---:|---:|---:|
+| Quantitative | **autoGLM** | **48/49** | **1** | 32.17 |
+| Quantitative | PLINK, $P \leq 10^{-6}$ | 48/49 | 293 | 3.41 |
+| Quantitative | PLINK, Bonferroni | 45/49 | 111 | 3.41 |
+| Binary | **autoGLM** | **9/23** | **0** | 62.72 |
+| Binary | PLINK, $P \leq 10^{-6}$ | 11/23 | 7 | 288.95 |
+| Binary | PLINK, Bonferroni | 2/23 | 0 | 288.95 |
+
+The times above are for the initial runs. A repeat of the two adjusted PLINK scans returned the same calls in 3.19 s and 163.24 s, respectively. Each PLINK scan supplied both thresholds. The tutorial uses $10^{-6}$ to limit the output. The Bonferroni cutoff was $0.05/1{,}910{,}654 \simeq 2.62\times10^{-8}$. With the tutorial cutoff, both methods recovered 48 quantitative effects. PLINK recovered two more binary effects and returned seven additional SNPs.
+
+![Sensitivity and fraction of calls with planted effects before and after PLINK clumping on 2,583 founders](figures/plink_gwas.png){width=100%}
+
+A marker with no direct effect can show a real marginal association through linkage disequilibrium (LD). In a centred linear model the vector of marker–trait covariances is $\Sigma_X\beta$, where $\Sigma_X$ is the covariance matrix of the genotypes. Thus single-marker tests and joint selection answer different questions. With [PLINK clumping](https://www.cog-genomics.org/plink/2.0/tutorials/qwas2) at $r^2=0.2$ within 250 kb, the 341 quantitative calls at the tutorial threshold reduce to **62 lead SNPs, 45 planted**. In the binary example 13 leads remain, 11 planted. The plot counts exact matches among the leads, even if a different member of the clump has a nonzero effect.
+
+The one extra SNP in the quantitative joint fit was **41,118 base pairs** from the one it missed. Their squared genotype correlation was **0.939** and was still **0.921** after adjustment for the ten PCs and the other 48 selected SNPs. This is a strong proxy. The table still scores it as a different SNP.
+
+### Fitting the joint model
+
+After frequency, Hardy–Weinberg and LD filtering, the two-bit PLINK file contains all 10,000 candidates used for each simulated trait. The genome-wide fits search the whole file. Only a separate sensitivity analysis limits the search to those candidates. Among the 3,202 individuals this raises binary recovery from 12 to 17 of 23, again with no additional selections.
+
+With the outcome vector `y` and the ten-column matrix `pcs` in the order of `founders.fam`, the quantitative fit is
+
+```r
+fit <- autoGLM::gselect(
+  "founders.bed", y, family = gaussian(), covariates = pcs,
+  ic = "support", alpha = 0.05, max_groups = 128L,
+  screen_k = 1024L, max_isis = 5L, ncores = 12L, keep_data = FALSE
+)
+fit$selected
+```
+
+Use `family = binomial()` and a 0/1 response for the binary trait. The scan reads packed genotypes directly. Up to five screening rounds update a working set of 1,024 SNPs. The support penalty uses the genome-wide marker count. The limit of 128 selected SNPs was never reached.
+
+### Which selected SNPs hold up in unseen individuals? {#plink-validation}
+
+For each of three folds we repeated the entire genome-wide screen on the other two folds, keeping recorded relatives together. We tested the selected SNPs using only the held-out outcomes. Here we show how many SNPs from each original fit were **reselected** at least once and how many of those passed each test after adjustment at 5%.
+
+| Trait and panel | Original calls | Reselected | Universal | Held-out refit |
+|:---|---:|---:|---:|---:|
+| Quantitative, all individuals | 49 | 49 | 49 | 49 |
+| Quantitative, founders and PCs | 49 | 49 | 48 | 49 |
+| Binary, all individuals | 12 | 9 | 3 | 9 |
+| Binary, founders and PCs | 9 | 1 | 0 | 1 |
+
+The universal test compares predictions from discovery with the best reduced model fitted on the validation fold. The held-out test compares two models refitted on that fold. It uses the exact Gaussian $F$ distribution for quantitative outcomes and a parametric bootstrap for binary outcomes. See [the calculation and assumptions](https://tomwenseleers.github.io/autoGLM/articles/inference.html#plink-inference).
+
+All 49 quantitative selections in the full panel had adjusted universal $P\leq 7.1\times10^{-9}$. The proxy in the founder analysis also passed ($P=0.00253$). Across the three discovery fits, 55 distinct SNPs entered for the full-panel quantitative trait. The universal test supported 52, including three outside the planted set. As a diagnostic, we added the missed simulated SNP to each validation model for the founder sample. The proxy’s partial $R^2$ fell from 8.9–10.0% to at most 0.12%, and its three unadjusted partial-test p-values rose from below $3\times10^{-18}$ to 0.54, 0.34 and 0.87. The proxy carried the signal of the omitted SNP.
+
+In the founder analysis with ten PCs, the binary discovery fits selected
+one, zero and zero SNPs. For the sole test, 20 of 19,999 simulated
+likelihood gains reached the observed value. The raw bootstrap p-value
+was **0.00105** and the three-fold adjusted value was **0.00315**. The
+95% binomial interval for the raw tail probability was 0.00061–0.00154.
+The other eight original calls were **untested**. Splitting the data costs
+power, particularly with few cases.
+
+We reran the [native refits](https://github.com/tomwenseleers/autoGLM/blob/main/benchmarks/plink_gwas/results/native_validation.csv)
+on the saved validation designs. Across all **316 fold-specific tests**,
+the adjusted decisions agreed with independent R simulations. On eight
+threads, 297 quantitative tests took **0.75 s** with 99,999 simulated F
+pivots per test. The 19 logistic tests took **95.3 s** with 19,999
+simulated outcomes and two refits per draw. These times exclude discovery.
+No bootstrap draw failed. For routine Gaussian analyses the default
+analytical F test avoids simulation.
+
+Why did the universal test give an adjusted p-value of one for that SNP? The validation fit gained 5.43 log-likelihood units by including the marker. Freezing the discovery coefficients cost 5.36 units. Refitting just the intercept and ten PCs with the SNP coefficient held fixed recovered 4.99 units. The universal test therefore had little evidence from the frozen predictions even though the SNP improved the refitted model.
+
+The [probit sensitivity analysis](https://github.com/tomwenseleers/autoGLM/blob/main/benchmarks/plink_gwas/results/probit_check.csv) gave an adjusted p-value of 0.0039 for the same marker. This link reflects the thresholded Gaussian trait in the tutorial.
+
+### How well calibrated are the binary tests? {#plink-calibration}
+
+We checked the first selected marker in the first binary fold of each panel, using 1,000 simulated outcomes under each fitted reduced model. At a nominal 5%, the bootstrap rejected 5.0% of the time on the founder design and 5.7% on the full-panel design. The corresponding asymptotic tests rejected 5.8% and 6.5%. These are per-test checks under specified nulls. [Monte Carlo intervals and settings](https://github.com/tomwenseleers/autoGLM/blob/main/benchmarks/plink_gwas/results/calibration.csv) are available.
+
+We then asked how often **any SNP in a validation fold** would pass Holm's test if all its selected SNPs had zero effect. We retained the intercept and any PCs. Each fold receives one third of the 5% error budget, or **1.67%**. The founder result of 27 rejections in 1,000 trials prompted a separate run with 10,000 fresh outcomes.
+
+| Binary design | Fold | SNPs | Trials | Bootstrap | 95% interval | Asymptotic |
+|:---|---:|---:|---:|---:|---:|---:|
+| Founders and PCs | 1 | 1 | 1,000 | 2.70% | 1.79–3.90% | 2.90% |
+| Full panel | 1 | 7 | 1,000 | 2.10% | 1.30–3.19% | 2.70% |
+| Full panel | 2 | 9 | 1,000 | 1.80% | 1.07–2.83% | 1.50% |
+| Full panel | 3 | 2 | 1,000 | 2.10% | 1.30–3.19% | 2.20% |
+| Founders and PCs (independent repeat) | 1 | 1 | 10,000 | 1.56% | 1.33–1.82% | 1.70% |
+
+The intervals describe Monte Carlo uncertainty in the bootstrap rejection rates. The [checks](https://github.com/tomwenseleers/autoGLM/blob/main/benchmarks/plink_gwas/results/family_null.csv) used fixed discovery sets and a smaller simulation budget per test. They quantify errors within a fold under the specified logistic models. They cannot establish genome-wide error control when relevant predictors are missing or the model is misspecified.
+
+The [reproduction scripts](https://github.com/tomwenseleers/autoGLM/tree/main/benchmarks/plink_gwas) include the [24 results](https://github.com/tomwenseleers/autoGLM/blob/main/benchmarks/plink_gwas/results/observed.csv), LD checks and the [held-out tests](https://github.com/tomwenseleers/autoGLM/blob/main/benchmarks/plink_gwas/results/confirmation.csv). Timings are wall seconds per fit or scan with up to 12 threads on an Intel Core i9-11950H running Windows with 64 GB RAM. They exclude common file preparation, PC calculation, clumping, scoring and the separate validation fits. These are two simulated traits with equal positive nonzero entries in the supplied effect files. They illustrate recovery of a known support on correlated genotypes. They do not establish genome-wide error rates or associations with real traits.
+
+## Calibration across 15 outcome families {#held-out-calibration}
+
+**How often does an uninformative predictor pass the test?** We simulated
+1,000 independent validation responses for each family on a fixed design
+of 160 rows. One covariate affected the response. A second, prespecified
+predictor had zero effect. At a nominal 5%, the tests rejected it in
+**4.2–6.0%** of trials. All 15 pointwise 95% binomial intervals included
+5%. We used `validate_groups(..., method = "auto")`, giving an analytic
+partial F test for Gaussian linear regression and 199 parametric bootstrap
+draws per test for the other families. All 15,000 observed comparisons
+and 2,786,000 null draws completed successfully.
+
+![Observed rejection rates and pointwise 95% intervals across 15 families. A shows one prespecified null group. B and C show the probability of any false rejection after selecting from six null candidates using one split and three folds.](figures/holdout_calibration.png){width=100%}
+
+**What changes when the data choose the subset?** We ran
+[`gselect_holdout()`](https://tomwenseleers.github.io/autoGLM/reference/gselect_holdout.html)
+on another 15,000 data sets. Each had one mandatory effect, six correlated
+null candidates and 300 observations. AIC selected a subset on 200 rows.
+We tested each selected group on the remaining 100 using Holm adjustment,
+with 599 draws per non-Gaussian test. We compared the first split at 5%
+with three rotating folds at 5% divided by three per fold. A data set in
+which no candidate entered counts as no rejection.
+
+The table gives **counts out of 1,000 data sets per family**. A selection
+means at least one group entered the discovery model. A rejection means
+at least one such group passed the held-out test. For three folds, each
+data set still counts once.
+
+| Outcome | Selected, one split | Rejected, one split | Selected, three folds | Rejected, three folds |
+|:---|---:|---:|---:|---:|
+| Gaussian | 644 | 43 | 940 | 26 |
+| Student t | 655 | 34 | 933 | 18 |
+| Tobit | 714 | 24 | 959 | 24 |
+| Gamma | 659 | 29 | 933 | 30 |
+| Inverse Gaussian | 635 | 31 | 940 | 29 |
+| Binomial | 664 | 27 | 937 | 22 |
+| Quasi-binomial | 641 | 34 | 936 | 23 |
+| Poisson | 653 | 34 | 926 | 32 |
+| Quasi-Poisson | 653 | 35 | 934 | 20 |
+| Negative binomial | 612 | 30 | 920 | 26 |
+| Zero-inflated Poisson | 669 | 34 | 929 | 25 |
+| Zero-inflated NB | 667 | 27 | 937 | 31 |
+| Multinomial | 579 | 31 | 888 | 36 |
+| Dirichlet-multinomial | 0 | 0 | 2 | 0 |
+| Cox | 644 | 25 | 929 | 35 |
+
+Across the three folds, 40,596 tests and 22,584,696 bootstrap draws
+completed successfully. For the Dirichlet–multinomial, AIC selected a
+candidate in only two of the 1,000 data sets. The zero rejections here
+mainly reflect sparse selection. Panel A gives a more informative check
+of the test itself for this family.
+The [full results](https://github.com/tomwenseleers/autoGLM/blob/main/benchmarks/holdout/results/pipeline_null.csv)
+include the number of tests, simulation draws and binomial intervals.
+These family-wise error rates apply when all six candidates are null.
+
+**Does a genuine group survive validation?** We then simulated two active
+predictors as one group, four inactive predictors and a compulsory
+covariate. Using one split, AIC selected the active group in all 1,500
+simulations. The held-out tests confirmed it in **1,480** of them,
+including 81 of 100 binomial and 99 of 100 Cox data sets. These [positive
+controls](https://github.com/tomwenseleers/autoGLM/blob/main/benchmarks/holdout/results/positive_control.csv)
+used a partial F statistic for linear Gaussian outcomes and its
+bootstrap-calibrated analogue with 199 draws for the other families.
+Power depends on the simulated effects, trial counts and noise level.
+
+The [scripts and results](https://github.com/tomwenseleers/autoGLM/tree/main/benchmarks/holdout)
+also compare 64 observed statistics for single predictors and two-column
+groups across 32 combinations of family, link and response format.
+The largest absolute difference from independent R fits was below
+$7.4\times10^{-11}$. See the [inference guide](https://tomwenseleers.github.io/autoGLM/articles/inference.html#held-out-tests)
+for the sampling assumptions. These simulations do not cover every degree
+of overdispersion, dependence or model misspecification.
+
+## 1. One-Million-Variable Dense Gaussian & $10{,}000 \times 10{,}000 \times 550$ GC/MS Deconvolution
+
+| Benchmark | Method | Time (s) | TP | FP | Exact $F_1$ | Extra Metric |
+|---|---|---:|---:|---:|---:|---|
+| Dense $1{,}000 \times 1{,}000{,}000$ ($s=60$) | `autoGLM (fdr)` | 4.75 | **45** | **0** | **0.857** | $\mathrm{MCC}=0.866$, $\|\hat\beta-\beta^\star\|_2=\mathbf{0.474}$ |
+| Dense $1{,}000 \times 1{,}000{,}000$ ($s=60$) | `autoGLM (prediction)` | 3.25 | 45 | 4 | 0.826 | $\mathrm{MCC}=0.830$, $\|\hat\beta-\beta^\star\|_2=0.579$ |
+| Dense $1{,}000 \times 1{,}000{,}000$ ($s=60$) | `autoGLM (support)` | 4.46 | 42 | **0** | 0.824 | $\mathrm{MCC}=0.837$, $\|\hat\beta-\beta^\star\|_2=0.579$ |
+| Dense $1{,}000 \times 1{,}000{,}000$ ($s=60$) | `autoGLM (gic)` | **2.90** | 42 | **0** | 0.824 | $\mathrm{MCC}=0.837$, $\|\hat\beta-\beta^\star\|_2=0.579$ |
+| GC/MS $10^4 \times 10^4 \times 226$ ($s=1000$) | `autoGLM (support)` | 14.21 | 965 | 14 | 0.975 | $\pm 1$ scan $F_1 = 0.9985$, spec $r = 0.9995$ |
+| GC/MS $10^4 \times 10^4 \times 550$ ($s=1000$) | `autoGLM (support)` | 18.32 | **963** | 7 | **0.978** | $\pm 1$ scan $F_1 = 0.9985$, spec $r = 0.9987$ |
+| GC/MS $10^4 \times 10^4 \times 550$ ($s=1000$) | `confirm_thinning()` (FWER 5%) | 24.04 | 945 | 8 | 0.968 | Exact finite-sample FWER peak confirmation |
+
+![One-million-variable dense Gaussian ISIS, 10,000 x 10,000 x 550 GC/MS deconvolution, and OpenMP scaling](figures/fig1_million_and_deconv.png){width=100%}
+
+## 2. 25,000-SNP LD-Block GWAS & scRNA-seq Bulk Cell-Type Deconvolution
+
+| Application | Method | Time (s) | Predictive Metric | Active Features | Support Recovery |
+|---|---|---:|---|---:|---|
+| GWAS Quantitative ($h^2 = 0.65$) | `autoGLM (support)` | **0.14** | **$R^2 = 0.639$** | 12 | **12/12 LD blocks, 0 FP ($F_1 = 1.000$)** |
+| GWAS Quantitative ($h^2 = 0.65$) | `glmnet` LASSO (5-fold CV) | 5.25 | $R^2 = 0.581$ | 115 | 12/12 LD blocks, 96 FP ($F_1 = 0.200$) |
+| GWAS Case–Control (Binary) | `autoGLM (support)` | **0.22** | **AUC = 0.735** | 6 | **6/12 LD blocks, 0 FP ($F_1 = 0.667$)** |
+| GWAS Case–Control (Binary) | `glmnet` Logistic (5-fold CV) | 5.52 | AUC = 0.726 | 110 | 11/12 LD blocks, 93 FP ($F_1 = 0.190$) |
+| scRNA-seq Deconv (500 × 14 × 40) | `autoGLM` Nonneg. Poisson | 1.57 | **$r = 0.9996$, RMSE = 0.0031** | 6 | **6/6 types, 0 FP (exact 0 on absent types)** |
+| scRNA-seq Deconv (500 × 14 × 40) | Unpenalised Dense NNLS | 0.03 | $r = 0.9994$, RMSE = 0.0037 | 14 | Leaks up to ~0.9% onto absent lineages |
+
+![25,000-SNP LD-block GWAS and single-cell RNA-seq bulk cell-type deconvolution](figures/fig2_gwas_and_scrna.png){width=100%}
+
+## 3. Cancer Survival (`cox()`), Tumour Subtypes, Ecology & Phylogenetic GLS
+
+| Dataset | Method | Time (s) | Features | Primary Result |
+|---|---|---:|---:|---|
+| 2,000-Gene Cox PH Survival | `autoGLM Cox (support)` | **0.03** | **6** | **C-index = 0.846**, **6/6 TP, 0 FP ($F_1 = 1.000$)** |
+| 2,000-Gene Cox PH Survival | `glmnet Cox (5-fold CV)` | 110.03 | 54 | C-index = 0.846, 6/6 TP, 48 FP ($F_1 = 0.200$) |
+| Real TCGA Breast Subtypes | `autoGLM CLR (prediction)` | 0.22 | **5** | 80.0% test acc, LogLoss = 0.510 (9× sparser than LASSO) |
+| Real `vegan::mite` (70 × 35 spp.) | `autoGLM` Grouped NB2 + spatial `always` | 0.20 | 5 groups | Selects all 5 habitat gradients (median $\hat\theta = 3.08$) |
+| Real `ape::carnivora` ($n = 91$, log GL) | `autoGLM` PGLS (REML $\lambda = 0.492$) | 0.02 | 1 | Eliminates phylo-confounded litter size; confirms `log_FW` ($p_{\text{sel}} = 7.25 \times 10^{-6}$) |
+
+![2,000-gene Cox survival benchmark and real ape::carnivora Phylogenetic GLS with selective inference](figures/fig3_cancer_and_phylo.png){width=100%}
+
+## 4. 200-Replicate Type I Error, GEE Sandwich, and Selective Calibration
+
+![200-replicate empirical Type I error, GEE sandwich inflation, and post-selection inference calibration](figures/fig4_calibration_and_inference.png){width=100%}
+
+## 5. Sparse-Truth GLM & GLMM Benchmarks vs. `fastglm` (8T), `turboglmm` (8T), `glmmTMB` & `lme4` {#fastglm-turboglmm}
+
+To compare both raw unpenalised speed (`ic = "none"` / `autoglm_fit()` / `autoglmm_fit()`) and automatic $L_0$ sparsity recovery (`ic = "support"` & `ic = "prediction"`), we ran strict apples-to-apples sparse-truth benchmarks on an 8-core Intel i9-11950H workstation (**8 threads for `autoGLM`, `fastglm` v0.1.5, and `turboglmm` v0.0.1**; reproducible script in `benchmarks/04_fastglm_turboglmm_benchmarks.R`). In every scenario, only $s = 3\text{--}5$ predictors carry genuine nonzero effects while the remaining $p - s \in [6, 45]$ slopes are **exact zeros**. For GLMs, both `autoglm_fit(..., compute_vcov = FALSE)` and `fastglm::fastglmPure(..., inference = "none", threads = 8L)` compute point estimates only. For GLMMs, we report both default `turboglmm` (`hessian = TRUE`) and `hessian = FALSE`, and on the 100k $3{,}000 \times 3{,}000$ crossed design we benchmark both packages with `solver = "iterative"` alongside `turboglmm`'s default `solver = "auto"`.
+
+### Part A — Sparse-Truth GLMs: `ic = "none"` vs. `ic = "support"` / `"prediction"` vs. 8T `fastglmPure` & `stats::glm.fit`
+
+| Scenario (True $s/p$) | `autoglm_fit` `ic="none"` (8T) | `autoglm` `ic="support"` (8T) | `autoglm` `ic="prediction"` (8T) | `fastglmPure` LLT (8T) | `fastglmPure` QR (1T) | `stats::glm.fit` | `ic="support"` $F_1$ / Exact Zeros | $\|\hat\beta - \beta^\star\|_2$: `support` vs. Dense |
+|:---|---:|---:|---:|---:|---:|---:|:---:|:---:|
+| Gaussian ($100\text{k} \times 50, s=5$) | **<0.01 s** | 0.39 s | 0.41 s | 0.02 s | 0.42 s | 0.47 s | **1.000 / 100%** (45/45) | **0.0049** vs. 0.0200 (**4.1× lower**) |
+| Binomial ($50\text{k} \times 20, s=5$) | **0.01 s** | 0.77 s | 1.07 s | 0.03 s | 0.09 s | 0.11 s | **1.000 / 100%** (15/15) | **0.0122** vs. 0.0417 (**3.4× lower**) |
+| Binomial ($50\text{k} \times 50, s=5$) | **0.02 s** | 0.78 s | 0.90 s | 0.06 s | 0.32 s | 0.29 s | **1.000 / 100%** (45/45) | **0.0222** vs. 0.0651 (**2.9× lower**) |
+| Poisson ($100\text{k} \times 30, s=5$) | **0.03 s** | 1.84 s | 1.81 s | 0.06 s | 0.34 s | 0.50 s | **1.000 / 100%** (25/25) | **0.0052** vs. 0.0118 (**2.3× lower**) |
+| Gamma-log ($50\text{k} \times 30, s=5$) | **0.01 s** | 1.13 s | 1.37 s | 0.02 s | 0.12 s | 0.17 s | **1.000 / 100%** (25/25) | **0.0062** vs. 0.0127 (**2.0× lower**) |
+
+*All unpenalised fits match `fastglmPure(QR)` to $\max|\Delta\hat\beta| \le 5.1 \times 10^{-12}$ on Gaussian/Binomial/Poisson and $3.9 \times 10^{-8}$ on Gamma-log. Every dense competitor (`fastglmPure`, `stats::glm.fit`) has **0% True-Zero Specificity** (retaining all 15–45 noise variables as nonzeros). With `ic = "prediction"`, `autoglm()` attains $F_1 = 0.833\text{--}1.000$ (87–100% exact zeros).*
+
+### Part B — Sparse-Truth GLMMs: `ic = "none"` vs. `ic = "support"` vs. 8T `turboglmm`, `glmmTMB` & `lme4`
+
+| GLMM Design (True $s/p$) | `autoglmm_fit` `ic="none"` (8T) | `autoglmm` `ic="none"` (8T) | `autoglmm` `ic="support"` (8T) | `turboglmm` (8T, `hess=T`/`F`) | `glmmTMB` | `lme4` | `ic="support"` $F_1$ / Exact Zeros | $\|\hat\beta - \beta^\star\|_2$: `support` vs. `turboglmm` |
+|:---|---:|---:|---:|---:|---:|---:|:---:|:---:|
+| Gaussian 1-lvl ($50\text{k}, q=1\text{k}, s=4/12$) | **0.01 s** | 0.03 s | 0.10 s | 0.02 s / — | 23.15 s | 0.44 s | **1.000 / 100%** (8/8) | **0.0069** vs. 0.0085 |
+| Binomial 1-lvl ($50\text{k}, q=1\text{k}, s=4/12$) | **0.15 s** | 0.17 s | 1.81 s | 0.25 s / 0.18 s | 22.18 s | 102.1 s | **1.000 / 100%** (8/8) | **0.0206** vs. 0.0293 |
+| Poisson 1-lvl ($50\text{k}, q=2\text{k}, s=4/12$) | **0.10 s** | 0.11 s | 1.48 s | 0.14 s / 0.12 s | 13.86 s | 143.8 s | **1.000 / 100%** (8/8) | 0.0174 vs. 0.0123 |
+| Binomial Slopes ($25\text{k}, q=500, s=3/10$) | **0.11 s** | 0.13 s | 0.69 s | 0.42 s / 0.11 s | 14.89 s | — | **1.000 / 100%** (7/7) | **0.0290** vs. 0.0620 (**2.1× lower**) |
+| 2-Way Crossed Binomial ($50\text{k}, 300\times 3\text{k}, s=4/10$) | **0.22 s** | 0.23 s | 1.58 s | 0.53 s / — | 29.61 s | — | **1.000 / 100%** (6/6) | 0.0405 vs. 0.0323 |
+| Crossed $3\text{k}\times 3\text{k}$ ($100\text{k}, s=4/10$, PCG) | **0.57 s** | 1.64 s | 5.26 s | 1.62 s (`31.4 s` default) | — | — | **1.000 / 100%** (6/6) | 0.0456 vs. 0.0367 |
+
+![Strict apples-to-apples 8-thread sparse-truth GLM/GLMM speed and exact-zero recovery vs. fastglmPure, turboglmm, glmmTMB, and lme4](figures/fig4_fastglm_turboglmm_benchmarks.png){width=100%}
+
+*Notes:* Across all 6 sparse-truth GLMM designs, `autoglmm(..., ic = "support")` identifies 100% of true zero slopes ($F_1 = \mathbf{1.000}$) and lowers estimation error relative to dense `autoglmm(..., ic = "none")` on every single design—while still running **9–231× faster than dense `glmmTMB` and 4–97× faster than dense `lme4`**. On high-variance Poisson and crossed Binomial designs, `turboglmm`'s full Laplace outer-Hessian/SLQ solver has slightly smaller random-effect intercept attenuation ($\sim 0.008\text{--}0.013$ total $L_2$) than `autoglmm`'s faster Fellner–Schall/Hutchinson REML updates, whereas `turboglmm`, `glmmTMB`, and `lme4` all return 0% exact zeros. Across 20 Monte Carlo replicates of high-dimensional Binomial GLMM selection ($n = 800, p = 40, q = 40, s = 4$), `autoglmm(..., ic = "support")` achieved **$F_1 = 1.000$** (**0.00 false positives**) in **0.10 s** per dataset—cutting parameter $L_2$ error **2.7×** (`0.211` vs. `0.575` for dense `ic = "none"`)—and `refit_holdout()` paired with `emmeans::emmeans()` achieved **100% empirical coverage** (20/20) for 95% pairwise contrast intervals.
+
+### Feature Comparison Across R Regression Packages
+
+| Capability | `autoGLM` | `stats::glm` | `fastglm` | `lme4` | `glmmTMB` | `turboglmm` | `glmnet` | `abess` |
+|:---|:---:|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| Automatic $L_0$ feature & group selection (no CV grid) | **✓** | — | — | — | — | — | — ($L_1$ CV) | ○ (EBIC) |
+| Prediction / FWER / FDR penalties + strong hierarchy | **✓** | — | — | — | — | — | — | — |
+| Fast multi-threaded C++17 unpenalised fits (`ic = "none"`) | **✓ (8T)** | — (1T) | ✓ (LLT/LDLT) | — (1T) | ○ | ✓ (8T) | — | — |
+| 19 families + `dispformula` / `ziformula` (NB1/2, Beta, Tweedie, ZIP/ZINB, DM, Cox) | **✓** | ○ | ○ | ○ | ✓ | ○ | ○ | ○ |
+| GLMMs (intercepts, slopes, nested, direct & PCG crossed) | **✓** | — | — | ✓ | ✓ | ✓ | — | — |
+| **Phylogenetic non-independence** (`autopgls`, `autopglmm`, `autopgee`) | **✓** | — | — | — | ○ | — | — | — |
+| **Nonnegativity constraints** (incl. stable identity-link Poisson/NB2/Gamma) | **✓ ($\bar\chi^2$)** | — | — | — | — | — | ○ | — |
+| **Sparse `dgCMatrix` covariates & sparse formulas** (`sparse.model.matrix`) | **✓** | — | — | ○ ($Z$) | ○ ($Z$) | ○ ($Z$) | ✓ ($X$ only) | ✓ ($X$ only) |
+| **Sparse `dgCMatrix` outcomes** (`Y_sp ~ ...`) & zero-densification `*_many()` | **✓** | — | — | — | — | — | — | — |
+| Direct 2-bit PLINK `.bed` GWAS & 10x `.mtx`/`.h5` scRNA-seq I/O | **✓** | — | — | — | — | — | — | — |
+| Native `emmeans` / `marginaleffects` / `effects` / `DHARMa` + PSI | **✓** | ✓ (no PSI) | ○ | ✓ (no PSI) | ✓ (no PSI) | ✓ (no PSI) | — | — |

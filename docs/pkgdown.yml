@@ -2,12 +2,12 @@ pandoc: '3.10'
 pkgdown: 2.2.1
 pkgdown_sha: ~
 articles:
-  autoSelect: autoSelect.html
+  autoGLM: autoGLM.html
   benchmarks: benchmarks.html
   glmm-and-marginal-effects: glmm-and-marginal-effects.html
   inference: inference.html
   phylo-and-gee: phylo-and-gee.html
-last_built: 2026-12-31T10:02Z
+last_built: 2026-12-31T11:39Z
 urls:
-  reference: https://tomwenseleers.github.io/autoSelect/reference
-  article: https://tomwenseleers.github.io/autoSelect/articles
+  reference: https://tomwenseleers.github.io/autoGLM/reference
+  article: https://tomwenseleers.github.io/autoGLM/articles

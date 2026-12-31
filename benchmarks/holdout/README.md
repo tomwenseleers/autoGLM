@@ -1,8 +1,8 @@
 # Testing selected groups on held-out observations
 
-Install autoSelect 0.1.4 or later and the R package `survival`. From the
+Install autoGLM 0.1.4 or later and the R package `survival`. From the
 repository root, the following commands reproduce the tables and the
-[calibration figure](../../autoSelect/vignettes/figures/holdout_calibration.png).
+[calibration figure](../../autoGLM/vignettes/figures/holdout_calibration.png).
 All five experiments use simulated responses and require no downloads.
 
 ```sh
@@ -101,6 +101,6 @@ These are checks at one choice of effect size per family.
 
 See the [PLINK analysis](../plink_gwas/#post-selection-p-values) for a
 separate test of 316 held-out comparisons on real genotypes and simulated
-phenotypes. The [tutorial](https://tomwenseleers.github.io/autoSelect/articles/inference.html#held-out-tests)
+phenotypes. The [tutorial](https://tomwenseleers.github.io/autoGLM/articles/inference.html#held-out-tests)
 covers testing a separate validation cohort and accounting for multiple
 channels, groups and folds.

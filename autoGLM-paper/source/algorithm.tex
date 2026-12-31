@@ -1,0 +1,191 @@
+\section{Unified Complexity Penalties: Prediction, FWER, and FDR}
+\label{sec:penalties}
+
+A central weakness of classical subset selection is that model complexity penalties are often chosen ad hoc—AIC ($2r$) overfits drastically in high dimensions, BIC ($r \log n$) ignores the dimension $G$ of the candidate pool and fails when $G \gg n$, while cross-validation requires fitting hundreds of models and cannot control Type~I error. Following the information-theoretic perspective developed for factorisation rank selection in \pkg{autoGMF}, \pkg{autoGTF}, and \pkg{autoGRRR} \citep{wenseleers2026gmf,wenseleers2026grrr}, \auto\ evaluates every candidate support $S \subseteq \{1,\dots,G\}$ through a single decomposed penalised-deviance objective:
+\begin{equation}
+  \Qobj_\bullet(S, B) \;=\; \sum_{k=1}^m \frac{D_k\big(Y_{\cdot k},\, \widehat\mu_{\cdot k}(B)\big)}{\phi_k} \;+\; \underbrace{\sum_{g \in S} \tau_g \;+\; \psi(|S|)}_{\mathcal{P}_\bullet(S)},
+  \label{eq:objective}
+\end{equation}
+where $\tau_g \ge 0$ is the per-group base price (\code{unit\_price}) and $\psi(s)$ is an exact cardinality surcharge/discount table (\code{size\_cost}) indexed by support size $s = |S| \in \{0,\dots,s_{\max}\}$. Because $\mathcal{P}_\bullet(S)$ depends on $S$ solely through an additive group weight plus a function of cardinality $|S|$, marginal add, drop, and swap differences $\Delta \mathcal{P}_\bullet$ evaluate in $O(1)$ time inside C++.
+
+Let $r_g = d_g m_{\text{eff}}$ be the effective degrees of freedom of group $g$ ($m_{\text{eff}} = m$ for grouped EDFs, $m_{\text{eff}} = K-1$ for CLR multinomial, $m_{\text{eff}} = 1$ for univariate or ungrouped fits), let $\widehat v_g \ge 1$ be the GEE sandwich variance inflation factor ($\widehat v_g = 1$ for i.i.d.\ and whitened GLS models), and let $\nu$ denote the residual degrees of freedom used to estimate dispersion ($\nu = \infty$ when $\phi$ is known or high-dimensional asymptotic calibration applies; $\nu = n - p_{\text{full}}$ for full-rank small-$p$ Gaussian/GLS fits). All three flagship targets—implemented in \code{select\_penalty()}—derive directly from the null sampling distribution of the likelihood-ratio deviance drop $\Delta D_g / \phi$:
+
+\subsection{Target 1: Predictive Risk (\texorpdfstring{\code{ic = "prediction"}}{ic = "prediction"})}
+The loss from fitting noise increases with the size of the subset
+and with the number of subsets searched. With $G$ candidates and $s$
+active groups there are $\binom Gs$ possible subsets. We combine a cost
+of two per effective degree of freedom with a subset cost motivated
+by sparse Gaussian prediction
+\citep{foster1994,birge2001,abramovich2006}. For signed effects set
+$r_{\text{eff},g}=r_g$. For nonnegative effects we use $r_g/2$,
+as for an orthogonal Gaussian cone. Write $c_\nu=\nu/(\nu-2)$
+for finite $\nu>2$ and $c_\nu=1$ otherwise.
+\begin{equation}
+  \tau_g^{\mathrm{P}} = 2\, r_{\text{eff},g}\, c_\nu\, \widehat v_g, \qquad
+  \psi^{\mathrm{P}}(s) = \left(2 \log\binom{G}{s} + \ind_{\{r_{\text{med}} > 1\}} \sum_{k=1}^{s} \sqrt{2\, r_{\text{med}} \log(G / k)}\right) c_\nu\, \widehat v_{\text{med}},
+  \label{eq:pen_pred}
+\end{equation}
+Here $r_{\text{med}}$ and $\widehat v_{\text{med}}$ are the respective
+medians of $r_{\text{eff},g}$ and $\widehat v_g$. Appendix~\ref{app:risk}
+derives the subset complexity for equally sized signed groups.
+For singleton groups with unit inflation and known dispersion, the full
+model costs $2G$, as in Mallows' $C_p$. Adding the $s$-th predictor
+costs $2+2\log((G-s+1)/s)$, about $2\log(eG/s)$ in a sparse model.
+For larger groups the extra term in \eqref{eq:pen_pred} accounts for
+the square-root dependence of chi-square fluctuations on the group
+dimension \citep{laurent2000}. Unpenalised refitting removes coefficient
+shrinkage conditional on a fixed model, but selection can still bias
+the estimated effects. For Gaussian prediction \auto\ also computes an optional closed-form James--Stein empirical-Bayes shrinkage factor $\widehat\kappa_k = \max(0, 1 - s_{\text{df}} / \mathrm{SS}_{\text{sig},k})$ accessible via \code{predict(fit, X\_new, shrink = TRUE)} for low signal-to-noise ratios.
+
+\subsection{Target 2: FWER-calibrated Selection (\texorpdfstring{\code{ic = "support"}}{ic = "support"})}
+For \code{ic = "support"} we compare a candidate's deviance reduction with an upper-tail threshold at $\alpha/G$, allowing for variance inflation. For a single step from the Gaussian null with a signed, full-rank group and known or independently estimated variance, the marginal reference law is exact. For general likelihoods, dependence corrections and adaptive searches these quantiles are selection criteria. To test the selected groups use Section~\ref{sec:holdout}. The penalty is
+\begin{equation}
+  \tau_g^{\mathrm{S}} = q_{r_g}\!\left(\frac{\alpha}{G};\,\nu,\,\text{nonnegative}\right) \widehat v_g, \qquad \psi^{\mathrm{S}}(s) = 0.
+  \label{eq:pen_supp}
+\end{equation}
+The reference quantile depends on the variance estimate and the sign constraint.
+\begin{itemize}
+  \item \textbf{Signed, known dispersion ($\nu = \infty$):} Exact chi-square tail $q_r(p) = F^{-1}_{\chi^2_r}(1 - p)$.
+  \item \textbf{Signed, estimated dispersion ($\nu < \infty$):} Exact Studentized $F$ tail $q_r(p) = r\, F^{-1}_{F_{r,\nu}}(1 - p)$, preventing the severe small-sample Type~I error inflation documented when plug-in $\widehat\sigma^2$ is treated as known (verified in Section~\ref{sec:calibration}).
+  \item \textbf{Nonnegative effects.} With independent standard normal scores the projection statistic is $\sum_{j=1}^r\max(0,Z_j)^2$ \citep{silvapulle2005}. For $r=1$ the mass at zero is $1/2$, so use the $\chi^2_1$ or $F_{1,\nu}$ quantile at upper tail $2p$. For $r>1$ we approximate the distribution by a gamma law of shape $r/5$ and scale $5/2$, matching its mean $r/2$ and variance $5r/4$ before the dispersion correction (Appendix~\ref{app:cone}).
+\end{itemize}
+
+\subsection{Target 3: FDR-calibrated Selection (\texorpdfstring{\code{ic = "fdr"}}{ic = "fdr"})}
+When missing a signal is costly, one can relax the entry threshold
+as the model grows. We use a sequence of quantiles motivated by the
+Benjamini--Hochberg procedure and the work of
+\citet{abramovich2006} and \citet{bogdan2015}. SLOPE penalises sorted
+coefficient magnitudes. Here the quantiles determine the cost of the
+number of active groups.
+\begin{equation}
+  \tau_g^{\mathrm{F}} = q_{r_g}\!\left(\frac{\alpha}{G}\right) \widehat v_g, \qquad
+  \psi^{\mathrm{F}}(s) = \sum_{k=1}^{s} \max\!\left(-0.95\, q_{r_{\text{med}}}\!\left(\frac{\alpha}{G}\right),\; q_{r_{\text{med}}}\!\left(\frac{\alpha k}{G}\right) - q_{r_{\text{med}}}\!\left(\frac{\alpha}{G}\right)\right) \widehat v_{\text{med}}.
+  \label{eq:pen_fdr}
+\end{equation}
+When the groups have common dimension $r$ and inflation $v$ and
+the floor is inactive, the penalty simplifies to
+$v\sum_{k=1}^s q_r(\alpha k/G)$. For unequal groups we retain
+group-specific base costs. The declining sequence targets FDR in
+discovery. Evidence for each selected group comes from the separate
+tests in Section~\ref{sec:holdout}. Other choices include \code{"gic"}
+\citep{fan2013}, \code{"bic"}, \code{"ebic"} \citep{chen2008},
+\code{"aic"} and custom penalties.
+
+\section{Fast C++17 / OpenMP Optimisation Architecture}
+\label{sec:algorithm}
+
+The two C++17/OpenMP solvers in Figure~\ref{fig:algorithm} minimise
+the same selection objective $\Qobj_\bullet(S,B)$ in
+\eqref{eq:objective}. The choice depends on the structure of the design.
+
+\begin{figure}[t]
+  \centering
+  \resizebox{\textwidth}{!}{\input{diag_algorithm}}
+  \caption{\textbf{Lean two-kernel C++17/OpenMP architecture of \auto.} Path~A unifies all dense and general sparse GLMs, BSGS, multinomial, Cox, GLS/Phylogenetic GLS, and GEE problems via OpenMP $O(G)$ top-$k$ ISIS screening, active-set combinatorial splicing (or exact enumeration for small $G$), and iterative variance refinement. Path~B handles large sparse nonnegative identity-link deconvolution ($G > 200$, e.g.\ $10^4\times 10^4\times 550$ GC/MS) via lock-free channel-parallel coordinate updates and 15-pass neighbor-coupled peak alignment. For held-out tests we run the entire selection step on discovery rows only.}
+  \label{fig:algorithm}
+\end{figure}
+
+\subsection{Path A: Unified ISIS Screening and Active-Set Combinatorial Splicing}
+\label{sec:pathA}
+
+Path~A solves every dense or general sparse problem across all eight likelihood families, GLS/PGLS, and GEE. Its design combines four synergistic ingredients (Algorithm~1):
+
+\begin{enumerate}
+  \item \textbf{Zero-copy OpenMP $O(G)$ top-$k$ Rao/Fisher screening (\code{src/screen.cpp}).}
+  Given the current linear predictor $\eta$ and working score residuals $R_{ik} = a_{ik} (Y_{ik} - \mu_{ik}) g'(\mu_{ik})^{-1} / (\phi_k \Vfunc(\mu_{ik}))$ and Fisher weights $W_{ik} = a_{ik} g'(\mu_{ik})^{-2} / (\phi_k \Vfunc(\mu_{ik}))$, each candidate group $g \notin S$ is scored in parallel by its exact 1-step Rao/Lagrange-multiplier deviance gain:
+  \begin{equation}
+    \mathcal{S}_g = \sum_{k=1}^m \sum_{j \in g} \frac{\big(\max_{\text{nn}}\langle x_{\cdot j}, R_{\cdot k}\rangle\big)^2}{\langle x_{\cdot j}^2, W_{\cdot k}\rangle + 10^{-12}},
+    \label{eq:rao}
+  \end{equation}
+  where $\max_{\text{nn}}(u) = \max(0, u)$ if \code{nonnegative = TRUE} and $u$ otherwise. For Gaussian identity models, column Fisher norms $\langle x_{\cdot j}^2, W \rangle$ are cached once on round~1. The C++ routine \code{screen\_dense\_topk\_cpp} uses \code{std::nth\_element} to find the top $k$ outside groups in linear time on average. This reduces screening of $p = 1{,}000{,}000$ dense columns ($n = 1{,}000$) to $\approx 0.2$\,s.
+
+  \item \textbf{Exact active-set refits (\code{src/active\_solver.cpp}).}
+  For any candidate active set $S$, the active submatrix $X_S$ has at most $p_0 + \sum_{g\in S} d_g \ll p$ columns and is solved to machine precision via:
+  \begin{itemize}
+    \item Cholesky factorisation for signed Gaussian / whitened GLS;
+    \item exact Lawson--Hanson active-set NNLS \citep{lawson1995} for nonnegative Gaussian / IRLS subproblems;
+    \item safeguarded step-halving IRLS for Poisson, binomial, NB2, Gamma, inverse Gaussian, CLR multinomial, and $O(n)$ backward-pass Breslow Cox PH;
+    \item exact $O(n)$ Sherman--Morrison (exchangeable) and Thomas tridiagonal (AR1) working-correlation preconditioning for GEE.
+  \end{itemize}
+
+  \item \textbf{Combinatorial active-set splicing and exact enumeration.}
+  On the screened working pool (default size $k = \max(120, 4 s_{\max})$), \code{active\_splicing\_cpp} performs greedy forward additions guided by exact Rao scores, full backward pruning of any group whose removal lowers $\Qobj_\bullet$, 1-for-1 swaps replacing the weakest active groups with top outside candidates \citep{zhu2020}, and optional 2-group moves (simultaneous 2-add and 1-out-2-in swaps) that escape collinear suppressor traps where two positively correlated signals cancel marginally. Whenever $G \le 10$ (or \code{exact = TRUE}), \auto\ bypasses heuristics completely and evaluates all $\sum_{k=0}^{s_{\max}}\binom{G}{k}$ models exhaustively, guaranteeing global optimality and unlocking exact conditional selective inference (Section~\ref{sec:selective}).
+
+  \item \textbf{Iterative ISIS variance refinement.}
+  In ultrahigh-dimensional Gaussian problems ($p \gg n$) with unknown noise variance $\phi$, the pilot variance $\widehat\phi^{(0)} = \Var(Y)$ grossly overestimates the true noise variance $\sigma^2$, masking weaker true signals during round~1. \auto\ updates $\widehat\phi^{(t)} = \|Y - \widehat\eta^{(t)}\|_2^2 / \max(5, n - p_{\text{act}})$ on \emph{every} ISIS round and re-solves until $|\log(\widehat\phi^{(t)} / \widehat\phi^{(t-1)})| \le 0.03$ and the support stabilises with no outside group passing the Rao KKT screen.
+\end{enumerate}
+
+\begin{algbox}{1}{Unified ISIS + Active-Set Splicing (\code{gselect()}, Path A)}
+\textbf{Input:} $X \in \R^{n\times p}$ (dense or \code{dgCMatrix}), response $Y$, family, groups $1..G$, mandatory $W$, criterion $\bullet \in \{\text{\code{"prediction"}}, \text{\code{"support"}}, \text{\code{"fdr"}}, \dots\}$, optional \code{phylo}/\code{cov}/\code{cluster}.
+\begin{enumerate}\setlength{\itemsep}{1.5pt}
+  \item \textbf{Preprocess \& Whiten:} If GLS/Phylo-GLS, profile Pagel's $\widehat\lambda$ by REML (if needed), factor $V = L L^\top$, and replace $(X, Y, O) \leftarrow L^{-1}(X, Y, O)$. If GEE, order clusters, estimate $\widehat\rho$, and compute sandwich inflation $\widehat v_g$ \eqref{eq:gee_infl}. If NB2 with auto $\theta$, estimate $\widehat\theta_k$. Compute penalty $(\tau_g, \psi(s))$ via \code{select\_penalty()}.
+  \item \textbf{Small-$G$ Exact Mode:} If \code{exact = TRUE} (or $G \le 10$ and EDF), enumerate all subsets $S$ with $|S| \le s_{\max}$ and return $\arg\min_S \Qobj_\bullet(S, \widehat B_S)$.
+  \item \textbf{ISIS Outer Loop ($t = 1, \dots, T_{\max}$):}
+  \begin{enumerate}\setlength{\itemsep}{1pt}
+    \item Compute working score residuals $R$ and Fisher weights $W$ at current $\widehat\eta^{(t-1)}$ and $\widehat\phi^{(t-1)}$.
+    \item Call OpenMP \code{screen\_dense\_topk\_cpp} (or \code{screen\_sparse\_cpp}) to extract top-$k$ outside groups $C^{(t)}$ in $O(G)$ time; stop early if $\max_{g\in C^{(t)}} \mathcal{S}_g < 0.55 \min_{g\in C^{(t)}} \tau_g$ after $\widehat\phi$ has stabilised.
+    \item Form working pool $P^{(t)} = S^{(t-1)} \cup C^{(t)}$ and run C++ \code{active\_splicing\_cpp}: alternating Rao-guided forward addition, backward pruning, 1-for-1 swaps, and optional 2-group swaps until no move improves $\Qobj_\bullet$.
+    \item If Gaussian with unknown $\phi$, update $\widehat\phi^{(t)} = \mathrm{RSS} / \max(5, n - p_{\text{act}})$ and re-splice if $|\log(\widehat\phi^{(t)}/\widehat\phi^{(t-1)})| > 0.03$.
+    \item Break when $S^{(t)} = S^{(t-1)}$ (for $t \ge 2$).
+  \end{enumerate}
+  \item \textbf{Output:} Support $\widehat S$, sparse/dense $\widehat B$, fitted $\widehat\mu$ on original scale, shrinkage factor $\widehat\kappa$, and metadata.
+\end{enumerate}
+\end{algbox}
+
+\subsection{Path B: Lock-Free Sparse Nonnegative Multichannel Deconvolution}
+\label{sec:pathB}
+
+Mass spectrometry (GC/MS, LC/MS) and spectral unmixing pose a fundamentally different regime: $X \in \R_{\ge 0}^{n \times p}$ is a banded sparse point-spread-function (PSF) convolution matrix (\code{dgCMatrix}, e.g.\ $n = p = 10{,}000$, bandwidth $\approx 25$ scans, $\mathrm{nnz}(X) \approx 2.5\times 10^5$), $Y \in \mathbb{Z}_{\ge 0}^{n \times m}$ has $m = 226$ to $550$ mass channels, the true support contains $s \approx 1{,}000$ overlapping peaks (too large for dense Cholesky active-set refits!), adjacent dictionary columns have correlation $r > 0.95$, and the likelihood is identity-link Poisson (or Gaussian/NB2/Gamma) with $\beta_{j,k} \ge 0$.
+
+When \code{X} is a sparse \code{dgCMatrix}, \code{nonnegative = TRUE}, identity link is used, and $G > 200$, \code{gselect()} automatically dispatches to \code{sparse\_deconv\_cpp} (Algorithm~2), which optimises the \emph{exact same} objective $\Qobj_\bullet(S, B)$ in $O(\mathrm{nnz}(X)\cdot m)$ time per sweep:
+
+\begin{algbox}{2}{Lock-Free Channel-Parallel Sparse Deconvolution (\code{sparse\_deconv\_cpp}, Path B)}
+\textbf{Input:} Sparse PSF $X \in \R_{\ge 0}^{n\times p}$ (\code{dgCMatrix}), counts $Y \in \R_{\ge 0}^{n\times m}$, offset $O$, family $\in \{\text{Poisson, Gaussian, NB2, Gamma}\}$ with identity link, penalties $(\tau_j, \psi(s))$.
+\begin{enumerate}\setlength{\itemsep}{1.5pt}
+  \item \textbf{Unit-$L_1$ Sparse Pre-normalisation:} Scale each column $x_j$ by $c_j = \|x_j\|_1$ and cache non-zero row indices $(i, u_{ij})$ in CSC order.
+  \item \textbf{Matched-Filter Local-Maximum Batch Birth:} For every inactive column $j$, compute exact multichannel deviance drop $\Delta D_j$ in parallel across OpenMP channels using the closed-form matched-filter Poisson initialiser $\beta^{(0)}_{jk} = \sum_i u_{ij}\max(0, Y_{ik} - \mu_{0,ik}) / \sum_i u_{ij}^2$ followed by 3 damped 1-D exact Newton steps. Activate non-overlapping local maxima ($\Delta D_j > \Delta \mathcal{P}_j$) whose supports do not collide on core rows, then refine all active columns jointly via lock-free channel-parallel coordinate sweeps.
+  \item \textbf{15-Pass Neighbor-Coupled Peak-Shift Alignment:} Because adjacent PSF columns correlate at $r > 0.95$, greedy birth can place a peak $1$ scan off its true retention time when a neighboring peak overlaps. Sweep over active peaks $j \in S$ up to 15 passes: test shifting $j \to j \pm 1$ while \emph{jointly} re-optimising all active neighbors within $|j' - j| \le 5$ scans across all $m$ channels in parallel; commit any shift that strictly decreases total scaled deviance.
+  \item \textbf{Exact Deviance Backward Pruning \& Adjacent Peak Merge:} Drop any active peak whose exact multichannel deviance contribution falls below its marginal penalty $\Delta \mathcal{P}$, and test merging pairs of surviving peaks within $|\Delta j| \le 3$ scans onto their best single location whenever merging reduces $\Qobj_\bullet$.
+  \item \textbf{Output:} Rescaled sparse $\widehat B \in \R_{\ge 0}^{p\times m}$ (\code{dgCMatrix}), exact active peaks $\widehat S$, and exact scaled deviance.
+\end{enumerate}
+\end{algbox}
+
+The crucial algorithmic insight in Algorithm~2 is Step~3 (\emph{neighbor-coupled peak-shift alignment}). Testing a single peak shift $j \to j \pm 1$ while holding overlapping neighbors frozen fails whenever two true peaks sit 2--4 scans apart, leaving $\sim 25\%$ of peaks shifted by one scan. Jointly updating the tiny local window ($|j' - j| \le 5$ active peaks) during each shift test costs only microseconds per peak yet raises exact-scan recovery on $10{,}000\times 10{,}000\times 550$ GC/MS mixtures from $\sim 70\%$ to $>96\%$ with $<1.5\%$ false positives (Section~\ref{sec:deconv}).
+
+\subsection{High-Speed C++17 OpenMP GLM, GLMM, and PGLMM Kernels and Ecosystem Interoperability}
+\label{sec:glmm_engine}
+
+To make \auto\ immediately discoverable to applied biostatisticians and competitive even when selection is disabled (\code{ic = "none"}), v0.2.0 exposes a unified \code{autoreg()} dispatcher alongside task-specific wrappers---\code{autoglm()}, \code{autoglmm()}, \code{autopglmm()}, \code{autogls()}, \code{autopgls()}, \code{autogee()}, and \code{autopgee()} (all inheriting from unified S3 base class \code{"autoreg"})---each supporting both standard R formulas (including \code{sparse = TRUE / "auto"} via \code{Matrix::sparse.model.matrix()}, sparse \code{dgCMatrix} outcomes on the left-hand side, strong marginality hierarchy enforcement \code{hierarchy = "strong"}, and optional covariate-dependent \code{dispformula} and \code{ziformula}) and zero-formula-overhead dense/sparse/PLINK matrix interfaces, alongside zero-densification mass-univariate multi-outcome screening loops (\code{autoglm\_many()}, \code{autoglmm\_many()}).
+
+Under the hood, two additional compiled C++17/OpenMP engines complement Paths~A and~B:
+\begin{itemize}
+  \item \textbf{Cache-tiled OpenMP GLM kernel (\code{autoglm\_fit()}):} Whereas \pkg{fastglm} \citep{huling2024fastglm} uses single-threaded \pkg{Eigen} pivoted QR ($2np^2$) or multi-threaded Cholesky LLT/LDLT, \code{fast\_glm\_dense\_cpp} fuses linear-predictor evaluation, exact likelihood/working-weight computation (covering all standard EDFs plus compiled \code{nbinom2}, \code{nbinom1}, \code{beta\_family}, \code{betabinomial}, and exact Dunn--Smyth \code{tweedie}), and upper-triangle $X^\top W X$ accumulation into L1/L2-cache-tiled 256-row OpenMP blocks (dispatching to BLAS \code{dsyrk} for $p \ge 20$), uses a single-shot Gaussian OLS fast path, solves via equilibrated LAPACK \code{dpotrf} with automatic pivoted $LDL^\top$ fallback, safeguards step sizes by Marschner likelihood step-halving, and supports Firth/Jeffreys separation guards (\code{separation\_guard = TRUE}).
+  \item \textbf{Four-path OpenMP GLMM and PGLMM engine (\code{autoglmm\_fit()}, \code{autoglmm()}, \code{autopglmm()}):} Parsing \pkg{lme4}-style random-effect formulas (\code{(1|g)}, correlated slopes \code{(1+x|g)}, nested \code{(1|a/b)}, and crossed \code{(1|a)+(1|b)}) with zero external mixed-model dependencies, \code{src/fast\_glmm.cpp} routes each design to the optimal specialised solver: (i)~for single-level or nested block-diagonal random effects, an exact $O(qp^2)$ profiled Gaussian REML/ML fast path or OpenMP block-diagonal Schur--Newton solver with Fellner--Schall REML \citep{wood2017fs}, fast 1-D exact Laplace polish, and optional 9-point adaptive Gauss--Hermite quadrature (\code{nAGQ = 9}); (ii)~for moderate two-way crossed designs, exact OpenMP Block-Schur elimination of the larger grouping factor in $O(n)$ followed by dense LAPACK Cholesky on the reduced factor; (iii)~for ultra-large crossed designs ($M > 2{,}000$, e.g.\ $3{,}000 \times 3{,}000$ crossed effects on $10^5$ rows), a matrix-free OpenMP Block-Jacobi Preconditioned Conjugate Gradient (PCG) solver coupled with fixed-seed Rademacher Hutchinson trace estimation for REML variance-component updates; and (iv)~for phylogenetic or pedigree correlation kernels $K$ (\code{autopglmm()}), exact spectral-decomposition Gaussian REML and Laplace--Newton spectral-EM REML. When \code{ic != "none"}, outer $L_0$ selection alternates active-set fixed-effect splicing (with the estimated random-effect offset fixed, and strictly phylogenetic BLUPs in \code{autopglmm()}) with exact GLMM refitting until support convergence.
+  \item \textbf{Native \pkg{emmeans}, \pkg{marginaleffects}, \pkg{effects}, and \pkg{DHARMa} integration with post-selection guardrails:} Every fitted class implements standard \pkg{stats} extractors (\code{vcov()}, \code{confint()}, \code{logLik()}, \code{residuals()}, \code{simulate()}, \code{ranef()}, \code{VarCorr()}), registers directly with \pkg{emmeans} \citep{lenth2024emmeans}, \pkg{marginaleffects} \citep{arelbundock2024marginaleffects}, \pkg{effects} (\code{effSources.autoreg()} / \code{Effect.autoreg()} enabling \code{plot(allEffects(fit))} and \code{predictorEffects(fit)} across GLMs, GLMMs, and extended families), \pkg{DHARMa} \citep{hartig2022dharma}, and \pkg{generics} (\code{tidy()}/\code{glance()}), provides exact 9-point Gauss--Hermite population-averaged GLMM contrasts (\code{average\_effects()}), warns when naïve standard errors are extracted from in-sample selected models, and supplies \code{refit\_holdout()} to refit the selected formula on independent validation data for valid post-selection \pkg{emmeans}/\pkg{marginaleffects}/\pkg{effects} intervals.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Feature and algorithmic comparison of \auto\ against leading R GLM, GLMM, and sparse-regression packages.} Symbols: $\checkmark$ native support; $\circ$ partial or requires manual wrapper/CV; -- not supported.}
+\label{tab:compare}
+\scriptsize
+\setlength{\tabcolsep}{2.3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}X cccccccc@{}}
+\toprule
+\textbf{Capability} & \textbf{\auto} & \code{stats::glm} & \pkg{fastglm} & \pkg{lme4} & \pkg{glmmTMB} & \pkg{turboglmm} & \pkg{glmnet} & \pkg{abess} \\
+\midrule
+Exact $L_0$ / BSGS + strong hierarchy & $\checkmark$ & -- & -- & -- & -- & -- & -- ($L_1$) & $\checkmark$ \\
+CV-free Pred.\ / FWER / FDR penalties & $\checkmark$ & -- & -- & -- & -- & -- & -- (CV) & $\circ$ (EBIC) \\
+Fast 8T C++17 unpenalised fits (\code{ic="none"}) & $\checkmark$ & -- & $\checkmark$ & -- & $\circ$ & $\checkmark$ & -- & -- \\
+19 families + \code{dispformula}/\code{ziformula} & $\checkmark$ & $\circ$ & $\circ$ & $\circ$ & $\checkmark$ & $\circ$ & $\circ$ & $\circ$ \\
+GLMMs (slopes, nested, direct/PCG crossed) & $\checkmark$ & -- & -- & $\checkmark$ & $\checkmark$ & $\checkmark$ & -- & -- \\
+Phylogenetic non-independence (PGLS/PGLMM/PGEE) & $\checkmark$ & -- & -- & -- & $\circ$ & -- & -- & -- \\
+Nonnegativity ($\bar\chi^2$, id-link Poisson/NB2/Gamma) & $\checkmark$ & -- & -- & -- & -- & -- & $\circ$ & -- \\
+Sparse $X$ (\code{dgCMatrix}) \& sparse formulas & $\checkmark$ & -- & -- & $\circ$ ($Z$) & $\circ$ ($Z$) & $\circ$ ($Z$) & $\checkmark$ ($X$) & $\checkmark$ ($X$) \\
+Sparse $Y$ (\code{dgCMatrix}) \& \code{*\_many()} loops & $\checkmark$ & -- & -- & -- & -- & -- & -- & -- \\
+Direct 2-bit PLINK \code{.bed} \& 10x \code{.mtx}/\code{.h5} & $\checkmark$ & -- & -- & -- & -- & -- & -- & -- \\
+\pkg{emmeans} / \pkg{marginaleffects} / \pkg{effects} / \pkg{DHARMa} + PSI & $\checkmark$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ & $\circ$ & -- & -- \\
+\bottomrule
+\end{tabularx}
+\end{table}

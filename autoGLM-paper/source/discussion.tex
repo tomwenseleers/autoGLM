@@ -1,0 +1,66 @@
+\section{Discussion and Practitioner's Guide}
+\label{sec:discussion}
+
+We have introduced \auto, a unified R/C++17 framework for best subset selection and best subset of groups selection across exponential dispersion families, class-symmetric multinomial logistic regression, Cox proportional hazards survival models, generalised least squares (including phylogenetic GLS), clustered and phylogenetic GEEs, and sparse nonnegative multichannel deconvolution. By anchoring every model class in a single Fisher-information and Kraft-coded penalised-deviance objective $\Qobj_\bullet(S, B)$ and routing computation through just two OpenMP-parallelised C++17 kernels, \auto\ removes both the cross-validation tuning burden of convex regularisation and the software fragmentation that has historically forced practitioners to stitch together incompatible packages for genomics, survival, spectroscopy, ecology, and comparative phylogenetics.
+
+\subsection{A Practical Decision Guide for Applied Scientists}
+
+Table~\ref{tab:guide} distils our empirical findings into four actionable recommendations for applied bioinformaticians, biostatisticians, ecologists, and machine learning practitioners:
+
+\begin{enumerate}
+  \item \textbf{Match the criterion \code{ic} to your scientific question.}
+  Use \code{ic = "prediction"} when maximising out-of-sample predictive accuracy (polygenic risk scores, multi-class tumour panels, clinical risk models), optionally activating \code{predict(fit, X\_new, shrink = TRUE)} in low-SNR Gaussian designs. Use \code{ic = "support"} when false discoveries are costly and strict FWER control is required (causal variant fine-mapping, GC/MS peak identification, comparative evolutionary trait selection). Use \code{ic = "fdr"} when dozens of weak-to-moderate signals co-exist in ultrahigh dimensions ($p = 10^5$--$10^6$), where the hierarchical ABDJ/SLOPE discount recovers substantially more true discoveries than Bonferroni without sacrificing precision.
+
+  \item \textbf{Encode structural domain constraints directly in the model.}
+  Always pass confounders (ancestry principal components, batch indicators, spatial eigenvectors, clinical stage) via \code{always} rather than relying on post-hoc residualisation; group dummy contrasts, splines, and LD blocks via \code{group} (or \code{gselect\_formula()}); enforce \code{nonnegative = TRUE} whenever coefficients represent physical concentrations or cell-type abundances so the exact $\bar\chi^2$ cone penalty doubles statistical efficiency; and supply \code{phylo} or \code{cluster} whenever observations share evolutionary history or repeated-measures clustering.
+
+  \item \textbf{Choose the test before searching.}
+  With independent observations, use \code{gselect\_holdout()} for discovery
+  and validation or \code{validate\_groups()} with \code{method = "auto"}
+  on an external cohort. The default universal test addresses how well the
+  discovery prediction transfers. Refitting both models on validation rows
+  can give much greater power when the nuisance coefficients transfer poorly,
+  as in the PLINK example. For a small enumerated Gaussian search consider
+  conditional inference. Gaussian data fission requires a known variance
+  and count thinning requires a Poisson sampling law. Clustered analyses
+  can use sandwich standard errors.
+
+  \item \textbf{Leverage sparsity and multithreading naturally.}
+  Pass large banded or sparse dictionaries (e.g.\ chromatographic PSF matrices or binary indicator matrices) as \code{Matrix::dgCMatrix} objects so \auto\ avoids dense allocations and engages the lock-free channel-parallel Path~B kernel automatically.
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\caption{\textbf{Practitioner's workflow cheat sheet.} Choosing the right \auto\ wrapper, criterion, structural arguments, and confirmatory inference tool by application.}
+\label{tab:guide}
+\scriptsize
+\renewcommand{\arraystretch}{1.16}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{3.0cm} >{\raggedright\arraybackslash}p{2.25cm} >{\raggedright\arraybackslash}p{3.25cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Scientific Task} & \textbf{Criterion (\code{ic})} & \textbf{Wrapper \& Key Arguments} & \textbf{Confirmatory Inference} \\
+\midrule
+GWAS / eQTL ($p \gg n$) & \code{"support"} / \code{"fdr"} & \code{autoglm("cohort.bed", ...)}, \code{always = PCs} & \code{gselect\_holdout()} \\
+GC/MS Deconvolution & \code{"support"} & \code{gselect(X\_sp, Y, poisson("identity"), ordered=TRUE)} & \code{confirm\_thinning()} (exact count thinning) \\
+scRNA-seq Bulk Unmixing & \code{"support"} & \code{gselect(..., nonnegative=TRUE, intercept=FALSE)} & \code{confirm\_thinning()} (multi-split) \\
+Tumour Subtypes / Survival & \code{"prediction"} & \code{autoglm(..., multinomial())} / \code{cox()} & \code{gselect\_holdout()} / \code{refit\_holdout()} \\
+Ecological Community Counts & \code{"support"} & \code{gselect(..., nbinom2(), always=spatial, grouped=TRUE)} & \code{gselect\_holdout()} / \code{sandwich\_inference()} \\
+Clustered / Crossed GLMM & \code{"support"} / \code{"none"} & \code{autoglmm(y \textasciitilde{} trt + x + (1|g))} / \code{autoglmm\_fit()} & \code{refit\_holdout()} + \pkg{emmeans} / \code{average\_effects()} \\
+Phylogenetic Comparative & \code{"support"} & \code{autopgls(..., phylo=tree)} / \code{autopglmm(..., K=K)} & \code{selective\_inference()} (100\% data) / \pkg{emmeans} \\
+Longitudinal / Clinical GEE & \code{"support"} & \code{autogee(..., cluster=id, corstr="exchangeable")} & \code{sandwich\_inference()} / \pkg{marginaleffects} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Scope Boundaries and Future Directions}
+
+Four limitations affect how the results of \auto\ v0.2.0 should be interpreted.
+\begin{itemize}
+  \item \emph{Inference depends on the selected model.} Exact quadratic-ray conditioning requires an enumerated signed Gaussian search with a fixed covariance shape. Sample splitting (\code{gselect\_holdout()}, \code{refit\_holdout()}) permits a much larger search, including GLMMs and out-of-core PLINK scans, and preserves nominal \pkg{emmeans}/\pkg{marginaleffects} coverage. A significant conditional association can still reflect an omitted predictor, and bootstrap calibration depends on the fitted sampling distribution.
+  \item \emph{Variance estimation in discovery.} In $p \gg n$ Gaussian models with unknown noise variance, \auto\ refines $\widehat\phi$ iteratively on active-set residuals during ISIS. While empirically accurate when the signal is sparse (Section~\ref{sec:million}), the Studentized $F$ calibration of the selection penalty is only guaranteed in full-rank $p < n$ designs where $\nu = n - p_{\text{full}} > 0$ independent residual degrees of freedom exist.
+  \item \emph{Univariate vs.\ multi-trait phylogenetic GLMMs:} While \code{autopglmm()} now provides exact spectral Gaussian REML and Laplace--Newton phylogenetic/pedigree GLMMs with fixed-effect $L_0$ selection (alongside \code{autopgls()} and clade-clustered \code{autopgee()}), joint multi-trait genetic-covariance ($\mathbf{G}$-matrix) and animal-model estimation is handled by the dedicated companion package \pkg{autoPGLMM}.
+  \item \emph{Highly collinear dense signals ($r > 0.99$):} In dense designs with near-collinear active predictors, Path~A's 2-group swaps overcome pairwise suppressor traps, though globally optimal mixed-integer programming \citep{bertsimas2016} may still be required when three or more mutually cancelling predictors must enter simultaneously.
+\end{itemize}
+
+\subsection{Position Within the Unified \texorpdfstring{\pkg{auto}}{auto}-Suite Ecosystem}
+
+Together with \pkg{autoGMF} (generalised matrix factorisation and mixed-type GLRMs; \citealp{wenseleers2026gmf}), \pkg{autoGTF} (generalised tensor factorisation; \citealp{wenseleers2026gtf}), \pkg{autoGRRR} (generalised reduced-rank regression and constrained ordination; \citealp{wenseleers2026grrr}), \pkg{autoCluster} (exponential-family mixture clustering, LBM co-clustering, and Bregman channel aggregation; \citealp{wenseleers2026cluster}), and the specialised companion packages \pkg{autoPGLMM}, \pkg{autoSpatial}, \pkg{autoSurv}, \pkg{autoJSDM}, \pkg{autoMultiOmics}, \pkg{autoNet}, and \pkg{autoPhylo}---all sharing harmonised clean family names and consistent S3 adapters---\auto\ provides the sparse-regression and fast GLM/GLMM component of a growing, cohesive statistical ecosystem built on a single philosophical principle: \emph{replace ad-hoc tuning grids with Fisher-information, random-matrix, and Kraft-coded analytical penalties tailored to the user's statistical goal, harmonise noise families and missing-data handling across modalities, execute the core algebra in lean OpenMP-parallelised C++17, and certify discoveries with valid post-selection, universal, or selective inference.} All software, documentation, vignettes, and reproducible benchmark scripts are openly available at \url{https://tomwenseleers.github.io/autoGLM/}.

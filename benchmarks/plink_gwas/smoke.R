@@ -1,5 +1,5 @@
 # Small deterministic check, no tutorial data required.
-library(autoSelect)
+library(autoGLM)
 source("holdout.R")
 test <- function() {
   set.seed(141L)

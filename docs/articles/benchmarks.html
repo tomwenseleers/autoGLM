@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Large-Scale Benchmarks &amp; High-Impact Applications • autoSelect</title>
+<title>Large-Scale Benchmarks &amp; High-Impact Applications • autoGLM</title>
 <!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="../katex-auto.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
@@ -20,7 +20,7 @@
 
     <nav class="navbar navbar-expand-lg fixed-top bg-dark" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
 
-    <a class="navbar-brand me-2" href="../index.html">autoSelect</a>
+    <a class="navbar-brand me-2" href="../index.html">autoGLM</a>
 
     <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
@@ -31,7 +31,7 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/autoSelect.html">Get Started</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/autoGLM.html">Get Started</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/glmm-and-marginal-effects.html">GLMMs &amp; emmeans</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/phylo-and-gee.html">Phylo &amp; GEE</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/inference.html">Inference</a></li>
@@ -43,7 +43,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/tomwenseleers/autoSelect/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/tomwenseleers/autoGLM/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul>
 </div>
 
@@ -60,7 +60,7 @@
       <h1>Large-Scale Benchmarks &amp; High-Impact Applications</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/tomwenseleers/autoSelect/blob/main/autoSelect/vignettes/benchmarks.Rmd" class="external-link"><code>vignettes/benchmarks.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/tomwenseleers/autoGLM/blob/main/autoGLM/vignettes/benchmarks.Rmd" class="external-link"><code>vignettes/benchmarks.Rmd</code></a></small>
       <div class="d-none name"><code>benchmarks.Rmd</code></div>
     </div>
 
@@ -82,7 +82,7 @@ easier to detect the underlying effects. Can we recover those particular
 SNPs when many neighbours carry much the same information?</p>
 <p>We searched <strong>1,910,654 autosomal SNPs</strong> in the <a href="https://doi.org/10.1016/j.cell.2022.08.004" class="external-link">expanded 1000 Genomes
 cohort</a>. In the full panel of 3,202 individuals, including relatives,
-<code>autoSelect</code> recovered <strong>all 49 quantitative effects in
+<code>autoGLM</code> recovered <strong>all 49 quantitative effects in
 46.44 s</strong> and <strong>12 of 23 binary effects in 73.81
 s</strong>. Neither joint fit selected an additional SNP. These two
 analyses used no ancestry covariates.</p>
@@ -94,7 +94,7 @@ founders</strong> and included the first ten genotype principal
 components (PCs) in every model. The binary trait had 279 cases and
 2,304 controls in this subset. PLINK tested one SNP at a time by linear
 or logistic regression, with Firth fallback disabled as in the tutorial.
-<code>autoSelect</code> fitted SNPs jointly. We counted exact SNP
+<code>autoGLM</code> fitted SNPs jointly. We counted exact SNP
 identifiers. The <em>other</em> column counts selections outside the
 simulation’s nonzero coefficients.</p>
 <table class="table">
@@ -108,7 +108,7 @@ simulation’s nonzero coefficients.</p>
 <tbody>
 <tr class="odd">
 <td align="left">Quantitative</td>
-<td align="left"><strong>autoSelect</strong></td>
+<td align="left"><strong>autoGLM</strong></td>
 <td align="right"><strong>48/49</strong></td>
 <td align="right"><strong>1</strong></td>
 <td align="right">32.17</td>
@@ -131,7 +131,7 @@ simulation’s nonzero coefficients.</p>
 </tr>
 <tr class="even">
 <td align="left">Binary</td>
-<td align="left"><strong>autoSelect</strong></td>
+<td align="left"><strong>autoGLM</strong></td>
 <td align="right"><strong>9/23</strong></td>
 <td align="right"><strong>0</strong></td>
 <td align="right">62.72</td>
@@ -196,7 +196,7 @@ no additional selections.</p>
 <code>pcs</code> in the order of <code>founders.fam</code>, the
 quantitative fit is</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">autoSelect</span><span class="fu">::</span><span class="fu"><a href="../reference/gselect.html">gselect</a></span><span class="op">(</span></span>
+<code class="sourceCode R"><span><span class="va">fit</span> <span class="op">&lt;-</span> <span class="fu">autoGLM</span><span class="fu">::</span><span class="fu"><a href="../reference/gselect.html">gselect</a></span><span class="op">(</span></span>
 <span>  <span class="st">"founders.bed"</span>, <span class="va">y</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">gaussian</a></span><span class="op">(</span><span class="op">)</span>, covariates <span class="op">=</span> <span class="va">pcs</span>,</span>
 <span>  ic <span class="op">=</span> <span class="st">"support"</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>, max_groups <span class="op">=</span> <span class="fl">128L</span>,</span>
 <span>  screen_k <span class="op">=</span> <span class="fl">1024L</span>, max_isis <span class="op">=</span> <span class="fl">5L</span>, ncores <span class="op">=</span> <span class="fl">12L</span>, keep_data <span class="op">=</span> <span class="cn">FALSE</span></span>
@@ -265,7 +265,7 @@ once and how many of those passed each test after adjustment at 5%.</p>
 <p>The universal test compares predictions from discovery with the best
 reduced model fitted on the validation fold. The held-out test compares
 two models refitted on that fold. It uses the exact Gaussian <span class="math inline">F</span> distribution for quantitative outcomes and
-a parametric bootstrap for binary outcomes. See <a href="https://tomwenseleers.github.io/autoSelect/articles/inference.html#plink-inference">the
+a parametric bootstrap for binary outcomes. See <a href="https://tomwenseleers.github.io/autoGLM/articles/inference.html#plink-inference">the
 calculation and assumptions</a>.</p>
 <p>All 49 quantitative selections in the full panel had adjusted
 universal <span class="math inline">P\leq 7.1\times10^{-9}</span>. The
@@ -284,7 +284,7 @@ was <strong>0.00315</strong>. The 95% binomial interval for the raw tail
 probability was 0.00061–0.00154. The other eight original calls were
 <strong>untested</strong>. Splitting the data costs power, particularly
 with few cases.</p>
-<p>We reran the <a href="https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/plink_gwas/results/native_validation.csv" class="external-link">native
+<p>We reran the <a href="https://github.com/tomwenseleers/autoGLM/blob/main/benchmarks/plink_gwas/results/native_validation.csv" class="external-link">native
 refits</a> on the saved validation designs. Across all <strong>316
 fold-specific tests</strong>, the adjusted decisions agreed with
 independent R simulations. On eight threads, 297 quantitative tests took
@@ -300,7 +300,7 @@ Refitting just the intercept and ten PCs with the SNP coefficient held
 fixed recovered 4.99 units. The universal test therefore had little
 evidence from the frozen predictions even though the SNP improved the
 refitted model.</p>
-<p>The <a href="https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/plink_gwas/results/probit_check.csv" class="external-link">probit
+<p>The <a href="https://github.com/tomwenseleers/autoGLM/blob/main/benchmarks/plink_gwas/results/probit_check.csv" class="external-link">probit
 sensitivity analysis</a> gave an adjusted p-value of 0.0039 for the same
 marker. This link reflects the thresholded Gaussian trait in the
 tutorial.</p>
@@ -313,7 +313,7 @@ panel, using 1,000 simulated outcomes under each fitted reduced model.
 At a nominal 5%, the bootstrap rejected 5.0% of the time on the founder
 design and 5.7% on the full-panel design. The corresponding asymptotic
 tests rejected 5.8% and 6.5%. These are per-test checks under specified
-nulls. <a href="https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/plink_gwas/results/calibration.csv" class="external-link">Monte
+nulls. <a href="https://github.com/tomwenseleers/autoGLM/blob/main/benchmarks/plink_gwas/results/calibration.csv" class="external-link">Monte
 Carlo intervals and settings</a> are available.</p>
 <p>We then asked how often <strong>any SNP in a validation fold</strong>
 would pass Holm’s test if all its selected SNPs had zero effect. We
@@ -389,14 +389,14 @@ outcomes.</p>
 </tbody>
 </table>
 <p>The intervals describe Monte Carlo uncertainty in the bootstrap
-rejection rates. The <a href="https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/plink_gwas/results/family_null.csv" class="external-link">checks</a>
+rejection rates. The <a href="https://github.com/tomwenseleers/autoGLM/blob/main/benchmarks/plink_gwas/results/family_null.csv" class="external-link">checks</a>
 used fixed discovery sets and a smaller simulation budget per test. They
 quantify errors within a fold under the specified logistic models. They
 cannot establish genome-wide error control when relevant predictors are
 missing or the model is misspecified.</p>
-<p>The <a href="https://github.com/tomwenseleers/autoSelect/tree/main/benchmarks/plink_gwas" class="external-link">reproduction
-scripts</a> include the <a href="https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/plink_gwas/results/observed.csv" class="external-link">24
-results</a>, LD checks and the <a href="https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/plink_gwas/results/confirmation.csv" class="external-link">held-out
+<p>The <a href="https://github.com/tomwenseleers/autoGLM/tree/main/benchmarks/plink_gwas" class="external-link">reproduction
+scripts</a> include the <a href="https://github.com/tomwenseleers/autoGLM/blob/main/benchmarks/plink_gwas/results/observed.csv" class="external-link">24
+results</a>, LD checks and the <a href="https://github.com/tomwenseleers/autoGLM/blob/main/benchmarks/plink_gwas/results/confirmation.csv" class="external-link">held-out
 tests</a>. Timings are wall seconds per fit or scan with up to 12
 threads on an Intel Core i9-11950H running Windows with 64 GB RAM. They
 exclude common file preparation, PC calculation, clumping, scoring and
@@ -426,7 +426,7 @@ C show the probability of any false rejection after selecting from six
 null candidates using one split and three folds.</div>
 </div>
 <p><strong>What changes when the data choose the subset?</strong> We ran
-<a href="https://tomwenseleers.github.io/autoSelect/reference/gselect_holdout.html"><code>gselect_holdout()</code></a>
+<a href="https://tomwenseleers.github.io/autoGLM/reference/gselect_holdout.html"><code>gselect_holdout()</code></a>
 on another 15,000 data sets. Each had one mandatory effect, six
 correlated null candidates and 300 observations. AIC selected a subset
 on 200 rows. We tested each selected group on the remaining 100 using
@@ -565,7 +565,7 @@ held-out test. For three folds, each data set still counts once.</p>
 completed successfully. For the Dirichlet–multinomial, AIC selected a
 candidate in only two of the 1,000 data sets. The zero rejections here
 mainly reflect sparse selection. Panel A gives a more informative check
-of the test itself for this family. The <a href="https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/holdout/results/pipeline_null.csv" class="external-link">full
+of the test itself for this family. The <a href="https://github.com/tomwenseleers/autoGLM/blob/main/benchmarks/holdout/results/pipeline_null.csv" class="external-link">full
 results</a> include the number of tests, simulation draws and binomial
 intervals. These family-wise error rates apply when all six candidates
 are null.</p>
@@ -574,17 +574,17 @@ simulated two active predictors as one group, four inactive predictors
 and a compulsory covariate. Using one split, AIC selected the active
 group in all 1,500 simulations. The held-out tests confirmed it in
 <strong>1,480</strong> of them, including 81 of 100 binomial and 99 of
-100 Cox data sets. These <a href="https://github.com/tomwenseleers/autoSelect/blob/main/benchmarks/holdout/results/positive_control.csv" class="external-link">positive
+100 Cox data sets. These <a href="https://github.com/tomwenseleers/autoGLM/blob/main/benchmarks/holdout/results/positive_control.csv" class="external-link">positive
 controls</a> used a partial F statistic for linear Gaussian outcomes and
 its bootstrap-calibrated analogue with 199 draws for the other families.
 Power depends on the simulated effects, trial counts and noise
 level.</p>
-<p>The <a href="https://github.com/tomwenseleers/autoSelect/tree/main/benchmarks/holdout" class="external-link">scripts
+<p>The <a href="https://github.com/tomwenseleers/autoGLM/tree/main/benchmarks/holdout" class="external-link">scripts
 and results</a> also compare 64 observed statistics for single
 predictors and two-column groups across 32 combinations of family, link
 and response format. The largest absolute difference from independent R
 fits was below <span class="math inline">7.4\times10^{-11}</span>. See
-the <a href="https://tomwenseleers.github.io/autoSelect/articles/inference.html#held-out-tests">inference
+the <a href="https://tomwenseleers.github.io/autoGLM/articles/inference.html#held-out-tests">inference
 guide</a> for the sampling assumptions. These simulations do not cover
 every degree of overdispersion, dependence or model
 misspecification.</p>
@@ -617,7 +617,7 @@ Deconvolution<a class="anchor" aria-label="anchor" href="#one-million-variable-d
 <tr class="odd">
 <td>Dense <span class="math inline">1{,}000 \times 1{,}000{,}000</span>
 (<span class="math inline">s=60</span>)</td>
-<td><code>autoSelect (fdr)</code></td>
+<td><code>autoGLM (fdr)</code></td>
 <td align="right">4.75</td>
 <td align="right"><strong>45</strong></td>
 <td align="right"><strong>0</strong></td>
@@ -629,7 +629,7 @@ Deconvolution<a class="anchor" aria-label="anchor" href="#one-million-variable-d
 <tr class="even">
 <td>Dense <span class="math inline">1{,}000 \times 1{,}000{,}000</span>
 (<span class="math inline">s=60</span>)</td>
-<td><code>autoSelect (prediction)</code></td>
+<td><code>autoGLM (prediction)</code></td>
 <td align="right">3.25</td>
 <td align="right">45</td>
 <td align="right">4</td>
@@ -641,7 +641,7 @@ Deconvolution<a class="anchor" aria-label="anchor" href="#one-million-variable-d
 <tr class="odd">
 <td>Dense <span class="math inline">1{,}000 \times 1{,}000{,}000</span>
 (<span class="math inline">s=60</span>)</td>
-<td><code>autoSelect (support)</code></td>
+<td><code>autoGLM (support)</code></td>
 <td align="right">4.46</td>
 <td align="right">42</td>
 <td align="right"><strong>0</strong></td>
@@ -653,7 +653,7 @@ Deconvolution<a class="anchor" aria-label="anchor" href="#one-million-variable-d
 <tr class="even">
 <td>Dense <span class="math inline">1{,}000 \times 1{,}000{,}000</span>
 (<span class="math inline">s=60</span>)</td>
-<td><code>autoSelect (gic)</code></td>
+<td><code>autoGLM (gic)</code></td>
 <td align="right"><strong>2.90</strong></td>
 <td align="right">42</td>
 <td align="right"><strong>0</strong></td>
@@ -665,7 +665,7 @@ Deconvolution<a class="anchor" aria-label="anchor" href="#one-million-variable-d
 <tr class="odd">
 <td>GC/MS <span class="math inline">10^4 \times 10^4 \times 226</span>
 (<span class="math inline">s=1000</span>)</td>
-<td><code>autoSelect (support)</code></td>
+<td><code>autoGLM (support)</code></td>
 <td align="right">14.21</td>
 <td align="right">965</td>
 <td align="right">14</td>
@@ -677,7 +677,7 @@ Deconvolution<a class="anchor" aria-label="anchor" href="#one-million-variable-d
 <tr class="even">
 <td>GC/MS <span class="math inline">10^4 \times 10^4 \times 550</span>
 (<span class="math inline">s=1000</span>)</td>
-<td><code>autoSelect (support)</code></td>
+<td><code>autoGLM (support)</code></td>
 <td align="right">18.32</td>
 <td align="right"><strong>963</strong></td>
 <td align="right">7</td>
@@ -728,7 +728,7 @@ Deconvolution<a class="anchor" aria-label="anchor" href="#snp-ld-block-gwas-scrn
 <tbody>
 <tr class="odd">
 <td>GWAS Quantitative (<span class="math inline">h^2 = 0.65</span>)</td>
-<td><code>autoSelect (support)</code></td>
+<td><code>autoGLM (support)</code></td>
 <td align="right"><strong>0.14</strong></td>
 <td><strong><span class="math inline">R^2 = 0.639</span></strong></td>
 <td align="right">12</td>
@@ -747,7 +747,7 @@ Deconvolution<a class="anchor" aria-label="anchor" href="#snp-ld-block-gwas-scrn
 </tr>
 <tr class="odd">
 <td>GWAS Case–Control (Binary)</td>
-<td><code>autoSelect (support)</code></td>
+<td><code>autoGLM (support)</code></td>
 <td align="right"><strong>0.22</strong></td>
 <td><strong>AUC = 0.735</strong></td>
 <td align="right">6</td>
@@ -767,7 +767,7 @@ Deconvolution<a class="anchor" aria-label="anchor" href="#snp-ld-block-gwas-scrn
 <tr class="odd">
 <td>scRNA-seq Deconv (500 × 14 × 40)</td>
 <td>
-<code>autoSelect</code> Nonneg. Poisson</td>
+<code>autoGLM</code> Nonneg. Poisson</td>
 <td align="right">1.57</td>
 <td><strong><span class="math inline">r = 0.9996</span>, RMSE =
 0.0031</strong></td>
@@ -812,7 +812,7 @@ bulk cell-type deconvolution</div>
 <tbody>
 <tr class="odd">
 <td>2,000-Gene Cox PH Survival</td>
-<td><code>autoSelect Cox (support)</code></td>
+<td><code>autoGLM Cox (support)</code></td>
 <td align="right"><strong>0.03</strong></td>
 <td align="right"><strong>6</strong></td>
 <td>
@@ -829,7 +829,7 @@ bulk cell-type deconvolution</div>
 </tr>
 <tr class="odd">
 <td>Real TCGA Breast Subtypes</td>
-<td><code>autoSelect CLR (prediction)</code></td>
+<td><code>autoGLM CLR (prediction)</code></td>
 <td align="right">0.22</td>
 <td align="right"><strong>5</strong></td>
 <td>80.0% test acc, LogLoss = 0.510 (9× sparser than LASSO)</td>
@@ -837,8 +837,7 @@ bulk cell-type deconvolution</div>
 <tr class="even">
 <td>Real <code><a href="https://vegandevs.github.io/vegan/reference/mite.html" class="external-link">vegan::mite</a></code> (70 × 35 spp.)</td>
 <td>
-<code>autoSelect</code> Grouped NB2 + spatial
-<code>always</code>
+<code>autoGLM</code> Grouped NB2 + spatial <code>always</code>
 </td>
 <td align="right">0.20</td>
 <td align="right">5 groups</td>
@@ -848,8 +847,8 @@ bulk cell-type deconvolution</div>
 <td>Real <code><a href="https://rdrr.io/pkg/ape/man/carnivora.html" class="external-link">ape::carnivora</a></code> (<span class="math inline">n =
 91</span>, log GL)</td>
 <td>
-<code>autoSelect</code> PGLS (REML <span class="math inline">\lambda
-= 0.492</span>)</td>
+<code>autoGLM</code> PGLS (REML <span class="math inline">\lambda =
+0.492</span>)</td>
 <td align="right">0.02</td>
 <td align="right">1</td>
 <td>Eliminates phylo-confounded litter size; confirms
@@ -873,225 +872,477 @@ sandwich inflation, and post-selection inference calibration</div>
 </div>
 </div>
 <div class="section level2">
-<h2 id="fastglm-turboglmm">5. High-Speed GLM &amp; GLMM Benchmarks vs. <code>fastglm</code>
+<h2 id="fastglm-turboglmm">5. Sparse-Truth GLM &amp; GLMM Benchmarks vs. <code>fastglm</code>
 (8T), <code>turboglmm</code> (8T), <code>glmmTMB</code> &amp;
 <code>lme4</code><a class="anchor" aria-label="anchor" href="#fastglm-turboglmm"></a>
 </h2>
-<p>To benchmark raw estimation speed without selection
-(<code>ic = "none"</code> / zero-formula-overhead
-<code><a href="../reference/autoglm_fit.html">autoglm_fit()</a></code> &amp; <code><a href="../reference/autoglmm_fit.html">autoglmm_fit()</a></code>), we ran
-strict apples-to-apples comparisons on an 8-core Intel i9-11950H
-workstation (<strong>8 threads for <code>autoSelect</code>,
+<p>To compare both raw unpenalised speed (<code>ic = "none"</code> /
+<code><a href="../reference/autoglm_fit.html">autoglm_fit()</a></code> / <code><a href="../reference/autoglmm_fit.html">autoglmm_fit()</a></code>) and automatic
+<span class="math inline">L_0</span> sparsity recovery
+(<code>ic = "support"</code> &amp; <code>ic = "prediction"</code>), we
+ran strict apples-to-apples sparse-truth benchmarks on an 8-core Intel
+i9-11950H workstation (<strong>8 threads for <code>autoGLM</code>,
 <code>fastglm</code> v0.1.5, and <code>turboglmm</code> v0.0.1</strong>;
 reproducible script in
-<code>benchmarks/04_fastglm_turboglmm_benchmarks.R</code>). For GLMs,
-both <code>autoglm_fit(..., compute_vcov = FALSE)</code> and
+<code>benchmarks/04_fastglm_turboglmm_benchmarks.R</code>). In every
+scenario, only <span class="math inline">s = 3\text{--}5</span>
+predictors carry genuine nonzero effects while the remaining <span class="math inline">p - s \in [6, 45]</span> slopes are <strong>exact
+zeros</strong>. For GLMs, both
+<code>autoglm_fit(..., compute_vcov = FALSE)</code> and
 <code>fastglm::fastglmPure(..., inference = "none", threads = 8L)</code>
-compute point estimates only (full-<code>vcov</code> timings with
-<code>covariance = "previous"</code> are also recorded in
-<code>04_glm_vs_fastglm_full.csv</code> and preserve the same 1.5–3×
-advantage). For GLMMs, we report both default <code>turboglmm</code>
-(<code>hessian = TRUE</code>, which also computes variance-component SEs
-via the full outer Hessian) and <code>hessian = FALSE</code>, and on the
-100k <span class="math inline">3{,}000 \times 3{,}000</span> crossed
-design we benchmark both packages with <code>solver = "iterative"</code>
-alongside <code>turboglmm</code>’s default
-<code>solver = "auto"</code>.</p>
+compute point estimates only. For GLMMs, we report both default
+<code>turboglmm</code> (<code>hessian = TRUE</code>) and
+<code>hessian = FALSE</code>, and on the 100k <span class="math inline">3{,}000 \times 3{,}000</span> crossed design we
+benchmark both packages with <code>solver = "iterative"</code> alongside
+<code>turboglmm</code>’s default <code>solver = "auto"</code>.</p>
 <div class="section level3">
-<h3 id="part-a-glms-vs--8-thread-fastglmpure-llt-ldlt-qr-and-statsglm-fit">Part A — GLMs vs. 8-Thread <code>fastglmPure</code> (LLT, LDLT, QR)
-and <code>stats::glm.fit</code><a class="anchor" aria-label="anchor" href="#part-a-glms-vs--8-thread-fastglmpure-llt-ldlt-qr-and-statsglm-fit"></a>
+<h3 id="part-a-sparse-truth-glms-ic-none-vs--ic-support-prediction-vs--8t-fastglmpure-statsglm-fit">Part A — Sparse-Truth GLMs: <code>ic = "none"</code>
+vs. <code>ic = "support"</code> / <code>"prediction"</code> vs. 8T
+<code>fastglmPure</code> &amp; <code>stats::glm.fit</code><a class="anchor" aria-label="anchor" href="#part-a-sparse-truth-glms-ic-none-vs--ic-support-prediction-vs--8t-fastglmpure-statsglm-fit"></a>
 </h3>
 <table style="width:100%;" class="table">
 <colgroup>
-<col width="14%">
-<col width="14%">
-<col width="14%">
-<col width="14%">
-<col width="14%">
-<col width="14%">
-<col width="14%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="13%">
+<col width="13%">
 </colgroup>
 <thead><tr class="header">
-<th align="left">Scenario</th>
+<th align="left">Scenario (True <span class="math inline">s/p</span>)</th>
 <th align="right">
-<code>autoglm_fit</code> (8T)</th>
+<code>autoglm_fit</code> <code>ic="none"</code>
+(8T)</th>
+<th align="right">
+<code>autoglm</code> <code>ic="support"</code>
+(8T)</th>
+<th align="right">
+<code>autoglm</code> <code>ic="prediction"</code>
+(8T)</th>
 <th align="right">
 <code>fastglmPure</code> LLT (8T)</th>
 <th align="right">
-<code>fastglmPure</code> LDLT (8T)</th>
-<th align="right">
 <code>fastglmPure</code> QR (1T)</th>
 <th align="right"><code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">stats::glm.fit</a></code></th>
-<th align="right">Max <span class="math inline">|\Delta\hat\beta|</span>
-</th>
+<th align="center">
+<code>ic="support"</code> <span class="math inline">F_1</span> / Exact Zeros</th>
+<th align="center">
+<span class="math inline">\|\hat\beta -
+\beta^\star\|_2</span>: <code>support</code> vs. Dense</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td align="left">Gaussian (<span class="math inline">100\text{k} \times
-50</span>)</td>
-<td align="right"><strong>0.01 s</strong></td>
-<td align="right">0.03 s</td>
-<td align="right">0.03 s</td>
-<td align="right">0.46 s</td>
-<td align="right">0.78 s</td>
-<td align="right"><span class="math inline">1.11 \times
-10^{-15}</span></td>
+50, s=5</span>)</td>
+<td align="right"><strong>&lt;0.01 s</strong></td>
+<td align="right">0.39 s</td>
+<td align="right">0.41 s</td>
+<td align="right">0.02 s</td>
+<td align="right">0.42 s</td>
+<td align="right">0.47 s</td>
+<td align="center">
+<strong>1.000 / 100%</strong> (45/45)</td>
+<td align="center">
+<strong>0.0049</strong> vs. 0.0200 (<strong>4.1×
+lower</strong>)</td>
 </tr>
 <tr class="even">
 <td align="left">Binomial (<span class="math inline">50\text{k} \times
-20</span>)</td>
+20, s=5</span>)</td>
 <td align="right"><strong>0.01 s</strong></td>
+<td align="right">0.77 s</td>
+<td align="right">1.07 s</td>
 <td align="right">0.03 s</td>
-<td align="right">0.02 s</td>
-<td align="right">0.07 s</td>
-<td align="right">0.27 s</td>
-<td align="right"><span class="math inline">2.68 \times
-10^{-8}</span></td>
+<td align="right">0.09 s</td>
+<td align="right">0.11 s</td>
+<td align="center">
+<strong>1.000 / 100%</strong> (15/15)</td>
+<td align="center">
+<strong>0.0122</strong> vs. 0.0417 (<strong>3.4×
+lower</strong>)</td>
 </tr>
 <tr class="odd">
 <td align="left">Binomial (<span class="math inline">50\text{k} \times
-50</span>)</td>
-<td align="right"><strong>0.03 s</strong></td>
+50, s=5</span>)</td>
+<td align="right"><strong>0.02 s</strong></td>
+<td align="right">0.78 s</td>
+<td align="right">0.90 s</td>
 <td align="right">0.06 s</td>
-<td align="right">0.06 s</td>
-<td align="right">0.34 s</td>
-<td align="right">1.04 s</td>
-<td align="right"><span class="math inline">3.51 \times
-10^{-10}</span></td>
+<td align="right">0.32 s</td>
+<td align="right">0.29 s</td>
+<td align="center">
+<strong>1.000 / 100%</strong> (45/45)</td>
+<td align="center">
+<strong>0.0222</strong> vs. 0.0651 (<strong>2.9×
+lower</strong>)</td>
 </tr>
 <tr class="even">
 <td align="left">Poisson (<span class="math inline">100\text{k} \times
-30</span>)</td>
-<td align="right"><strong>0.04 s</strong></td>
+30, s=5</span>)</td>
+<td align="right"><strong>0.03 s</strong></td>
+<td align="right">1.84 s</td>
+<td align="right">1.81 s</td>
 <td align="right">0.06 s</td>
-<td align="right">0.06 s</td>
-<td align="right">0.37 s</td>
-<td align="right">1.03 s</td>
-<td align="right"><span class="math inline">1.34 \times
-10^{-13}</span></td>
+<td align="right">0.34 s</td>
+<td align="right">0.50 s</td>
+<td align="center">
+<strong>1.000 / 100%</strong> (25/25)</td>
+<td align="center">
+<strong>0.0052</strong> vs. 0.0118 (<strong>2.3×
+lower</strong>)</td>
 </tr>
 <tr class="odd">
 <td align="left">Gamma-log (<span class="math inline">50\text{k} \times
-30</span>)</td>
-<td align="right"><strong>0.02 s</strong></td>
-<td align="right">0.03 s</td>
+30, s=5</span>)</td>
+<td align="right"><strong>0.01 s</strong></td>
+<td align="right">1.13 s</td>
+<td align="right">1.37 s</td>
 <td align="right">0.02 s</td>
-<td align="right">0.14 s</td>
-<td align="right">0.66 s</td>
-<td align="right"><span class="math inline">1.36 \times
-10^{-6}</span></td>
+<td align="right">0.12 s</td>
+<td align="right">0.17 s</td>
+<td align="center">
+<strong>1.000 / 100%</strong> (25/25)</td>
+<td align="center">
+<strong>0.0062</strong> vs. 0.0127 (<strong>2.0×
+lower</strong>)</td>
 </tr>
 </tbody>
 </table>
+<p><em>All unpenalised fits match <code>fastglmPure(QR)</code> to <span class="math inline">\max|\Delta\hat\beta| \le 5.1 \times 10^{-12}</span>
+on Gaussian/Binomial/Poisson and <span class="math inline">3.9 \times
+10^{-8}</span> on Gamma-log. Every dense competitor
+(<code>fastglmPure</code>, <code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">stats::glm.fit</a></code>) has <strong>0%
+True-Zero Specificity</strong> (retaining all 15–45 noise variables as
+nonzeros). With <code>ic = "prediction"</code>, <code><a href="../reference/autoglm.html">autoglm()</a></code>
+attains <span class="math inline">F_1 = 0.833\text{--}1.000</span>
+(87–100% exact zeros).</em></p>
 </div>
 <div class="section level3">
-<h3 id="part-b-glmms-vs--8-thread-turboglmm-direct-iterative-glmmtmb-and-lme4">Part B — GLMMs vs. 8-Thread <code>turboglmm</code> (Direct &amp;
-Iterative), <code>glmmTMB</code>, and <code>lme4</code><a class="anchor" aria-label="anchor" href="#part-b-glmms-vs--8-thread-turboglmm-direct-iterative-glmmtmb-and-lme4"></a>
+<h3 id="part-b-sparse-truth-glmms-ic-none-vs--ic-support-vs--8t-turboglmm-glmmtmb-lme4">Part B — Sparse-Truth GLMMs: <code>ic = "none"</code>
+vs. <code>ic = "support"</code> vs. 8T <code>turboglmm</code>,
+<code>glmmTMB</code> &amp; <code>lme4</code><a class="anchor" aria-label="anchor" href="#part-b-sparse-truth-glmms-ic-none-vs--ic-support-vs--8t-turboglmm-glmmtmb-lme4"></a>
 </h3>
 <table style="width:100%;" class="table">
 <colgroup>
-<col width="14%">
-<col width="14%">
-<col width="14%">
-<col width="14%">
-<col width="14%">
-<col width="14%">
-<col width="14%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="10%">
+<col width="13%">
+<col width="13%">
 </colgroup>
 <thead><tr class="header">
-<th align="left">GLMM Design</th>
+<th align="left">GLMM Design (True <span class="math inline">s/p</span>)</th>
 <th align="right">
-<code>autoglmm_fit</code> (8T)</th>
+<code>autoglmm_fit</code> <code>ic="none"</code>
+(8T)</th>
 <th align="right">
-<code>autoglmm</code> (8T)</th>
+<code>autoglmm</code> <code>ic="none"</code> (8T)</th>
 <th align="right">
-<code>turboglmm</code> (8T, <code>hess=T</code>)</th>
+<code>autoglmm</code> <code>ic="support"</code>
+(8T)</th>
 <th align="right">
-<code>turboglmm</code> (8T, <code>hess=F</code>)</th>
+<code>turboglmm</code> (8T,
+<code>hess=T</code>/<code>F</code>)</th>
 <th align="right"><code>glmmTMB</code></th>
 <th align="right"><code>lme4</code></th>
+<th align="center">
+<code>ic="support"</code> <span class="math inline">F_1</span> / Exact Zeros</th>
+<th align="center">
+<span class="math inline">\|\hat\beta -
+\beta^\star\|_2</span>: <code>support</code>
+vs. <code>turboglmm</code>
+</th>
 </tr></thead>
 <tbody>
 <tr class="odd">
 <td align="left">Gaussian 1-lvl (<span class="math inline">50\text{k},
-q=1\text{k}</span>)</td>
+q=1\text{k}, s=4/12</span>)</td>
 <td align="right"><strong>0.01 s</strong></td>
-<td align="right">0.04 s</td>
-<td align="right">0.02 s</td>
-<td align="right">—</td>
-<td align="right">19.26 s</td>
-<td align="right">0.41 s</td>
+<td align="right">0.03 s</td>
+<td align="right">0.10 s</td>
+<td align="right">0.02 s / —</td>
+<td align="right">23.15 s</td>
+<td align="right">0.44 s</td>
+<td align="center">
+<strong>1.000 / 100%</strong> (8/8)</td>
+<td align="center">
+<strong>0.0069</strong> vs. 0.0085</td>
 </tr>
 <tr class="even">
 <td align="left">Binomial 1-lvl (<span class="math inline">50\text{k},
-q=1\text{k}</span>)</td>
-<td align="right"><strong>0.16 s</strong></td>
+q=1\text{k}, s=4/12</span>)</td>
+<td align="right"><strong>0.15 s</strong></td>
 <td align="right">0.17 s</td>
-<td align="right">0.19 s</td>
-<td align="right">0.15 s</td>
-<td align="right">27.00 s</td>
-<td align="right">117.38 s</td>
+<td align="right">1.81 s</td>
+<td align="right">0.25 s / 0.18 s</td>
+<td align="right">22.18 s</td>
+<td align="right">102.1 s</td>
+<td align="center">
+<strong>1.000 / 100%</strong> (8/8)</td>
+<td align="center">
+<strong>0.0206</strong> vs. 0.0293</td>
 </tr>
 <tr class="odd">
 <td align="left">Poisson 1-lvl (<span class="math inline">50\text{k},
-q=2\text{k}</span>)</td>
+q=2\text{k}, s=4/12</span>)</td>
 <td align="right"><strong>0.10 s</strong></td>
 <td align="right">0.11 s</td>
-<td align="right">0.15 s</td>
-<td align="right">0.14 s</td>
-<td align="right">13.74 s</td>
-<td align="right">114.17 s</td>
+<td align="right">1.48 s</td>
+<td align="right">0.14 s / 0.12 s</td>
+<td align="right">13.86 s</td>
+<td align="right">143.8 s</td>
+<td align="center">
+<strong>1.000 / 100%</strong> (8/8)</td>
+<td align="center">0.0174 vs. 0.0123</td>
 </tr>
 <tr class="even">
-<td align="left">Binomial Random Slopes (<span class="math inline">25\text{k}, q=500</span>)</td>
-<td align="right"><strong>0.08 s</strong></td>
-<td align="right"><strong>0.08 s</strong></td>
-<td align="right">0.31 s</td>
-<td align="right">0.10 s</td>
-<td align="right">12.75 s</td>
+<td align="left">Binomial Slopes (<span class="math inline">25\text{k},
+q=500, s=3/10</span>)</td>
+<td align="right"><strong>0.11 s</strong></td>
+<td align="right">0.13 s</td>
+<td align="right">0.69 s</td>
+<td align="right">0.42 s / 0.11 s</td>
+<td align="right">14.89 s</td>
 <td align="right">—</td>
+<td align="center">
+<strong>1.000 / 100%</strong> (7/7)</td>
+<td align="center">
+<strong>0.0290</strong> vs. 0.0620 (<strong>2.1×
+lower</strong>)</td>
 </tr>
 <tr class="odd">
-<td align="left">2-Way Crossed Binomial (<span class="math inline">50\text{k}, 300\times 3\text{k}</span>, direct)</td>
-<td align="right">0.35 s</td>
-<td align="right"><strong>0.33 s</strong></td>
-<td align="right">0.47 s</td>
+<td align="left">2-Way Crossed Binomial (<span class="math inline">50\text{k}, 300\times 3\text{k}, s=4/10</span>)</td>
+<td align="right"><strong>0.22 s</strong></td>
+<td align="right">0.23 s</td>
+<td align="right">1.58 s</td>
+<td align="right">0.53 s / —</td>
+<td align="right">29.61 s</td>
 <td align="right">—</td>
-<td align="right">25.52 s</td>
-<td align="right">—</td>
+<td align="center">
+<strong>1.000 / 100%</strong> (6/6)</td>
+<td align="center">0.0405 vs. 0.0323</td>
 </tr>
 <tr class="even">
 <td align="left">Crossed <span class="math inline">3\text{k}\times
-3\text{k}</span> (<span class="math inline">100\text{k}</span>, both
-<code>solver="iterative"</code>)</td>
-<td align="right"><strong>0.47 s</strong></td>
-<td align="right">1.23 s</td>
-<td align="right">1.62 s (<code>27.36 s</code> default)</td>
+3\text{k}</span> (<span class="math inline">100\text{k}, s=4/10</span>,
+PCG)</td>
+<td align="right"><strong>0.57 s</strong></td>
+<td align="right">1.64 s</td>
+<td align="right">5.26 s</td>
+<td align="right">1.62 s (<code>31.4 s</code> default)</td>
 <td align="right">—</td>
 <td align="right">—</td>
-<td align="right">—</td>
+<td align="center">
+<strong>1.000 / 100%</strong> (6/6)</td>
+<td align="center">0.0456 vs. 0.0367</td>
 </tr>
 </tbody>
 </table>
 <div class="float">
-<img src="figures/fig4_fastglm_turboglmm_benchmarks.png" style="width:100.0%" alt="Strict apples-to-apples 8-thread GLM speed vs. fastglmPure/stats::glm and GLMM speed vs. turboglmm, glmmTMB, and lme4"><div class="figcaption">Strict apples-to-apples 8-thread GLM speed
-vs. fastglmPure/stats::glm and GLMM speed vs. turboglmm, glmmTMB, and
-lme4</div>
+<img src="figures/fig4_fastglm_turboglmm_benchmarks.png" style="width:100.0%" alt="Strict apples-to-apples 8-thread sparse-truth GLM/GLMM speed and exact-zero recovery vs. fastglmPure, turboglmm, glmmTMB, and lme4"><div class="figcaption">Strict apples-to-apples 8-thread sparse-truth
+GLM/GLMM speed and exact-zero recovery vs. fastglmPure, turboglmm,
+glmmTMB, and lme4</div>
 </div>
-<p><em>Note on iterative crossed solvers:</em>
-<code>turboglmm(solver = "iterative")</code> runs 32–512 Stochastic
-Lanczos Quadrature probes to estimate the exact Laplace log-determinant
-and outer variance-component Hessian, whereas
-<code>autoglmm(..., solver = "iterative")</code> uses 16 fixed-seed
-Rademacher Hutchinson trace probes inside Fellner–Schall REML updates
-(recovering fixed effects within <span class="math inline">\max|\Delta\hat\beta| = 6.94 \times 10^{-3}</span>
-at 3.4× lower matrix-interface wall time). Across 20 Monte Carlo
-replicates of high-dimensional Binomial GLMM selection (<span class="math inline">n = 800, p = 40, q = 40</span>),
+<p><em>Notes:</em> Across all 6 sparse-truth GLMM designs,
+<code>autoglmm(..., ic = "support")</code> identifies 100% of true zero
+slopes (<span class="math inline">F_1 = \mathbf{1.000}</span>) and
+lowers estimation error relative to dense
+<code>autoglmm(..., ic = "none")</code> on every single design—while
+still running <strong>9–231× faster than dense <code>glmmTMB</code> and
+4–97× faster than dense <code>lme4</code></strong>. On high-variance
+Poisson and crossed Binomial designs, <code>turboglmm</code>’s full
+Laplace outer-Hessian/SLQ solver has slightly smaller random-effect
+intercept attenuation (<span class="math inline">\sim
+0.008\text{--}0.013</span> total <span class="math inline">L_2</span>)
+than <code>autoglmm</code>’s faster Fellner–Schall/Hutchinson REML
+updates, whereas <code>turboglmm</code>, <code>glmmTMB</code>, and
+<code>lme4</code> all return 0% exact zeros. Across 20 Monte Carlo
+replicates of high-dimensional Binomial GLMM selection (<span class="math inline">n = 800, p = 40, q = 40, s = 4</span>),
 <code>autoglmm(..., ic = "support")</code> achieved <strong><span class="math inline">F_1 = 1.000</span></strong> (<strong>0.00 false
-positives</strong>) in <strong>0.18 s</strong> per dataset, and
-<code><a href="../reference/refit_holdout.html">refit_holdout()</a></code> paired with <code><a href="https://rvlenth.github.io/emmeans/reference/emmeans.html" class="external-link">emmeans::emmeans()</a></code>
-achieved <strong>100% empirical coverage</strong> (20/20) for 95%
-pairwise contrast intervals.</p>
+positives</strong>) in <strong>0.10 s</strong> per dataset—cutting
+parameter <span class="math inline">L_2</span> error
+<strong>2.7×</strong> (<code>0.211</code> vs. <code>0.575</code> for
+dense <code>ic = "none"</code>)—and <code><a href="../reference/refit_holdout.html">refit_holdout()</a></code> paired
+with <code><a href="https://rvlenth.github.io/emmeans/reference/emmeans.html" class="external-link">emmeans::emmeans()</a></code> achieved <strong>100% empirical
+coverage</strong> (20/20) for 95% pairwise contrast intervals.</p>
+</div>
+<div class="section level3">
+<h3 id="feature-comparison-across-r-regression-packages">Feature Comparison Across R Regression Packages<a class="anchor" aria-label="anchor" href="#feature-comparison-across-r-regression-packages"></a>
+</h3>
+<table class="table">
+<colgroup>
+<col width="9%">
+<col width="11%">
+<col width="11%">
+<col width="11%">
+<col width="11%">
+<col width="11%">
+<col width="11%">
+<col width="11%">
+<col width="11%">
+</colgroup>
+<thead><tr class="header">
+<th align="left">Capability</th>
+<th align="center"><code>autoGLM</code></th>
+<th align="center"><code><a href="https://rdrr.io/r/stats/glm.html" class="external-link">stats::glm</a></code></th>
+<th align="center"><code>fastglm</code></th>
+<th align="center"><code>lme4</code></th>
+<th align="center"><code>glmmTMB</code></th>
+<th align="center"><code>turboglmm</code></th>
+<th align="center"><code>glmnet</code></th>
+<th align="center"><code>abess</code></th>
+</tr></thead>
+<tbody>
+<tr class="odd">
+<td align="left">Automatic <span class="math inline">L_0</span> feature
+&amp; group selection (no CV grid)</td>
+<td align="center"><strong>✓</strong></td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">— (<span class="math inline">L_1</span> CV)</td>
+<td align="center">○ (EBIC)</td>
+</tr>
+<tr class="even">
+<td align="left">Prediction / FWER / FDR penalties + strong
+hierarchy</td>
+<td align="center"><strong>✓</strong></td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+</tr>
+<tr class="odd">
+<td align="left">Fast multi-threaded C++17 unpenalised fits
+(<code>ic = "none"</code>)</td>
+<td align="center"><strong>✓ (8T)</strong></td>
+<td align="center">— (1T)</td>
+<td align="center">✓ (LLT/LDLT)</td>
+<td align="center">— (1T)</td>
+<td align="center">○</td>
+<td align="center">✓ (8T)</td>
+<td align="center">—</td>
+<td align="center">—</td>
+</tr>
+<tr class="even">
+<td align="left">19 families + <code>dispformula</code> /
+<code>ziformula</code> (NB1/2, Beta, Tweedie, ZIP/ZINB, DM, Cox)</td>
+<td align="center"><strong>✓</strong></td>
+<td align="center">○</td>
+<td align="center">○</td>
+<td align="center">○</td>
+<td align="center">✓</td>
+<td align="center">○</td>
+<td align="center">○</td>
+<td align="center">○</td>
+</tr>
+<tr class="odd">
+<td align="left">GLMMs (intercepts, slopes, nested, direct &amp; PCG
+crossed)</td>
+<td align="center"><strong>✓</strong></td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center">✓</td>
+<td align="center">—</td>
+<td align="center">—</td>
+</tr>
+<tr class="even">
+<td align="left">
+<strong>Phylogenetic non-independence</strong>
+(<code>autopgls</code>, <code>autopglmm</code>,
+<code>autopgee</code>)</td>
+<td align="center"><strong>✓</strong></td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">○</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+</tr>
+<tr class="odd">
+<td align="left">
+<strong>Nonnegativity constraints</strong>
+(incl. stable identity-link Poisson/NB2/Gamma)</td>
+<td align="center"><strong>✓ (<span class="math inline">\bar\chi^2</span>)</strong></td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">○</td>
+<td align="center">—</td>
+</tr>
+<tr class="even">
+<td align="left">
+<strong>Sparse <code>dgCMatrix</code> covariates &amp;
+sparse formulas</strong> (<code>sparse.model.matrix</code>)</td>
+<td align="center"><strong>✓</strong></td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">○ (<span class="math inline">Z</span>)</td>
+<td align="center">○ (<span class="math inline">Z</span>)</td>
+<td align="center">○ (<span class="math inline">Z</span>)</td>
+<td align="center">✓ (<span class="math inline">X</span> only)</td>
+<td align="center">✓ (<span class="math inline">X</span> only)</td>
+</tr>
+<tr class="odd">
+<td align="left">
+<strong>Sparse <code>dgCMatrix</code> outcomes</strong>
+(<code>Y_sp ~ ...</code>) &amp; zero-densification
+<code>*_many()</code>
+</td>
+<td align="center"><strong>✓</strong></td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+</tr>
+<tr class="even">
+<td align="left">Direct 2-bit PLINK <code>.bed</code> GWAS &amp; 10x
+<code>.mtx</code>/<code>.h5</code> scRNA-seq I/O</td>
+<td align="center"><strong>✓</strong></td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+<td align="center">—</td>
+</tr>
+<tr class="odd">
+<td align="left">Native <code>emmeans</code> /
+<code>marginaleffects</code> / <code>effects</code> /
+<code>DHARMa</code> + PSI</td>
+<td align="center"><strong>✓</strong></td>
+<td align="center">✓ (no PSI)</td>
+<td align="center">○</td>
+<td align="center">✓ (no PSI)</td>
+<td align="center">✓ (no PSI)</td>
+<td align="center">✓ (no PSI)</td>
+<td align="center">—</td>
+<td align="center">—</td>
+</tr>
+</tbody>
+</table>
 </div>
 </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>

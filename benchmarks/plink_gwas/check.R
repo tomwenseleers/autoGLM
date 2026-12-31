@@ -13,14 +13,14 @@ stopifnot(nrow(d) == 24L, all(d$exact + d$other == d$selected),
 stopifnot(!anyDuplicated(d[, c("outcome", "subset", "PCs", "cutoff")]))
 for (panel in split(d, list(d$outcome, d$subset, d$PCs), drop = TRUE)) {
   p <- panel[panel$method == "PLINK2", ]
-  a <- panel[panel$method == "autoSelect", ]
+  a <- panel[panel$method == "autoGLM", ]
   stopifnot(nrow(p) == 2L, nrow(a) == 1L, a$cutoff == "support",
             identical(sort(p$cutoff), c("Bonferroni", "tutorial")),
             length(unique(p$seconds)) == 1L)
 }
 for (label in c("qwas", "founders")) {
   adj <- if (label == "qwas") 0L else 10L
-  z <- d[d$method == "autoSelect" & d$subset == label & d$PCs == adj, ]
+  z <- d[d$method == "autoGLM" & d$subset == label & d$PCs == adj, ]
   z <- z[match(c("quant1", "qual1"), z$outcome), ]
   expected <- if (adj == 0L) c(49, 12, 0, 0) else c(48, 9, 1, 0)
   stopifnot(identical(as.numeric(c(z$exact, z$other)), expected))

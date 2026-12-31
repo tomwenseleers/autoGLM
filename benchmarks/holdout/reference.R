@@ -1,7 +1,7 @@
 # An independent R cross-check of the two nested statistics per setting.
 # Every support contains a two-column group, a singleton and one compulsory
 # covariate. Validation does not use outcomes from discovery.
-library(autoSelect)
+library(autoGLM)
 
 examples <- function(n, seed) {
   set.seed(seed)

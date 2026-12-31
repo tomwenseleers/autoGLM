@@ -1,5 +1,5 @@
 # Out-of-core GWAS on the PLINK tutorial data. No nonzero-effect list enters the fit.
-suppressPackageStartupMessages(library(autoSelect))
+suppressPackageStartupMessages(library(autoGLM))
 argv <- commandArgs(trailingOnly=TRUE)
 cmd <- commandArgs(trailingOnly=FALSE)
 setwd(dirname(normalizePath(sub("--file=","",cmd[grepl("^--file=",cmd)]))))
@@ -39,7 +39,7 @@ ef <- read.csv(paste0("simgwas_",trait,".effects"))
 truth <- ef$ID[ef$x!=0]
 stopifnot(length(truth)>0L, !anyDuplicated(truth))
 res <- data.frame(trait=trait,panel=panel,n=length(y),p=fit$G,adjusted=use_pcs,
-                  method=paste0("autoSelect ",ic),seconds=seconds,
+                  method=paste0("autoGLM ",ic),seconds=seconds,
                   causal=length(truth),called=length(called),tp=sum(called%in%truth),
                   off_target=sum(!called%in%truth),saturated=length(called)>=fit$max_groups,
                   engine=fit$engine, status=fit$status)

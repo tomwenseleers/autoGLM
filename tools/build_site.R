@@ -1,6 +1,6 @@
-# Run from the repository root with this version of autoSelect installed.
+# Run from the repository root with this version of autoGLM installed.
 # Rscript --vanilla tools/build_site.R
-pkg <- "autoSelect"
+pkg <- "autoGLM"
 stopifnot(file.exists(file.path(pkg, "DESCRIPTION")),
           requireNamespace(pkg, quietly = TRUE),
           packageVersion(pkg) == read.dcf(file.path(pkg, "DESCRIPTION"))[1, "Version"])
@@ -22,4 +22,4 @@ for (page in list.files("docs", pattern = "\\.html$", full.names = TRUE, recursi
     writeBin(charToRaw(paste0(paste(enc2utf8(html), collapse = "\n"), "\n")), page)
   }
 }
-cat("autoSelect pkgdown site built cleanly in docs/.\n")
+cat("autoGLM pkgdown site built cleanly in docs/.\n")

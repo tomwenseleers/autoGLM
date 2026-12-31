@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
-<title>Phylogenetic GLS, Clustered GEE, and Community Ecology • autoSelect</title>
+<title>Phylogenetic GLS, Clustered GEE, and Community Ecology • autoGLM</title>
 <!-- katex math --><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" integrity="sha384-nB0miv6/jRmo5UMMR1wu3Gz6NLsoTkbqJghGIsx//Rlm+ZU03BU6SQNC66uf4l5+" crossorigin="anonymous">
 <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" integrity="sha384-7zkQWkzuo3B5mTepMUcHkMB5jZaolc2xDwL6VFqjFALcbeS9Ggm/Yr2r3Dy4lfFg" crossorigin="anonymous"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" integrity="sha384-43gviWU0YVjaDtb/GhzOouOXtZMP/7XUzwPTstBeZFe/+rCMvRwr4yROQP43s0Xk" crossorigin="anonymous" onload="renderMathInElement(document.body);"></script><script src="../katex-auto.js"></script><script src="../deps/jquery-3.6.0/jquery-3.6.0.min.js"></script><meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
 <link href="../deps/bootstrap-5.3.8/bootstrap.min.css" rel="stylesheet">
@@ -20,7 +20,7 @@
 
     <nav class="navbar navbar-expand-lg fixed-top bg-dark" data-bs-theme="dark" aria-label="Site navigation"><div class="container">
 
-    <a class="navbar-brand me-2" href="../index.html">autoSelect</a>
+    <a class="navbar-brand me-2" href="../index.html">autoGLM</a>
 
     <small class="nav-text text-muted me-auto" data-bs-toggle="tooltip" data-bs-placement="bottom" title="">0.2.0</small>
 
@@ -31,7 +31,7 @@
 
     <div id="navbar" class="collapse navbar-collapse ms-3">
       <ul class="navbar-nav me-auto">
-<li class="nav-item"><a class="nav-link" href="../articles/autoSelect.html">Get Started</a></li>
+<li class="nav-item"><a class="nav-link" href="../articles/autoGLM.html">Get Started</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/glmm-and-marginal-effects.html">GLMMs &amp; emmeans</a></li>
 <li class="active nav-item"><a class="nav-link" href="../articles/phylo-and-gee.html">Phylo &amp; GEE</a></li>
 <li class="nav-item"><a class="nav-link" href="../articles/inference.html">Inference</a></li>
@@ -43,7 +43,7 @@
 <li class="nav-item"><form class="form-inline" role="search">
  <input class="form-control" type="search" name="search-input" id="search-input" autocomplete="off" aria-label="Search site" placeholder="Search for" data-search-index="../search.json">
 </form></li>
-<li class="nav-item"><a class="external-link nav-link" href="https://github.com/tomwenseleers/autoSelect/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
+<li class="nav-item"><a class="external-link nav-link" href="https://github.com/tomwenseleers/autoGLM/" aria-label="GitHub"><span class="fa fab fa-github fa-lg"></span></a></li>
       </ul>
 </div>
 
@@ -60,7 +60,7 @@
       <h1>Phylogenetic GLS, Clustered GEE, and Community Ecology</h1>
             
       
-      <small class="dont-index">Source: <a href="https://github.com/tomwenseleers/autoSelect/blob/main/autoSelect/vignettes/phylo-and-gee.Rmd" class="external-link"><code>vignettes/phylo-and-gee.Rmd</code></a></small>
+      <small class="dont-index">Source: <a href="https://github.com/tomwenseleers/autoGLM/blob/main/autoGLM/vignettes/phylo-and-gee.Rmd" class="external-link"><code>vignettes/phylo-and-gee.Rmd</code></a></small>
       <div class="d-none name"><code>phylo-and-gee.Rmd</code></div>
     </div>
 
@@ -69,7 +69,7 @@
 <p>Biological observations are rarely independent: species share
 evolutionary history along a phylogeny, clinical patients are measured
 repeatedly over time, and ecological plots are spatially structured with
-overdispersed species counts. <code>autoSelect</code> incorporates all
+overdispersed species counts. <code>autoGLM</code> incorporates all
 three dependence structures natively inside <code><a href="../reference/gselect.html">gselect()</a></code>.</p>
 <div class="section level2">
 <h2 id="phylogenetic-gls-with-automatic-reml-pagels-lambda">1. Phylogenetic GLS with Automatic REML Pagel’s <span class="math inline">\lambda</span><a class="anchor" aria-label="anchor" href="#phylogenetic-gls-with-automatic-reml-pagels-lambda"></a>
@@ -85,9 +85,9 @@ coordinates.</p>
 <p>Here we analyse log gestation length (<code>GL</code>) across <span class="math inline">n = 91</span> carnivore species from
 <code><a href="https://rdrr.io/pkg/ape/man/carnivora.html" class="external-link">ape::carnivora</a></code>:</p>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoSelect/">autoSelect</a></span><span class="op">)</span></span>
+<code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://tomwenseleers.github.io/autoGLM/">autoGLM</a></span><span class="op">)</span></span>
 <span><span class="co">#&gt; </span></span>
-<span><span class="co">#&gt; Attaching package: 'autoSelect'</span></span>
+<span><span class="co">#&gt; Attaching package: 'autoGLM'</span></span>
 <span><span class="co">#&gt; The following object is masked from 'package:utils':</span></span>
 <span><span class="co">#&gt; </span></span>
 <span><span class="co">#&gt;     zip</span></span>
@@ -177,7 +177,7 @@ positives:</p>
 </h2>
 <p>Ecological count tables typically exhibit strong overdispersion
 (Negative Binomial NB2), grouped categorical habitat factors, and
-spatial autocorrelation. <code>autoSelect</code> selects environmental
+spatial autocorrelation. <code>autoGLM</code> selects environmental
 drivers jointly across all 35 mite species (<code>grouped = TRUE</code>)
 while forcing spatial PCNM eigenvectors into the model unpenalised
 (<code>always</code>):</p>
@@ -197,7 +197,7 @@ while forcing spatial PCNM eigenvectors into the model unpenalised
 <span><span class="va">W_sp</span>   <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">as.matrix</a></span><span class="op">(</span><span class="va">mite.pcnm</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">4</span><span class="op">]</span><span class="op">)</span></span>
 <span></span>
 <span><span class="va">fit_mite</span> <span class="op">&lt;-</span> <span class="fu"><a href="../reference/gselect.html">gselect</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/cbind.html" class="external-link">cbind</a></span><span class="op">(</span><span class="va">X_env</span>, <span class="va">W_sp</span><span class="op">)</span>, <span class="va">Y_mite</span>,</span>
-<span>                    family <span class="op">=</span> <span class="fu"><a href="../reference/autoSelect_families.html">nbinom2</a></span><span class="op">(</span><span class="op">)</span>, <span class="co"># automatic per-species NB2 theta</span></span>
+<span>                    family <span class="op">=</span> <span class="fu"><a href="../reference/autoGLM_families.html">nbinom2</a></span><span class="op">(</span><span class="op">)</span>, <span class="co"># automatic per-species NB2 theta</span></span>
 <span>                    group <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="va">env_grp</span>, <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">W_sp</span><span class="op">)</span><span class="op">)</span>,</span>
 <span>                    always <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/colnames.html" class="external-link">colnames</a></span><span class="op">(</span><span class="va">W_sp</span><span class="op">)</span>,</span>
 <span>                    grouped <span class="op">=</span> <span class="cn">TRUE</span>, ic <span class="op">=</span> <span class="st">"support"</span>, ncores <span class="op">=</span> <span class="fl">2</span><span class="op">)</span></span>

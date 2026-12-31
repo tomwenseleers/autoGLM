@@ -65,7 +65,7 @@ validation_model <- function(fit, bed, rows, pcs = NULL) {
                           group_id = c(integer(k), g), fspec = fit$fspec,
                           dispersion = fit$dispersion,
                           data = list(known_phi = fit$fspec$id == 2L)),
-                     class = "autoSelect")
+                     class = "autoreg")
   list(fit = model, X = X)
 }
 
@@ -122,7 +122,7 @@ validate_fold <- function(fit, bed, rows, pcs, y) {
   if (!length(fit$selected)) return(NULL)
   obj <- validation_model(fit, bed, rows, pcs)
   ref <- check_heldout(obj, y[rows])
-  ans <- autoSelect::validate_groups(obj$fit, obj$X, y[rows], null = "subspace",
+  ans <- autoGLM::validate_groups(obj$fit, obj$X, y[rows], null = "subspace",
                                      control = "FWER", alpha = 0.05)
   stopifnot(identical(ans$group, unname(fit$selected)), all(is.finite(ans$log_e)),
             all(is.finite(ref$log_e_ref)))

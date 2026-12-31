@@ -1,0 +1,39 @@
+Package: autoGLM
+Type: Package
+Title: Unified GLMs, GLMMs, GLS & GEEs with Automatic Feature Selection
+Version: 0.2.0
+Date: 2026-12-31
+Authors@R: person("Tom", "Wenseleers", role = c("aut", "cre"),
+                  email = "tom.wenseleers@kuleuven.be")
+Description: Unified, high-speed OpenMP R/C++17 framework for generalised
+    linear models (autoglm()), generalised linear mixed models (autoglmm()),
+    phylogenetic GLMMs (autopglmm()), generalised and phylogenetic least
+    squares (autogls(), autopgls()), and clustered or phylogenetic GEEs
+    (autogee(), autopgee())—all accessible via the unified autoreg() generic
+    with automatic CV-free L0 best subset and best subset of groups selection
+    (ic = "prediction", "support", or "fdr") or fast unpenalised fits
+    (ic = "none"). Supports 19 clean outcome families (including NB2, NB1,
+    Beta, Beta-Binomial, Tweedie, ZIP/ZINB, Dirichlet-Multinomial, CLR
+    Multinomial, Cox PH, Student-t, and Tobit), dispersion and zero-inflation
+    submodels, strong marginality hierarchy, nonnegativity constraints,
+    sparse formulas (sparse.model.matrix) and sparse dgCMatrix designs/outcomes,
+    out-of-core 2-bit PLINK GWAS, 10,000 x 550 multichannel sparse deconvolution,
+    native emmeans, marginaleffects, DHARMa and broom interoperability, and
+    valid post-selection inference (refit_holdout(), autoreg_holdout(),
+    universal inference, selective inference, data fission, count thinning).
+URL: https://tomwenseleers.github.io/autoGLM/,
+    https://github.com/tomwenseleers/autoGLM
+BugReports: https://github.com/tomwenseleers/autoGLM/issues
+License: GPL (>= 2)
+Encoding: UTF-8
+Depends: R (>= 4.1.0)
+Imports: Rcpp, Matrix, stats, utils, methods, parallel, MASS
+LinkingTo: Rcpp
+Suggests: ape, survival, ggplot2, ggrepel, vegan, mixOmics, rhdf5,
+    emmeans, marginaleffects, effects, insight, DHARMa, generics, car, lme4, glmmTMB,
+    fastglm, testthat (>= 3.0.0), knitr, rmarkdown, pkgdown
+VignetteBuilder: knitr
+SystemRequirements: C++17, OpenMP (optional)
+NeedsCompilation: yes
+Config/testthat/edition: 3
+Config/roxygen2/version: 8.1.2
