@@ -658,7 +658,7 @@
       supp_g <- supp_g[supp_g > 0L]
     }
     eta_hat <- O_fit + as.matrix(X_work %*% B_sp)
-    mu_hat <- pmax(1e-10, eta_hat)
+    mu_hat <- pmax(eta_hat, 1e-10)
     out <- structure(list(
       coefficients = B_sp,
       support = supp_g,

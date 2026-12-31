@@ -125,6 +125,48 @@ exposure offset (log link).</p></dd>
     <p>A list with <code>fit</code>, <code>tests</code>, and <code>confirmed</code> group names.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Exact Poisson count-thinning confirmation on a single GC/MS chromatogram</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">191</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Single-run multichannel GC/MS chromatogram (splitting rows would break peaks!)</span></span></span>
+<span class="r-in"><span><span class="va">gcms</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_deconv.html">sim_deconv</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">200L</span>, p <span class="op">=</span> <span class="fl">200L</span>, k <span class="op">=</span> <span class="fl">6L</span>, m <span class="op">=</span> <span class="fl">8L</span>, psf_sd <span class="op">=</span> <span class="fl">2.0</span>,</span></span>
+<span class="r-in"><span>                   mean_height <span class="op">=</span> <span class="fl">4500</span>, baseline <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">4L</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 1. Single binomial count thinning (60% discovery / 40% independent validation)</span></span></span>
+<span class="r-in"><span><span class="va">th1</span> <span class="op">&lt;-</span> <span class="fu">confirm_thinning</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">gcms</span><span class="op">$</span><span class="va">X</span>, <span class="va">gcms</span><span class="op">$</span><span class="va">Y</span>, train_frac <span class="op">=</span> <span class="fl">0.6</span>,</span></span>
+<span class="r-in"><span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="st">"identity"</span><span class="op">)</span>, nonnegative <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  ic <span class="op">=</span> <span class="st">"support"</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, seed <span class="op">=</span> <span class="fl">7L</span>,</span></span>
+<span class="r-in"><span>  control <span class="op">=</span> <span class="st">"FWER"</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">th1</span><span class="op">$</span><span class="va">tests</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"group"</span>, <span class="st">"gain"</span>, <span class="st">"log_e"</span>, <span class="st">"adjusted"</span>, <span class="st">"confirmed"</span><span class="op">)</span><span class="op">]</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     group      gain     log_e adjusted confirmed</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   peak3 268134.86 134067.43        0      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  peak51  33176.78  16588.39        0      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3  peak71  41961.32  20980.66        0      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 4  peak75 371820.11 185910.06        0      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 5 peak115  94747.88  47373.94        0      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 6 peak172 111563.75  55781.87        0      TRUE</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. Multi-thinning e-value pooling across 3 splits (exact finite-sample FWER)</span></span></span>
+<span class="r-in"><span><span class="va">th_pool</span> <span class="op">&lt;-</span> <span class="fu">confirm_thinning</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">gcms</span><span class="op">$</span><span class="va">X</span>, <span class="va">gcms</span><span class="op">$</span><span class="va">Y</span>, train_frac <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">0.5</span>, <span class="fl">0.6</span>, <span class="fl">0.7</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="st">"identity"</span><span class="op">)</span>, nonnegative <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  ic <span class="op">=</span> <span class="st">"support"</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, seed <span class="op">=</span> <span class="fl">19L</span>,</span></span>
+<span class="r-in"><span>  control <span class="op">=</span> <span class="st">"FWER"</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>true_peaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"peak"</span>, <span class="va">gcms</span><span class="op">$</span><span class="va">active</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>     confirmed <span class="op">=</span> <span class="va">th_pool</span><span class="op">$</span><span class="va">confirmed</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $true_peaks</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "peak3"   "peak51"  "peak71"  "peak75"  "peak115" "peak172"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $confirmed</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "peak3"   "peak51"  "peak71"  "peak75"  "peak115" "peak172"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

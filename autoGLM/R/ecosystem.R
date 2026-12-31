@@ -65,6 +65,7 @@ coef.autoglm <- function(object, shrink = FALSE, drop = TRUE, ...) {
 #'   match \code{coef(object)}).
 #' @param ... Unused.
 #' @return A symmetric named numeric matrix.
+#' @example examples/vcov.autoreg.R
 #' @export
 vcov.autoreg <- function(object, type = c("auto", "model", "sandwich", "holdout"),
                             response = 1L, active_only = FALSE, ...) {
@@ -305,6 +306,7 @@ logLik.autoreg <- function(object, ...) {
 #' @param seed Optional random seed.
 #' @param ... Unused.
 #' @return A data frame of \code{nsim} simulated response columns.
+#' @example examples/simulate.autoreg.R
 #' @export
 simulate.autoreg <- function(object, nsim = 1, seed = NULL, ...) {
   if (!is.null(seed)) {
@@ -644,6 +646,7 @@ glance.autoreg <- function(x, ...) {
 #' @param ... Additional arguments forwarded to \code{\link{autoglm}}.
 #' @return A fitted \code{c("autoglm", "autoreg")} object with
 #'   \code{vcov_holdout} populated for exact post-selection inference.
+#' @example examples/refit_holdout.R
 #' @export
 refit_holdout <- function(fit, data_val, vcov_type = c("model", "sandwich"), ...) {
   vcov_type <- match.arg(vcov_type)

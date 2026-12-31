@@ -97,6 +97,46 @@ infeasible, see <code><a href="select_fission.html">select_fission</a></code> (d
 <code><a href="validate_groups.html">validate_groups</a></code> (split-sample universal inference).</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Exact conditional quadratic-ray selective inference on enumerated best subset</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">171</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">120L</span>; <span class="va">p</span> <span class="op">&lt;-</span> <span class="fl">7L</span></span></span>
+<span class="r-in"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span> <span class="op">*</span> <span class="va">p</span><span class="op">)</span>, <span class="va">n</span>, <span class="va">p</span>,</span></span>
+<span class="r-in"><span>            dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="cn">NULL</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"marker"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">p</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">1.5</span> <span class="op">+</span> <span class="fl">1.25</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span>, <span class="fl">2</span><span class="op">]</span> <span class="op">-</span> <span class="fl">1.05</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span>, <span class="fl">5</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span>, sd <span class="op">=</span> <span class="fl">1.0</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 1. Known-variance exact chi-ray selective inference</span></span></span>
+<span class="r-in"><span><span class="va">fit_known</span> <span class="op">&lt;-</span> <span class="fu"><a href="autoglm.html">autoglm</a></span><span class="op">(</span><span class="va">X</span>, <span class="va">y</span>, dispersion <span class="op">=</span> <span class="fl">1.0</span>, ic <span class="op">=</span> <span class="st">"support"</span>,</span></span>
+<span class="r-in"><span>                     exact <span class="op">=</span> <span class="cn">TRUE</span>, keep_data <span class="op">=</span> <span class="cn">TRUE</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">selective_inference</span><span class="op">(</span><span class="va">fit_known</span>, target <span class="op">=</span> <span class="st">"selected"</span>, control <span class="op">=</span> <span class="st">"FWER"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     group      stat      p_value     adjusted confirmed                  method</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 marker2 227.06256 3.648330e-49 7.296659e-49      TRUE exact-selective-chi-ray</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 marker5  97.22779 8.651059e-21 8.651059e-21      TRUE exact-selective-chi-ray</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     target     control</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 selected FWER (Holm)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 selected FWER (Holm)</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. Unknown-variance exact Beta-ray selective inference (full vs selected target)</span></span></span>
+<span class="r-in"><span><span class="va">fit_unk</span> <span class="op">&lt;-</span> <span class="fu"><a href="autoglm.html">autoglm</a></span><span class="op">(</span><span class="va">X</span>, <span class="va">y</span>, ic <span class="op">=</span> <span class="st">"support"</span>, exact <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>                   keep_data <span class="op">=</span> <span class="cn">TRUE</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu">selective_inference</span><span class="op">(</span><span class="va">fit_unk</span>, target <span class="op">=</span> <span class="st">"selected"</span>, control <span class="op">=</span> <span class="st">"FWER"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     group     stat      p_value     adjusted confirmed                   method</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 marker2 263.5840 4.681608e-29 9.363215e-29      TRUE exact-selective-Beta-ray</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 marker5 112.8662 1.647873e-16 1.647873e-16      TRUE exact-selective-Beta-ray</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     target     control</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 selected FWER (Holm)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 selected FWER (Holm)</span>
+<span class="r-in"><span><span class="fu">selective_inference</span><span class="op">(</span><span class="va">fit_unk</span>, target <span class="op">=</span> <span class="st">"full"</span>, control <span class="op">=</span> <span class="st">"FDR"</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     group     stat      p_value     adjusted confirmed                   method</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 marker2 265.9926 2.657644e-29 7.972932e-29      TRUE exact-selective-Beta-ray</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 marker5 114.7251 1.011069e-16 1.516604e-16      TRUE exact-selective-Beta-ray</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   target                   control</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1   full FDR (Benjamini-Yekutieli)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2   full FDR (Benjamini-Yekutieli)</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

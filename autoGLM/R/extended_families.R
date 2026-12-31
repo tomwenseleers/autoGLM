@@ -26,25 +26,7 @@
 #'   uses the minimum observed response).
 #' @return A tagged \code{"family"} object accepted by \code{\link{autoglm}}
 #'   and \code{\link{autoreg}}.
-#' @examples
-#' set.seed(1)
-#' n <- 160; p <- 15
-#' X <- matrix(rnorm(n * p), n, p); colnames(X) <- paste0("x", seq_len(p))
-#' eta <- 1.2 + 0.85 * X[, 2] - 0.75 * X[, 6]
-#'
-#' y_zip <- ifelse(rbinom(n, 1, 0.35) == 1, 0, rpois(n, exp(eta)))
-#' autoglm(X, y_zip, family = zip(), ic = "support", ncores = 1)$selected
-#'
-#' y_zinb <- ifelse(rbinom(n, 1, 0.35) == 1, 0, rnbinom(n, mu = exp(eta), size = 3))
-#' fit_z <- autoglm(X, y_zinb, family = zinb(), ic = "support", ncores = 1)
-#' list(selected = fit_z$selected, pi0 = round(fit_z$pi0, 2))
-#'
-#' y_out <- 1.0 + 1.5 * X[, 3] - 1.3 * X[, 8] + rnorm(n, sd = 0.5)
-#' oi <- sample.int(n, 12); y_out[oi] <- y_out[oi] + sample(c(-1, 1), 12, TRUE) * 24
-#' autoglm(X, y_out, family = student_t(df = 4), ic = "support", ncores = 1)$selected
-#'
-#' y_tob <- pmax(1.0 + 1.5 * X[, 3] - 1.3 * X[, 8] + rnorm(n, sd = 0.5), 0)
-#' autoglm(X, y_tob, family = tobit(lod = 0), ic = "support", ncores = 1)$selected
+#' @example examples/extended_families.R
 #' @name extended_families
 #' @export
 zip <- function(link = "log") {

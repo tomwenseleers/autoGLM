@@ -76,6 +76,49 @@ selected support of a fitted <code>"autoreg"</code> model.</p>
   <code>coefficients</code> (per-coefficient estimate, sandwich SE, and CI).</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Cluster-robust Liang-Zeger sandwich Wald inference on a clustered GEE fit</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">201</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">n_cl</span> <span class="op">&lt;-</span> <span class="fl">35L</span></span></span>
+<span class="r-in"><span><span class="va">m_obs</span> <span class="op">&lt;-</span> <span class="fl">6L</span></span></span>
+<span class="r-in"><span><span class="va">n</span> <span class="op">&lt;-</span> <span class="va">n_cl</span> <span class="op">*</span> <span class="va">m_obs</span></span></span>
+<span class="r-in"><span><span class="va">site</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Site"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_cl</span><span class="op">)</span><span class="op">)</span>, each <span class="op">=</span> <span class="va">m_obs</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">df</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  site <span class="op">=</span> <span class="va">site</span>,</span></span>
+<span class="r-in"><span>  treatment <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n_cl</span>, <span class="fl">1L</span>, <span class="fl">0.5</span><span class="op">)</span>, each <span class="op">=</span> <span class="va">m_obs</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  exposure <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  noise1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  noise2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  noise3 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">u_site</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_cl</span>, sd <span class="op">=</span> <span class="fl">0.6</span><span class="op">)</span><span class="op">[</span><span class="va">site</span><span class="op">]</span></span></span>
+<span class="r-in"><span><span class="va">df</span><span class="op">$</span><span class="va">counts</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="va">n</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fl">0.8</span> <span class="op">+</span> <span class="fl">0.85</span> <span class="op">*</span> <span class="va">df</span><span class="op">$</span><span class="va">treatment</span> <span class="op">-</span> <span class="fl">0.55</span> <span class="op">*</span> <span class="va">df</span><span class="op">$</span><span class="va">exposure</span> <span class="op">+</span> <span class="va">u_site</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">fit_gee</span> <span class="op">&lt;-</span> <span class="fu"><a href="autogee.html">autogee</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">counts</span> <span class="op">~</span> <span class="va">treatment</span> <span class="op">+</span> <span class="va">exposure</span> <span class="op">+</span> <span class="va">noise1</span> <span class="op">+</span> <span class="va">noise2</span> <span class="op">+</span> <span class="va">noise3</span>,</span></span>
+<span class="r-in"><span>  data <span class="op">=</span> <span class="va">df</span>, cluster <span class="op">=</span> <span class="st">"site"</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  corstr <span class="op">=</span> <span class="st">"exchangeable"</span>, ic <span class="op">=</span> <span class="st">"support"</span>,</span></span>
+<span class="r-in"><span>  keep_data <span class="op">=</span> <span class="cn">TRUE</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Group-level sandwich Wald chi-square tests and per-coefficient 95% CIs</span></span></span>
+<span class="r-in"><span><span class="va">sw</span> <span class="op">&lt;-</span> <span class="fu">sandwich_inference</span><span class="op">(</span><span class="va">fit_gee</span>, control <span class="op">=</span> <span class="st">"FWER"</span>, alpha <span class="op">=</span> <span class="fl">0.05</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">sw</span><span class="op">$</span><span class="va">tests</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>       group     stat df      p_value     adjusted confirmed        method</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 treatment 35.46119  1 2.601829e-09 5.203659e-09      TRUE sandwich-Wald</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2  exposure 30.99556  1 2.586194e-08 2.586194e-08      TRUE sandwich-Wald</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>     target     control</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1 selected FWER (Holm)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 selected FWER (Holm)</span>
+<span class="r-in"><span><span class="va">sw</span><span class="op">$</span><span class="va">coefficients</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>               predictor outcome   estimate std_error       lower     upper</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept) (Intercept)       y  0.4196670 0.1874198  0.05233106  0.787003</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> treatment     treatment       y  1.4949786 0.2510489  1.00293183  1.987025</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> exposure       exposure       y -0.5790265 0.1040037 -0.78286999 -0.375183</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

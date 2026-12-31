@@ -31,15 +31,7 @@
 #' @return \code{read_plink()} returns a labelled \code{matrix} (or
 #'   \code{dgCMatrix}) with attributes \code{fam}, \code{bim}, and
 #'   \code{n_missing}. \code{write_plink()} invisibly returns the output prefix.
-#' @examples
-#' set.seed(1)
-#' G <- matrix(rbinom(30 * 40, 2, 0.25), 30, 40)
-#' G[1, 3] <- NA
-#' pref <- tempfile("gwas_plink_")
-#' write_plink(G, pref)
-#' G2 <- read_plink(pref, impute = "mean")
-#' dim(G2)
-#' unlink(paste0(pref, c(".bed", ".bim", ".fam")))
+#' @example examples/read_plink.R
 #' @export
 read_plink <- function(prefix, sparse = FALSE, impute = c("none", "mean", "zero")) {
   impute <- match.arg(impute)

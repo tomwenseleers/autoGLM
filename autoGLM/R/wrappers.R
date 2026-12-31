@@ -175,6 +175,7 @@
 #'   \code{fitted.values}, \code{deviance}, \code{dispersion}, \code{theta},
 #'   \code{rank}, \code{iter}, \code{converged}, \code{separation},
 #'   \code{vcov}, \code{weights_irls}, \code{score_obs}, and \code{elapsed}.
+#' @example examples/autoglm_fit.R
 #' @export
 autoglm_fit <- function(X, y, family = stats::gaussian(),
                         weights = NULL, offset = NULL,
@@ -632,6 +633,7 @@ autoglm_fit <- function(X, y, family = stats::gaussian(),
 #' @seealso \code{\link{autoglm}}, \code{\link{autoglmm}},
 #'   \code{\link{autopglmm}}, \code{\link{autogls}}, \code{\link{autopgls}},
 #'   \code{\link{autogee}}, \code{\link{autopgee}}, \code{\link{autoreg_holdout}}.
+#' @example examples/autoreg.R
 #' @export
 autoreg <- function(x, ...) UseMethod("autoreg")
 
@@ -755,6 +757,7 @@ autoreg.default <- function(x, y = NULL, family = stats::gaussian(),
 #'   \code{\link{autoglm_many}}, \code{\link{autogls}}, \code{\link{autopgls}},
 #'   \code{\link{autogee}}, \code{\link{autopgee}}, \code{\link{autoglmm}},
 #'   \code{\link{autopglmm}}, \code{\link{autoreg_holdout}}.
+#' @example examples/autoglm.R
 #' @export
 autoglm <- function(x, ...) UseMethod("autoglm")
 
@@ -917,6 +920,7 @@ autoglm.default <- function(x, y = NULL, family = stats::gaussian(),
 #' @param x A model \code{formula} or design matrix \code{X}.
 #' @param ... Additional arguments passed to the formula or matrix method.
 #' @return An object of class \code{c("autogls", "autoglm", "autoreg")}.
+#' @example examples/autogls.R
 #' @export
 autogls <- function(x, ...) UseMethod("autogls")
 
@@ -971,6 +975,7 @@ autogls.default <- function(x, y = NULL, cov = NULL, prec = NULL,
 #' @param x A model \code{formula} or design matrix \code{X}.
 #' @param ... Additional arguments passed to the formula or matrix method.
 #' @return An object of class \code{c("autopgls", "autogls", "autoglm", "autoreg")}.
+#' @example examples/autopgls.R
 #' @export
 autopgls <- function(x, ...) UseMethod("autopgls")
 
@@ -1030,6 +1035,7 @@ autopgls.default <- function(x, y = NULL, phylo, phylo_model = "lambda",
 #' @param x A model \code{formula} or design matrix \code{X}.
 #' @param ... Additional arguments passed to the formula or matrix method.
 #' @return An object of class \code{c("autogee", "autoglm", "autoreg")}.
+#' @example examples/autogee.R
 #' @export
 autogee <- function(x, ...) UseMethod("autogee")
 
@@ -1095,6 +1101,7 @@ autogee.default <- function(x, y = NULL, cluster, family = stats::gaussian(),
 #' @param x A model \code{formula} or design matrix \code{X}.
 #' @param ... Additional arguments passed to the formula or matrix method.
 #' @return An object of class \code{c("autopgee", "autogee", "autoglm", "autoreg")}.
+#' @example examples/autopgee.R
 #' @export
 autopgee <- function(x, ...) UseMethod("autopgee")
 
@@ -1176,6 +1183,7 @@ autopgee.default <- function(x, y = NULL, phylo, family = stats::poisson(),
 #'   \code{term}, \code{estimate}, \code{std_error}, \code{statistic},
 #'   \code{p_value}, \code{p_adjusted}, \code{selected}), \code{coefficients}
 #'   (\code{p x M} matrix), and \code{elapsed}.
+#' @example examples/autoglm_many.R
 #' @export
 autoglm_many <- function(X, Y, data = NULL, family = stats::gaussian(),
                          ic = "none", focal = NULL, p_adjust = "BH",

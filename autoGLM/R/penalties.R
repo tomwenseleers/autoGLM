@@ -46,6 +46,7 @@
 #'   penalty), \code{size_cost} (length \code{max_groups + 1} cumulative
 #'   cardinality surcharge for \eqn{s = 0, 1, \dots, \mathrm{max\_groups}}),
 #'   and \code{ic}.
+#' @example examples/select_penalty.R
 #' @export
 select_penalty <- function(G, group_df, n,
                            ic = c("prediction", "support", "fdr",

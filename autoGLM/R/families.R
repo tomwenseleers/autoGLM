@@ -42,6 +42,7 @@
 #'   unpenalised MLE).
 #' @return A tagged \code{"family"} object accepted by all \pkg{autoGLM}
 #'   modelling functions.
+#' @example examples/autoGLM_families.R
 #' @name autoGLM_families
 #' @export
 nbinom2 <- function(theta = NULL, link = "log") {

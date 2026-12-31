@@ -153,6 +153,48 @@ use <code><a href="autoreg_holdout.html">autoreg_holdout</a></code> or <code><a 
 with <code>method = "auto"</code> and independent validation observations.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Comparing Fisher-information and Kraft-coded L0 group penalties across criteria</span></span></span>
+<span class="r-in"><span><span class="va">G</span> <span class="op">&lt;-</span> <span class="fl">200L</span></span></span>
+<span class="r-in"><span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">300L</span></span></span>
+<span class="r-in"><span><span class="va">criteria</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"prediction"</span>, <span class="st">"support"</span>, <span class="st">"fdr"</span>, <span class="st">"bic"</span>, <span class="st">"ebic"</span>, <span class="st">"gic"</span>, <span class="st">"aic"</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 1. Single-predictor penalty at s = 1 and s = 5 active variables</span></span></span>
+<span class="r-in"><span><span class="va">tbl</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/lapply.html" class="external-link">sapply</a></span><span class="op">(</span><span class="va">criteria</span>, <span class="kw">function</span><span class="op">(</span><span class="va">cr</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="va">p</span> <span class="op">&lt;-</span> <span class="fu">select_penalty</span><span class="op">(</span>G <span class="op">=</span> <span class="va">G</span>, group_df <span class="op">=</span> <span class="fl">1L</span>, n <span class="op">=</span> <span class="va">n</span>, ic <span class="op">=</span> <span class="va">cr</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>,</span></span>
+<span class="r-in"><span>                      max_groups <span class="op">=</span> <span class="fl">10L</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    unit_price <span class="op">=</span> <span class="va">p</span><span class="op">$</span><span class="va">unit_price</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span>,</span></span>
+<span class="r-in"><span>    total_s1 <span class="op">=</span> <span class="va">p</span><span class="op">$</span><span class="va">unit_price</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span> <span class="op">+</span> <span class="va">p</span><span class="op">$</span><span class="va">size_cost</span><span class="op">[</span><span class="fl">2L</span><span class="op">]</span>,</span></span>
+<span class="r-in"><span>    total_s5 <span class="op">=</span> <span class="fl">5</span> <span class="op">*</span> <span class="va">p</span><span class="op">$</span><span class="va">unit_price</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span> <span class="op">+</span> <span class="va">p</span><span class="op">$</span><span class="va">size_cost</span><span class="op">[</span><span class="fl">6L</span><span class="op">]</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">}</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="va">tbl</span>, <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>            prediction support   fdr   bic  ebic   gic aic</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> unit_price       2.00   13.41 13.41  5.70  5.70  9.23   2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> total_s1        12.60   13.41 13.41  5.70 11.00  9.23   2</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> total_s5        53.31   67.06 58.13 28.52 50.17 46.13  10</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. Nonnegative half-space cone adjustment for multichannel spectroscopy (m = 50)</span></span></span>
+<span class="r-in"><span><span class="va">p_signed</span> <span class="op">&lt;-</span> <span class="fu">select_penalty</span><span class="op">(</span>G <span class="op">=</span> <span class="fl">500L</span>, group_df <span class="op">=</span> <span class="fl">50L</span>, n <span class="op">=</span> <span class="fl">500L</span>,</span></span>
+<span class="r-in"><span>                           ic <span class="op">=</span> <span class="st">"support"</span>, nonnegative <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">p_nonneg</span> <span class="op">&lt;-</span> <span class="fu">select_penalty</span><span class="op">(</span>G <span class="op">=</span> <span class="fl">500L</span>, group_df <span class="op">=</span> <span class="fl">50L</span>, n <span class="op">=</span> <span class="fl">500L</span>,</span></span>
+<span class="r-in"><span>                           ic <span class="op">=</span> <span class="st">"support"</span>, nonnegative <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>signed_support <span class="op">=</span> <span class="va">p_signed</span><span class="op">$</span><span class="va">unit_price</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span>,</span></span>
+<span class="r-in"><span>        nonneg_support <span class="op">=</span> <span class="va">p_nonneg</span><span class="op">$</span><span class="va">unit_price</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> signed_support nonneg_support </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>          95.97          65.48 </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 3. Cluster-robust GEE variance inflation scaling</span></span></span>
+<span class="r-in"><span><span class="va">p_gee</span> <span class="op">&lt;-</span> <span class="fu">select_penalty</span><span class="op">(</span>G <span class="op">=</span> <span class="fl">20L</span>, group_df <span class="op">=</span> <span class="fl">1L</span>, n <span class="op">=</span> <span class="fl">40L</span>,</span></span>
+<span class="r-in"><span>                        ic <span class="op">=</span> <span class="st">"support"</span>, inflation <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fl">2.0</span>, <span class="fl">20L</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Round.html" class="external-link">round</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>uninflated <span class="op">=</span> <span class="fu">select_penalty</span><span class="op">(</span><span class="fl">20L</span>, <span class="fl">1L</span>, <span class="fl">40L</span>, <span class="st">"support"</span><span class="op">)</span><span class="op">$</span><span class="va">unit_price</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span>,</span></span>
+<span class="r-in"><span>        inflated_2x <span class="op">=</span> <span class="va">p_gee</span><span class="op">$</span><span class="va">unit_price</span><span class="op">[</span><span class="fl">1L</span><span class="op">]</span><span class="op">)</span>, <span class="fl">2</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>  uninflated inflated_2x </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>        9.14       18.28 </span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

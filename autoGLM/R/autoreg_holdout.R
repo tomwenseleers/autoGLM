@@ -199,17 +199,7 @@
 #'   details. \code{fold_id} gives the validation fold of each row, with
 #'   zero for training-only rows. \code{fits} is populated if requested.
 #' @seealso \code{\link{validate_groups}}, \code{\link{autoglm}}, \code{\link{autoreg}}
-#' @examples
-#' set.seed(8)
-#' X <- matrix(rnorm(300 * 6), 300, 6)
-#' y <- 2 * X[, 2] - X[, 4] + rnorm(300)
-#' z <- autoreg_holdout(X, y, folds = 3, ic = "support", seed = 41, ncores = 2)
-#' z$groups
-#'
-#' counts <- rpois(300, exp(0.5 + 0.6 * X[, 2]))
-#' b <- autoreg_holdout(X, counts, poisson(), validation = 201:300,
-#'                      ic = "support", B = 199, seed = 29, ncores = 2)
-#' b$tests
+#' @example examples/autoreg_holdout.R
 #' @export
 autoreg_holdout <- function(X, y, family = stats::gaussian(), ...,
                             validation = NULL, folds = NULL, covariates = NULL,

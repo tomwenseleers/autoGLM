@@ -236,6 +236,73 @@ factors (zero-formula-overhead matrix interface).</p></dd>
   <code><a href="average_effects.html">average_effects</a></code>, <code><a href="autoglm.html">autoglm</a></code>.</p></div>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Generalised Linear Mixed Models with L0 fixed-effect selection &amp; crossed REs</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">72</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 1. Multi-site ecological count survey: Poisson GLMM with L0 selection</span></span></span>
+<span class="r-in"><span><span class="va">n_sites</span> <span class="op">&lt;-</span> <span class="fl">20L</span></span></span>
+<span class="r-in"><span><span class="va">n</span> <span class="op">&lt;-</span> <span class="va">n_sites</span> <span class="op">*</span> <span class="fl">12L</span></span></span>
+<span class="r-in"><span><span class="va">eco</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  site <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/rep.html" class="external-link">rep</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Site"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_sites</span><span class="op">)</span><span class="op">)</span>, each <span class="op">=</span> <span class="fl">12L</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  temp <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  rainfall <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  disturbance <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  noise1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  noise2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">u_site</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_sites</span>, sd <span class="op">=</span> <span class="fl">0.55</span><span class="op">)</span><span class="op">[</span><span class="va">eco</span><span class="op">$</span><span class="va">site</span><span class="op">]</span></span></span>
+<span class="r-in"><span><span class="va">eco</span><span class="op">$</span><span class="va">abundance</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span><span class="va">n</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fl">1.2</span> <span class="op">+</span> <span class="fl">0.7</span> <span class="op">*</span> <span class="va">eco</span><span class="op">$</span><span class="va">temp</span> <span class="op">-</span> <span class="fl">0.6</span> <span class="op">*</span> <span class="va">eco</span><span class="op">$</span><span class="va">disturbance</span> <span class="op">+</span> <span class="va">u_site</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">fit_sel</span> <span class="op">&lt;-</span> <span class="fu">autoglmm</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">abundance</span> <span class="op">~</span> <span class="va">temp</span> <span class="op">+</span> <span class="va">rainfall</span> <span class="op">+</span> <span class="va">disturbance</span> <span class="op">+</span> <span class="va">noise1</span> <span class="op">+</span> <span class="va">noise2</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">site</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  data <span class="op">=</span> <span class="va">eco</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span>, ic <span class="op">=</span> <span class="st">"support"</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit_sel</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoglmm fit (poisson / log, REML, solver = block_laplace)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Dimensions : n = 240, p = 5, groups G = 5 | logLik = -483.10 | time = 0.280s</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Random eff.:site(sd=0.412)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Selection  : ic = 'support' | selected 2 / 5 groups: temp, disturbance</span>
+<span class="r-in"><span><span class="va">fit_sel</span><span class="op">$</span><span class="va">selected</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "temp"        "disturbance"</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. Crossed random intercepts: (1 | donor) + (1 | batch) assay model</span></span></span>
+<span class="r-in"><span><span class="va">n_d</span> <span class="op">&lt;-</span> <span class="fl">18L</span>; <span class="va">n_b</span> <span class="op">&lt;-</span> <span class="fl">6L</span></span></span>
+<span class="r-in"><span><span class="va">n2</span> <span class="op">&lt;-</span> <span class="fl">216L</span></span></span>
+<span class="r-in"><span><span class="va">assay</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  donor <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"D"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_d</span><span class="op">)</span><span class="op">)</span>, <span class="va">n2</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  batch <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"B"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">n_b</span><span class="op">)</span><span class="op">)</span>, <span class="va">n2</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  dose <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n2</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">assay</span><span class="op">$</span><span class="va">signal</span> <span class="op">&lt;-</span> <span class="fl">2.5</span> <span class="op">+</span> <span class="fl">0.9</span> <span class="op">*</span> <span class="va">assay</span><span class="op">$</span><span class="va">dose</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_d</span>, sd <span class="op">=</span> <span class="fl">0.7</span><span class="op">)</span><span class="op">[</span><span class="va">assay</span><span class="op">$</span><span class="va">donor</span><span class="op">]</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_b</span>, sd <span class="op">=</span> <span class="fl">0.4</span><span class="op">)</span><span class="op">[</span><span class="va">assay</span><span class="op">$</span><span class="va">batch</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n2</span>, sd <span class="op">=</span> <span class="fl">0.5</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">fit_cross</span> <span class="op">&lt;-</span> <span class="fu">autoglmm</span><span class="op">(</span><span class="va">signal</span> <span class="op">~</span> <span class="va">dose</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">donor</span><span class="op">)</span> <span class="op">+</span> <span class="op">(</span><span class="fl">1</span> <span class="op">|</span> <span class="va">batch</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>                      data <span class="op">=</span> <span class="va">assay</span>, ic <span class="op">=</span> <span class="st">"none"</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/summary.html" class="external-link">summary</a></span><span class="op">(</span><span class="va">fit_cross</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoglmm fit (gaussian / identity, REML, solver = crossed_block_schur)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Dimensions : n = 216, p = 1, groups G = 1 | logLik = -197.95 | time = 0.000s</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Random eff.:donor(sd=0.768) + batch(sd=0.430)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> Fixed effects:</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             Estimate Std. Error  z value Pr(&gt;|z|)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)  2.30706    0.25479  9.05466        0</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> dose         0.89450    0.03837 23.30986        0</span>
+<span class="r-in"><span><span class="fu"><a href="ranef.html">VarCorr</a></span><span class="op">(</span><span class="va">fit_cross</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $donor</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             (Intercept)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)   0.5895291</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $batch</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             (Intercept)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> (Intercept)   0.1847519</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> attr(,"sc")</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] 0.4983294</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

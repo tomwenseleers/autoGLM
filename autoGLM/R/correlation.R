@@ -14,6 +14,7 @@
 #'   (default \code{TRUE}).
 #' @return A symmetric positive-definite numeric matrix with tip-label row and
 #'   column names.
+#' @example examples/phylo_cov.R
 #' @export
 phylo_cov <- function(tree, model = c("lambda", "brownian", "ou"),
                       param = 1.0, corr = TRUE) {
@@ -34,7 +35,7 @@ phylo_cov <- function(tree, model = c("lambda", "brownian", "ou"),
       # Distance matrix d_ij = V_ii + V_jj - 2 V_ij
       d <- diag(V)
       D <- outer(d, d, "+") - 2.0 * V
-      V <- exp(-a * pmax(0, D))
+      V <- exp(-a * pmax(D, 0))
       if (!corr) V <- V * sqrt(outer(d, d))
     }
   }

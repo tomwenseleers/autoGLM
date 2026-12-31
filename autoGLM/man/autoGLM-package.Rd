@@ -8,6 +8,43 @@
 \description{
 Unified, high-speed OpenMP R/C++17 framework for generalised linear models (autoglm()), generalised linear mixed models (autoglmm()), phylogenetic GLMMs (autopglmm()), generalised and phylogenetic least squares (autogls(), autopgls()), and clustered or phylogenetic GEEs (autogee(), autopgee())—all accessible via the unified autoreg() generic with automatic CV-free L0 best subset and best subset of groups selection (ic = "prediction", "support", or "fdr") or fast unpenalised fits (ic = "none"). Supports 19 clean outcome families (including NB2, NB1, Beta, Beta-Binomial, Tweedie, ZIP/ZINB, Dirichlet-Multinomial, CLR Multinomial, Cox PH, Student-t, and Tobit), dispersion and zero-inflation submodels, strong marginality hierarchy, nonnegativity constraints, sparse formulas (sparse.model.matrix) and sparse dgCMatrix designs/outcomes, out-of-core 2-bit PLINK GWAS, 10,000 x 550 multichannel sparse deconvolution, native emmeans, marginaleffects, DHARMa and broom interoperability, and valid post-selection inference (refit_holdout(), autoreg_holdout(), universal inference, selective inference, data fission, count thinning).
 }
+\examples{
+# Quickstart: unified GLM/GLMM selection and valid holdout inference
+set.seed(42)
+
+# 1. Clinical biomarker panel (n = 180 patients, 10 candidate markers)
+n <- 180L
+X <- matrix(rnorm(n * 10L), n, 10L,
+            dimnames = list(NULL, paste0("marker", 1:10)))
+df <- data.frame(
+  hospital = factor(rep(paste0("H", 1:12), each = n / 12L)),
+  treatment = factor(rep(c("control", "active"), length.out = n)),
+  X
+)
+re_hosp <- rnorm(12L, sd = 0.45)[df$hospital]
+eta <- -0.4 + 0.9 * (df$treatment == "active") +
+  0.85 * df$marker2 - 0.75 * df$marker7 + re_hosp
+df$events <- rpois(n, exp(eta))
+
+# Automatic L0 fixed-effect selection in a Poisson GLMM
+fit_glmm <- autoglmm(
+  events ~ treatment + marker1 + marker2 + marker3 + marker4 +
+    marker5 + marker6 + marker7 + marker8 + (1 | hospital),
+  data = df, family = poisson(), always = ~ treatment,
+  ic = "support", ncores = 1L
+)
+print(fit_glmm)
+fit_glmm$selected
+
+# 2. High-dimensional GLM screening + valid 3-fold holdout confirmation
+y_cont <- 1.2 + 1.4 * X[, 2] - 1.1 * X[, 7] + rnorm(n, sd = 0.8)
+fit_glm <- autoglm(X, y_cont, ic = "support", ncores = 1L)
+fit_glm$selected
+
+hold <- autoreg_holdout(X, y_cont, folds = 3L, ic = "support",
+                        seed = 7L, ncores = 1L)
+hold$groups
+}
 \seealso{
 Useful links:
 \itemize{

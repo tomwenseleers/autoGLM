@@ -365,6 +365,66 @@ OpenMP sparse coordinate solver optimising the identical objective.</p>
   <code><a href="autopglmm.html">autopglmm</a></code>, <code><a href="autoreg_holdout.html">autoreg_holdout</a></code>.</p></div>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># autoglm(): formula hierarchy, high-dimensional biomarker selection,</span></span></span>
+<span class="r-in"><span><span class="co"># and sparse nonnegative GC/MS peak deconvolution</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">101</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 1. Clinical trial formula interface with factor + interaction hierarchy</span></span></span>
+<span class="r-in"><span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">240L</span></span></span>
+<span class="r-in"><span><span class="va">clin</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>  arm <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/factor.html" class="external-link">factor</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/sample.html" class="external-link">sample</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"placebo"</span>, <span class="st">"low"</span>, <span class="st">"high"</span><span class="op">)</span>, <span class="va">n</span>, replace <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  biomarker <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  age <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  noise1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  noise2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">eta_c</span> <span class="op">&lt;-</span> <span class="op">-</span><span class="fl">0.3</span> <span class="op">+</span> <span class="fl">0.9</span> <span class="op">*</span> <span class="op">(</span><span class="va">clin</span><span class="op">$</span><span class="va">arm</span> <span class="op">==</span> <span class="st">"high"</span><span class="op">)</span> <span class="op">+</span> <span class="fl">0.7</span> <span class="op">*</span> <span class="va">clin</span><span class="op">$</span><span class="va">biomarker</span> <span class="op">+</span></span></span>
+<span class="r-in"><span>  <span class="fl">1.1</span> <span class="op">*</span> <span class="op">(</span><span class="va">clin</span><span class="op">$</span><span class="va">arm</span> <span class="op">==</span> <span class="st">"high"</span><span class="op">)</span> <span class="op">*</span> <span class="va">clin</span><span class="op">$</span><span class="va">biomarker</span></span></span>
+<span class="r-in"><span><span class="va">clin</span><span class="op">$</span><span class="va">response</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Binomial.html" class="external-link">rbinom</a></span><span class="op">(</span><span class="va">n</span>, <span class="fl">1L</span>, <span class="fu"><a href="https://rdrr.io/r/stats/Logistic.html" class="external-link">plogis</a></span><span class="op">(</span><span class="va">eta_c</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="va">fit_f</span> <span class="op">&lt;-</span> <span class="fu">autoglm</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">response</span> <span class="op">~</span> <span class="va">arm</span> <span class="op">*</span> <span class="va">biomarker</span> <span class="op">+</span> <span class="va">age</span> <span class="op">+</span> <span class="va">noise1</span> <span class="op">+</span> <span class="va">noise2</span>,</span></span>
+<span class="r-in"><span>  data <span class="op">=</span> <span class="va">clin</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">binomial</a></span><span class="op">(</span><span class="op">)</span>, always <span class="op">=</span> <span class="op">~</span> <span class="va">age</span>,</span></span>
+<span class="r-in"><span>  hierarchy <span class="op">=</span> <span class="cn">TRUE</span>, ic <span class="op">=</span> <span class="st">"support"</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit_f</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autoglm fit (binomial / logit)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Dimensions : n = 240, p = 8, m = 1, groups G = 5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Criterion  : ic = 'support' (alpha = 0.05) | engine = exact</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Selected   : 3 / 5 groups | deviance = 249.30 | penalty = 25.06 | time = 0.010s</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Active     : arm, biomarker, arm:biomarker  </span>
+<span class="r-in"><span><span class="va">fit_f</span><span class="op">$</span><span class="va">selected</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "arm"           "biomarker"     "arm:biomarker"</span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 2. High-dimensional proteomics panel (p = 250 &gt; n = 140) with FDR control</span></span></span>
+<span class="r-in"><span><span class="va">sim</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_select.html">sim_select</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">140L</span>, p <span class="op">=</span> <span class="fl">250L</span>, s <span class="op">=</span> <span class="fl">4L</span>, rho <span class="op">=</span> <span class="fl">0.4</span>,</span></span>
+<span class="r-in"><span>                  signal <span class="op">=</span> <span class="fl">1.2</span>, sigma <span class="op">=</span> <span class="fl">0.8</span>, seed <span class="op">=</span> <span class="fl">21L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_hd</span> <span class="op">&lt;-</span> <span class="fu">autoglm</span><span class="op">(</span><span class="va">sim</span><span class="op">$</span><span class="va">X</span>, <span class="va">sim</span><span class="op">$</span><span class="va">y</span>, ic <span class="op">=</span> <span class="st">"fdr"</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>, ncores <span class="op">=</span> <span class="fl">1L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span>true <span class="op">=</span> <span class="va">sim</span><span class="op">$</span><span class="va">active_groups</span>, selected <span class="op">=</span> <span class="va">fit_hd</span><span class="op">$</span><span class="va">selected</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $true</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "x55"  "x78"  "x104" "x149"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> $selected</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "x55"  "x78"  "x104" "x149"</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> </span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># 3. Sparse nonnegative multichannel GC/MS chromatogram deconvolution</span></span></span>
+<span class="r-in"><span><span class="va">gcms</span> <span class="op">&lt;-</span> <span class="fu"><a href="sim_deconv.html">sim_deconv</a></span><span class="op">(</span>n <span class="op">=</span> <span class="fl">240L</span>, p <span class="op">=</span> <span class="fl">240L</span>, k <span class="op">=</span> <span class="fl">8L</span>, m <span class="op">=</span> <span class="fl">10L</span>, psf_sd <span class="op">=</span> <span class="fl">2.2</span>,</span></span>
+<span class="r-in"><span>                   mean_height <span class="op">=</span> <span class="fl">2500</span>, baseline <span class="op">=</span> <span class="fl">2</span>, seed <span class="op">=</span> <span class="fl">9L</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fit_gcms</span> <span class="op">&lt;-</span> <span class="fu">autoglm</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">gcms</span><span class="op">$</span><span class="va">X</span>, <span class="va">gcms</span><span class="op">$</span><span class="va">Y</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="st">"identity"</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  nonnegative <span class="op">=</span> <span class="cn">TRUE</span>, intercept <span class="op">=</span> <span class="cn">TRUE</span>,</span></span>
+<span class="r-in"><span>  ic <span class="op">=</span> <span class="st">"support"</span>, ordered <span class="op">=</span> <span class="cn">TRUE</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>true_peaks <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">gcms</span><span class="op">$</span><span class="va">active</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  detected <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/length.html" class="external-link">length</a></span><span class="op">(</span><span class="va">fit_gcms</span><span class="op">$</span><span class="va">support</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>  engine <span class="op">=</span> <span class="va">fit_gcms</span><span class="op">$</span><span class="va">engine</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>      true_peaks        detected          engine </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>             "8"             "8" "sparse_deconv" </span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

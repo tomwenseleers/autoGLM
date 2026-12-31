@@ -19,6 +19,7 @@
 #'   \code{residuals()} returns response residuals (requires
 #'   \code{keep_data = TRUE}); \code{print()} and \code{summary()} return
 #'   \code{x}/\code{object} invisibly.
+#' @example examples/coef.autoreg.R
 #' @rdname coef.autoreg
 #' @export
 print.autoreg <- function(x, ...) {
@@ -118,6 +119,7 @@ residuals.autoreg <- function(object, type = c("response", "pearson", "deviance"
 #' @param shrink Logical; apply post-selection empirical-Bayes / James--Stein
 #'   shrinkage to selected Gaussian slopes to further reduce prediction MSE.
 #' @param ... Unused.
+#' @example examples/predict.autoreg.R
 #' @export
 predict.autoreg <- function(object, newdata = NULL, offset = NULL,
                                type = c("response", "link", "class"),
@@ -187,6 +189,7 @@ predict.autoreg <- function(object, newdata = NULL, offset = NULL,
 #' @param type Plot type: \code{"coefficients"} (default) or \code{"heatmap"}.
 #' @param top Maximum number of selected groups to display (default \code{25L}).
 #' @param ... Unused.
+#' @example examples/plot.autoreg.R
 #' @export
 plot.autoreg <- function(x, type = c("coefficients", "heatmap"), top = 25L, ...) {
   type <- match.arg(type)

@@ -16,6 +16,7 @@
 #' @param seed Random seed.
 #' @return A list with \code{X}, \code{y}, \code{beta_true}, \code{group},
 #'   \code{active_groups}, and \code{family}.
+#' @example examples/sim_select.R
 #' @export
 sim_select <- function(n = 200L, p = 100L, s = 5L, m = 1L, group_size = 1L,
                        family = stats::gaussian(), rho = 0.0, signal = 1.0,
@@ -95,6 +96,7 @@ sim_select <- function(n = 200L, p = 100L, s = 5L, m = 1L, group_size = 1L,
 #' @param seed Random seed.
 #' @return A list with sparse \code{X}, dense \code{Y} (\code{n x m}),
 #'   sparse \code{beta_true}, and \code{active} peak indices.
+#' @example examples/sim_deconv.R
 #' @export
 sim_deconv <- function(n = 2000L, p = n, k = 100L, m = 20L, psf_sd = 2.5,
                        mean_height = 5000, channel_sparsity = 0.7,

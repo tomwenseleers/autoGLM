@@ -149,6 +149,7 @@
 #'   \code{vcov}, \code{ranef}, \code{VarCorr}, \code{dispersion}, \code{theta},
 #'   \code{eta_cond}, \code{eta_marg}, \code{fitted_cond}, \code{fitted_marg},
 #'   \code{logLik}, \code{solver}, \code{converged}, and \code{elapsed}.
+#' @example examples/autoglmm_fit.R
 #' @export
 autoglmm_fit <- function(X, y, groups, Z_re = NULL,
                          family = stats::gaussian(),
@@ -357,6 +358,7 @@ autoglmm_fit <- function(X, y, groups, Z_re = NULL,
 #' @return An object of class \code{"autoglmm"}.
 #' @seealso \code{\link{autoglmm_fit}}, \code{\link{autopglmm}},
 #'   \code{\link{average_effects}}, \code{\link{autoglm}}.
+#' @example examples/autoglmm.R
 #' @export
 autoglmm <- function(x, ...) UseMethod("autoglmm")
 
@@ -801,6 +803,7 @@ autoglmm.default <- function(x, y, groups, Z_re = NULL,
 #' @param x A model \code{formula} or fixed-effect design matrix \code{X}.
 #' @param ... Arguments passed to the formula or matrix method.
 #' @return An object of class \code{c("autopglmm", "autoglmm")}.
+#' @example examples/autopglmm.R
 #' @export
 autopglmm <- function(x, ...) UseMethod("autopglmm")
 
@@ -1109,6 +1112,7 @@ autopglmm.default <- function(x, y, phylo = NULL, K = NULL,
 #'   \code{\link{autoglmm}}.
 #' @return A list with \code{results} (tidy data frame), \code{coefficients}
 #'   (\code{p x M} matrix), and \code{elapsed}.
+#' @example examples/autoglmm_many.R
 #' @export
 autoglmm_many <- function(formula, Y, data = NULL, groups = NULL, Z_re = NULL,
                           family = stats::gaussian(),
@@ -1261,6 +1265,7 @@ autoglmm_many <- function(formula, Y, data = NULL, groups = NULL, Z_re = NULL,
 #' @param level Confidence interval level (default \code{0.95}).
 #' @return A data frame with \code{variable}, \code{contrast}, \code{estimate},
 #'   \code{std_error}, \code{lower}, \code{upper}, and \code{p_value}.
+#' @example examples/average_effects.R
 #' @export
 average_effects <- function(object, variable, newdata = NULL,
                             contrast = c("difference", "ratio"), level = 0.95) {
@@ -1352,6 +1357,7 @@ average_effects <- function(object, variable, newdata = NULL,
 #' @return \code{ranef()} returns a named list of data frames of conditional
 #'   modes (BLUPs); \code{VarCorr()} returns the named list of variance-covariance
 #'   matrices with residual dispersion attribute.
+#' @example examples/ranef.R
 #' @export
 ranef <- function(object, ...) UseMethod("ranef")
 

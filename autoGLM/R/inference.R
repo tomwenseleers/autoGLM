@@ -113,13 +113,7 @@
 #'   or beta-binomial intraclass correlation where relevant. An untestable
 #'   observed comparison has a missing p-value and cannot be confirmed.
 #'   For separate outcome columns see \code{attr(result, "by_response")}.
-#' @examples
-#' set.seed(37)
-#' X <- matrix(rnorm(300 * 5), 300, 5)
-#' y <- rbinom(300, 1, plogis(X[, 3]))
-#' fit <- autoglm(X[1:200, ], y[1:200], binomial(), ic = "support", ncores = 1)
-#' validate_groups(fit, X[201:300, ], y[201:300], method = "auto",
-#'                 B = 199, ncores = 2)
+#' @example examples/validate_groups.R
 #' @export
 validate_groups <- function(fit, X_val, y_val, offset_val = NULL,
                             weights_val = NULL,
@@ -401,6 +395,7 @@ validate_groups <- function(fit, X_val, y_val, offset_val = NULL,
 #' @param alpha Nominal error level in \code{(0, 1)}.
 #' @return A data frame of exact conditional selective \eqn{p}-values,
 #'   F/chi-square statistics, adjusted values, and confirmation flags.
+#' @example examples/selective_inference.R
 #' @export
 selective_inference <- function(fit, target = c("selected", "full"),
                                 control = c("FWER", "FDR"), alpha = 0.05) {
@@ -559,6 +554,7 @@ selective_inference <- function(fit, target = c("selected", "full"),
 #' @return A list with \code{fit} (selected on \eqn{Y_{\mathrm{tr}}}),
 #'   \code{tests} (data frame of exact \eqn{p}-values and universal e-values),
 #'   and \code{confirmed} group names.
+#' @example examples/select_fission.R
 #' @export
 select_fission <- function(X, y, dispersion, gamma = 1.0, seed = 1L,
                            control = c("FWER", "FDR"), alpha = 0.05, ...) {
@@ -607,6 +603,7 @@ select_fission <- function(X, y, dispersion, gamma = 1.0, seed = 1L,
 #' @param alpha Nominal error level in \code{(0, 1)}.
 #' @param ... Additional arguments passed to \code{\link{autoglm}}.
 #' @return A list with \code{fit}, \code{tests}, and \code{confirmed} group names.
+#' @example examples/confirm_thinning.R
 #' @export
 confirm_thinning <- function(X, y, train_frac = 0.5, offset = NULL,
                              family = stats::poisson("identity"), seed = 1L,
@@ -686,6 +683,7 @@ confirm_thinning <- function(X, y, train_frac = 0.5, offset = NULL,
 #' @param alpha Nominal error level in \code{(0, 1)}.
 #' @return A list with \code{tests} (group-level sandwich Wald table) and
 #'   \code{coefficients} (per-coefficient estimate, sandwich SE, and CI).
+#' @example examples/sandwich_inference.R
 #' @export
 sandwich_inference <- function(fit, control = c("FWER", "FDR"), alpha = 0.05) {
   stopifnot(inherits(fit, "autoreg"))

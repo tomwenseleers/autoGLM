@@ -1,4 +1,5 @@
 #' @keywords internal
+#' @example examples/autoGLM-package.R
 #' @useDynLib autoGLM, .registration = TRUE
 #' @importFrom Rcpp evalCpp
 #' @importFrom Matrix Matrix sparseMatrix crossprod tcrossprod colSums rowSums

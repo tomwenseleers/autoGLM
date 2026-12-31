@@ -141,6 +141,46 @@ and <code>emmeans</code> / <code>marginaleffects</code> compatibility.</p>
     <p>An object of class <code>c("autopgee", "autogee", "autoglm", "autoreg")</code>.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># Phylogenetic GEE for non-Gaussian count traits across a species phylogeny</span></span></span>
+<span class="r-in"><span><span class="kw">if</span> <span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/ns-load.html" class="external-link">requireNamespace</a></span><span class="op">(</span><span class="st">"ape"</span>, quietly <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span><span class="op">)</span> <span class="op">{</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">63</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">n_sp</span> <span class="op">&lt;-</span> <span class="fl">64L</span></span></span>
+<span class="r-in"><span>  <span class="va">tree</span> <span class="op">&lt;-</span> <span class="fu">ape</span><span class="fu">::</span><span class="fu"><a href="https://rdrr.io/pkg/ape/man/rtree.html" class="external-link">rcoal</a></span><span class="op">(</span><span class="va">n_sp</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">V_ph</span> <span class="op">&lt;-</span> <span class="fu"><a href="phylo_cov.html">phylo_cov</a></span><span class="op">(</span><span class="va">tree</span>, model <span class="op">=</span> <span class="st">"brownian"</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">L</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/t.html" class="external-link">t</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/base/chol.html" class="external-link">chol</a></span><span class="op">(</span><span class="va">V_ph</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>  <span class="co"># Clade-correlated parasite load across host species</span></span></span>
+<span class="r-in"><span>  <span class="va">host</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/data.frame.html" class="external-link">data.frame</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    group_size <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_sp</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    range_area <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_sp</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    noise1 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_sp</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    noise2 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_sp</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    noise3 <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_sp</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    row.names <span class="op">=</span> <span class="va">tree</span><span class="op">$</span><span class="va">tip.label</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">u_phylo</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/numeric.html" class="external-link">as.numeric</a></span><span class="op">(</span><span class="va">L</span> <span class="op"><a href="https://rdrr.io/r/base/matmult.html" class="external-link">%*%</a></span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n_sp</span>, sd <span class="op">=</span> <span class="fl">0.45</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">host</span><span class="op">$</span><span class="va">parasites</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/Poisson.html" class="external-link">rpois</a></span><span class="op">(</span></span></span>
+<span class="r-in"><span>    <span class="va">n_sp</span>, <span class="fu"><a href="https://rdrr.io/r/base/Log.html" class="external-link">exp</a></span><span class="op">(</span><span class="fl">1.3</span> <span class="op">+</span> <span class="fl">0.75</span> <span class="op">*</span> <span class="va">host</span><span class="op">$</span><span class="va">group_size</span> <span class="op">-</span> <span class="fl">0.55</span> <span class="op">*</span> <span class="va">host</span><span class="op">$</span><span class="va">range_area</span> <span class="op">+</span> <span class="va">u_phylo</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span>  <span class="va">fit_pgee</span> <span class="op">&lt;-</span> <span class="fu">autopgee</span><span class="op">(</span></span></span>
+<span class="r-in"><span>    <span class="va">parasites</span> <span class="op">~</span> <span class="va">group_size</span> <span class="op">+</span> <span class="va">range_area</span> <span class="op">+</span> <span class="va">noise1</span> <span class="op">+</span> <span class="va">noise2</span> <span class="op">+</span> <span class="va">noise3</span>,</span></span>
+<span class="r-in"><span>    data <span class="op">=</span> <span class="va">host</span>, phylo <span class="op">=</span> <span class="va">tree</span>, family <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/stats/family.html" class="external-link">poisson</a></span><span class="op">(</span><span class="op">)</span>,</span></span>
+<span class="r-in"><span>    ic <span class="op">=</span> <span class="st">"support"</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span>  <span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="fu"><a href="https://rdrr.io/r/base/print.html" class="external-link">print</a></span><span class="op">(</span><span class="va">fit_pgee</span><span class="op">)</span></span></span>
+<span class="r-in"><span>  <span class="va">fit_pgee</span><span class="op">$</span><span class="va">selected</span></span></span>
+<span class="r-in"><span><span class="op">}</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> autopgee fit (poisson / log)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Dimensions : n = 64, p = 5, m = 1, groups G = 5</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Criterion  : ic = 'support' (alpha = 0.05) | engine = active_splicing | GEE (phylo, rho=0.404)</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Selected   : 2 / 5 groups | deviance = 272.58 | penalty = 156.19 | time = 0.140s</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   Active     : group_size, range_area  </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "group_size" "range_area"</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 

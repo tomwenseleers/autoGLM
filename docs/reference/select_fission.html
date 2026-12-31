@@ -120,6 +120,31 @@ inference power).</p></dd>
   and <code>confirmed</code> group names.</p>
     </div>
 
+    <div class="section level2">
+    <h2 id="ref-examples">Examples<a class="anchor" aria-label="anchor" href="#ref-examples"></a></h2>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span class="r-in"><span><span class="co"># High-dimensional Gaussian data fission (p &gt; n) without sample splitting</span></span></span>
+<span class="r-in"><span><span class="fu"><a href="https://rdrr.io/r/base/Random.html" class="external-link">set.seed</a></span><span class="op">(</span><span class="fl">181</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Proteomics panel: p = 80 candidate proteins on n = 60 patients, known assay variance</span></span></span>
+<span class="r-in"><span><span class="va">n</span> <span class="op">&lt;-</span> <span class="fl">60L</span>; <span class="va">p</span> <span class="op">&lt;-</span> <span class="fl">80L</span></span></span>
+<span class="r-in"><span><span class="va">X</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/matrix.html" class="external-link">matrix</a></span><span class="op">(</span><span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span> <span class="op">*</span> <span class="va">p</span><span class="op">)</span>, <span class="va">n</span>, <span class="va">p</span>,</span></span>
+<span class="r-in"><span>            dimnames <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/list.html" class="external-link">list</a></span><span class="op">(</span><span class="cn">NULL</span>, <span class="fu"><a href="https://rdrr.io/r/base/paste.html" class="external-link">paste0</a></span><span class="op">(</span><span class="st">"Prot"</span>, <span class="fu"><a href="https://rdrr.io/r/base/seq.html" class="external-link">seq_len</a></span><span class="op">(</span><span class="va">p</span><span class="op">)</span><span class="op">)</span><span class="op">)</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">y</span> <span class="op">&lt;-</span> <span class="fl">2.2</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span>, <span class="fl">7</span><span class="op">]</span> <span class="op">-</span> <span class="fl">2.0</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span>, <span class="fl">29</span><span class="op">]</span> <span class="op">+</span> <span class="fl">1.8</span> <span class="op">*</span> <span class="va">X</span><span class="op">[</span>, <span class="fl">54</span><span class="op">]</span> <span class="op">+</span> <span class="fu"><a href="https://rdrr.io/r/stats/Normal.html" class="external-link">rnorm</a></span><span class="op">(</span><span class="va">n</span>, sd <span class="op">=</span> <span class="fl">1.0</span><span class="op">)</span></span></span>
+<span class="r-in"><span></span></span>
+<span class="r-in"><span><span class="co"># Exact 50/50 Fisher-information fission (gamma = 1) with FWER confirmation</span></span></span>
+<span class="r-in"><span><span class="va">fis</span> <span class="op">&lt;-</span> <span class="fu">select_fission</span><span class="op">(</span></span></span>
+<span class="r-in"><span>  <span class="va">X</span>, <span class="va">y</span>, dispersion <span class="op">=</span> <span class="fl">1.0</span>, gamma <span class="op">=</span> <span class="fl">1.0</span>, seed <span class="op">=</span> <span class="fl">42L</span>,</span></span>
+<span class="r-in"><span>  control <span class="op">=</span> <span class="st">"FWER"</span>, alpha <span class="op">=</span> <span class="fl">0.05</span>, ic <span class="op">=</span> <span class="st">"support"</span>, ncores <span class="op">=</span> <span class="fl">1L</span></span></span>
+<span class="r-in"><span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="va">fis</span><span class="op">$</span><span class="va">tests</span><span class="op">[</span>, <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="st">"group"</span>, <span class="st">"gain"</span>, <span class="st">"log_e"</span>, <span class="st">"adjusted"</span>, <span class="st">"confirmed"</span><span class="op">)</span><span class="op">]</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>    group      gain    log_e     adjusted confirmed</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 1  Prot7 116.85940 58.42970 1.263066e-25      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 2 Prot29 121.72252 60.86126 1.110225e-26      TRUE</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> 3 Prot54  95.53664 47.76832 5.390179e-21      TRUE</span>
+<span class="r-in"><span><span class="va">fis</span><span class="op">$</span><span class="va">confirmed</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> [1] "Prot7"  "Prot29" "Prot54"</span>
+</code></pre></div>
+    </div>
   </main><aside class="col-md-3"><nav id="toc" aria-label="Table of contents"><h2>On this page</h2>
     </nav></aside></div>
 
