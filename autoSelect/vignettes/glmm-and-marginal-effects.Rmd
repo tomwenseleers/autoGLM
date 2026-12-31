@@ -59,7 +59,7 @@ fit_nb$selected
 coef(fit_nb)
 ```
 
-For zero-formula overhead on large numeric or sparse matrices, pass `X, y` directly—or call `autoglm_fit()` for raw unpenalised OpenMP IRLS (beating `fastglm` by 1.5–5× on Cholesky and 4.5–53× on QR). When using formulas with high-cardinality factors or interactions, pass `sparse = TRUE` (or `sparse = "auto"`) to build the design directly with `Matrix::sparse.model.matrix()`, and sparse `dgCMatrix` outcomes (`Y_sp ~ x1 + x2`) are also supported directly:
+For zero-formula overhead on large numeric or sparse matrices, pass `X, y` directly—or call `autoglm_fit()` for raw unpenalised OpenMP IRLS (running 1.5–3× faster than 8-thread `fastglmPure(LLT)` and 7–46× faster than `fastglmPure(QR)`). When using formulas with high-cardinality factors or interactions, pass `sparse = TRUE` (or `sparse = "auto"`) to build the design directly with `Matrix::sparse.model.matrix()`, and sparse `dgCMatrix` outcomes (`Y_sp ~ x1 + x2`) are also supported directly:
 
 ```{r autoglm-fit}
 X <- model.matrix(~ trt * x1 + x2 + x3 + x4, data = df)
@@ -196,8 +196,8 @@ head(many_res$results[, c("outcome", "term", "estimate", "std_error", "p_value",
 
 ---
 
-## 5. Head-to-Head Speed vs. `fastglm`, `turboglmm`, `glmmTMB` & `lme4`
+## 5. Head-to-Head Speed vs. `fastglm` (8T), `turboglmm` (8T), `glmmTMB` & `lme4`
 
-On an 8-core Intel i9-11950H workstation (fair 8-thread budget for both `autoSelect` and `turboglmm`), `autoglm_fit()` beats `fastglm(LLT)` by **1.5–5×** and `fastglm(QR)` by **4.5–53×**, while `autoglmm_fit()` / `autoglmm()` beats 8-thread `turboglmm` by **1.5–4.0×** on standard/random-slope/crossed GLMMs, **58.8×** on a 100,000-row $3{,}000 \times 3{,}000$ crossed Binomial GLMM, and **92–1,252×** over `glmmTMB` and `lme4`:
+On an 8-core Intel i9-11950H workstation (strict apples-to-apples 8-thread budget for `autoSelect`, `fastglm` v0.1.5, and `turboglmm` v0.0.1), `autoglm_fit()` runs **1.5–3× faster** than 8-thread `fastglmPure(LLT)` and **7–46× faster** than `fastglmPure(QR)`, while `autoglmm_fit()` / `autoglmm()` runs **1.2–3.9× faster** than 8-thread `turboglmm` across single-level, random-slope, and direct/iterative crossed GLMMs (`0.47 s` vs. `1.62 s` for `turboglmm(solver = "iterative")` and `27.4 s` for default `turboglmm` on a 100k $3{,}000 \times 3{,}000$ crossed Binomial GLMM), **77–1,926× faster** than `glmmTMB`, and **41–1,142× faster** than `lme4`:
 
 ![Head-to-head GLM speed vs. fastglm/stats::glm and GLMM speed vs. turboglmm (8T), glmmTMB, and lme4](figures/fig4_fastglm_turboglmm_benchmarks.png){width=100%}

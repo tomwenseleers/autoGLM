@@ -359,6 +359,30 @@ Other predictors remain in the mean. The test includes every affected
 row. For example, use <code>ordered = TRUE</code> for a banded matrix of
 translated peak shapes. The default is <code>FALSE</code>.</p></dd>
 
+
+<dt id="arg-scale-x">scale_X<a class="anchor" aria-label="anchor" href="#arg-scale-x"></a></dt>
+<dd><p>Logical; internally centre/scale dense continuous columns
+before fitting and back-transform coefficients to the original scale
+(default <code>FALSE</code>).</p></dd>
+
+
+<dt id="arg-separation-guard">separation_guard<a class="anchor" aria-label="anchor" href="#arg-separation-guard"></a></dt>
+<dd><p>Separation safeguard for binary/count GLMs:
+<code>"none"</code> (default), <code>"auto"</code>, or <code>"firth"</code>.</p></dd>
+
+
+<dt id="arg-disp-x">disp_X<a class="anchor" aria-label="anchor" href="#arg-disp-x"></a></dt>
+<dd><p>Optional covariate-dependent dispersion design matrix.</p></dd>
+
+
+<dt id="arg-z-zi">Z_zi<a class="anchor" aria-label="anchor" href="#arg-z-zi"></a></dt>
+<dd><p>Optional covariate-dependent zero-inflation design matrix.</p></dd>
+
+
+<dt id="arg-parent-map">parent_map<a class="anchor" aria-label="anchor" href="#arg-parent-map"></a></dt>
+<dd><p>Optional named list mapping higher-order interaction
+group labels to required parent main-effect labels (strong marginality).</p></dd>
+
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>

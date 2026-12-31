@@ -5,7 +5,7 @@
 `autoSelect` (`autoglm()`, `autoglmm()`, `autopglmm()`, `autogls()`, `autopgls()`, `autogee()`, `autopgee()`, and `gselect()`) is a lean, OpenMP-parallelised R/C++17 package uniting:
 
 1. **Discoverable task-specific wrappers with dual formula & zero-overhead matrix APIs** (*Generalised linear [mixed] model with automatic feature selection*, default `ic = "prediction"`, or `ic = "none"` for raw unpenalised fits),
-2. **Ultra-fast compiled C++17 OpenMP GLM & GLMM kernels (`autoglm_fit()`, `autoglmm_fit()`)** that outperform `fastglm` (1.5–53×), 8-thread `turboglmm` (1.5–58.8×), `glmmTMB` (92–979×), and `lme4` (29–1,252×),
+2. **Ultra-fast compiled C++17 OpenMP GLM & GLMM kernels (`autoglm_fit()`, `autoglmm_fit()`):** Strict apples-to-apples on 8 threads, `autoglm_fit()` runs **1.5–3× faster than 8-thread `fastglmPure(LLT)`** and **7–46× faster than `fastglmPure(QR)`**, while `autoglmm_fit()` / `autoglmm()` runs **1.2–3.9× faster than 8-thread `turboglmm`** (direct and iterative PCG), **77–1,926× faster than `glmmTMB`**, and **41–1,142× faster than `lme4`**,
 3. **19 clean outcome families** (`gaussian`, `binomial`, `poisson`, `Gamma`, `inverse.gaussian`, `quasipoisson`, `quasibinomial`, `nbinom2`/`nb`, `nbinom1`, `beta_family`, `betabinomial`, `tweedie`, `zip`, `zinb`, `dirichlet_multinomial`/`dm`, `multinomial`, `cox`, `student_t`, `tobit`) with covariate-dependent `dispformula` / `ziformula` and strong marginality hierarchy enforcement,
 4. **Native `emmeans`, `marginaleffects`, `DHARMa`, `insight`, and `broom`/`generics` interoperability** with valid post-selection coverage via `refit_holdout()`, `gselect_holdout()`, `validate_groups()`, `selective_inference()`, `select_fission()`, `confirm_thinning()`, and `average_effects()`.
 
@@ -105,12 +105,17 @@ was **2.6%** for Gaussian and **2.2%** for binomial responses.
 
 ## Flagship Speed & Accuracy Showcase
 
-### 0. High-Speed GLMs & GLMMs vs. `fastglm`, `turboglmm`, `glmmTMB` & `lme4`
+### 0. High-Speed GLMs & GLMMs vs. `fastglm` (8T), `turboglmm` (8T), `glmmTMB` & `lme4`
 
-On an 8-core workstation (fair 8-thread budget for both `autoSelect` and `turboglmm`):
-- **GLMs (`autoglm_fit()`, zero formula overhead):** Beats `fastglm(LLT)` by **1.5–5×** and `fastglm(QR)` by **4.5–53×** across Gaussian ($100\text{k}\times 50$: `<0.01 s` vs. `0.05 s`/`0.48 s`), Binomial ($50\text{k}\times 50$: `0.03 s` vs. `0.10 s`/`0.44 s`), Poisson ($100\text{k}\times 30$: `0.03 s` vs. `0.11 s`/`0.45 s`), and Gamma-log ($50\text{k}\times 30$: `0.02 s` vs. `0.03 s`/`0.14 s`), matching coefficients to $\le 1.4 \times 10^{-6}$ ($\le 3.5 \times 10^{-10}$ on Gaussian/Binomial/Poisson).
-- **GLMMs (`autoglmm_fit()` / `autoglmm()`):** Beats 8-thread `turboglmm` across Binomial 1-level (`0.15 s` vs. `0.23 s`, **801× faster than `lme4`**), Poisson 1-level (`0.10 s` vs. `0.17 s`, **1,252× faster than `lme4`**), Binomial random slopes (`0.09 s` vs. `0.36 s`, **4.0× faster**), 2-way crossed Binomial (`0.28 s` vs. `0.56 s`, **2.0× faster**), and ultra-large $100\text{k}$ $3{,}000 \times 3{,}000$ crossed Binomial via matrix-free OpenMP PCG (**`0.55 s` vs. `32.02 s` — 58.8× faster than `turboglmm`**).
-- **GLMM $L_0$ selection & holdout `emmeans`:** Recovers $F_1 = \mathbf{1.000}$ (0.00 FP) in `0.20 s` on $p=40$ Binomial GLMMs, with **100% 95% CI coverage** (20/20) via `refit_holdout()` + `emmeans::emmeans()`.
+On an 8-core Intel i9-11950H workstation (strict apples-to-apples 8-thread budget for `autoSelect`, `fastglm` v0.1.5, and `turboglmm` v0.0.1):
+- **GLMs (`autoglm_fit()`, zero formula overhead, `compute_vcov = FALSE` vs. `fastglmPure(..., inference = "none", threads = 8)`):** Runs **1.5–3× faster** than 8-thread `fastglmPure(LLT)` and **7–46× faster** than `fastglmPure(QR)` across Gaussian ($100\text{k}\times 50$: `0.01 s` vs. `0.03 s` for `fastglmPure(LLT)` and `0.46 s` for `fastglmPure(QR)`), Binomial ($50\text{k}\times 50$: `0.03 s` vs. `0.06 s` LLT and `0.34 s` QR), Poisson ($100\text{k}\times 30$: `0.04 s` vs. `0.06 s` LLT and `0.37 s` QR), and Gamma-log ($50\text{k}\times 30$: `0.02 s` vs. `0.03 s` LLT / `0.02 s` LDLT and `0.14 s` QR), matching coefficients to $\le 1.4 \times 10^{-6}$ ($\le 3.5 \times 10^{-10}$ on Gaussian/Binomial/Poisson).
+- **GLMMs (`autoglmm_fit()` / `autoglmm()` vs. 8-thread `turboglmm`, `glmmTMB` & `lme4`):**
+  - **Binomial 1-level ($50\text{k}, q=1\text{k}$):** `0.16 s` (`autoglmm_fit`) / `0.17 s` (`autoglmm`) vs. `0.19 s` for `turboglmm` (`0.15 s` with `hessian = FALSE`), `27.0 s` for `glmmTMB` (**169× faster**), and `117.4 s` for `lme4` (**734× faster**).
+  - **Poisson 1-level ($50\text{k}, q=2\text{k}$):** `0.10 s` (`autoglmm_fit`) / `0.11 s` (`autoglmm`) vs. `0.15 s` for `turboglmm` (`0.14 s` with `hessian = FALSE`), `13.7 s` for `glmmTMB` (**137× faster**), and `114.2 s` for `lme4` (**1,142× faster**).
+  - **Binomial random slopes ($25\text{k}, q=500$):** `0.08 s` (`autoglmm_fit`/`autoglmm`) vs. `0.31 s` for `turboglmm` (`0.10 s` with `hessian = FALSE`) and `12.8 s` for `glmmTMB` (**159× faster**).
+  - **2-way crossed Binomial ($50\text{k}, 300\times 3\text{k}$, both direct Block-Schur):** `0.33 s` (`autoglmm`) vs. `0.47 s` for `turboglmm` (**1.4× faster**) and `25.5 s` for `glmmTMB` (**77× faster**).
+  - **Ultra-large crossed Binomial ($100\text{k}, 3{,}000\times 3{,}000$, both `solver = "iterative"` PCG):** `0.47 s` (`autoglmm_fit`) / `1.23 s` (`autoglmm`) vs. `1.62 s` for `turboglmm(solver = "iterative")` (**3.4× faster** matrix-only, **1.3× faster** formula) and `27.4 s` for `turboglmm`'s default `solver = "auto"` (**58× faster**).
+- **GLMM $L_0$ selection & holdout `emmeans`:** Recovers $F_1 = \mathbf{1.000}$ (0.00 FP) in `0.18 s` on $p=40$ Binomial GLMMs, with **100% 95% CI coverage** (20/20) via `refit_holdout()` + `emmeans::emmeans()`.
 
 ![Head-to-head GLM speed vs. fastglm and GLMM speed vs. turboglmm (8T), glmmTMB, and lme4](man/figures/fig4_fastglm_turboglmm_benchmarks.png)
 
