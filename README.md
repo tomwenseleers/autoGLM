@@ -119,6 +119,40 @@ was **2.6%** for Gaussian and **2.2%** for binomial responses.
 - `docs/` — Built `pkgdown` documentation site
 - `tools/build_site.R` — Site build script
 
+## Citation
+
+To cite **autoGLM** in publications, please use the software citation and/or the accompanying preliminary manuscript draft (also available via `citation("autoGLM")` in R and on the [Authors and Citation](https://tomwenseleers.github.io/autoGLM/authors.html#citation) page):
+
+**Author(s):** Tom Wenseleers (KU Leuven)
+
+**R package:**
+
+> Wenseleers T (2027). *autoGLM: Unified GLMs, GLMMs, GLS & GEEs with Automatic Feature Selection*. R package version 0.2.0, <https://tomwenseleers.github.io/autoGLM/>.
+
+```bibtex
+@Manual{autoglm_pkg,
+  title  = {autoGLM: Unified GLMs, GLMMs, GLS & GEEs with Automatic Feature Selection},
+  author = {Tom Wenseleers},
+  year   = {2027},
+  note   = {R package version 0.2.0},
+  url    = {https://tomwenseleers.github.io/autoGLM/}
+}
+```
+
+**Preliminary manuscript draft (tentative title):**
+
+> Wenseleers T (2027). *autoGLM: A Unified Framework for Best Subset and Best Subset of Groups Selection Across Generalised Linear, Mixed, GLS, and GEE Models with Selective and Universal Inference*. Preliminary manuscript draft, KU Leuven. Available at <https://github.com/tomwenseleers/autoGLM/blob/main/autoGLM-paper/autoGLM.pdf>.
+
+```bibtex
+@Misc{autoglm_paper,
+  title        = {autoGLM: A Unified Framework for Best Subset and Best Subset of Groups Selection Across Generalised Linear, Mixed, GLS, and GEE Models with Selective and Universal Inference},
+  author       = {Tom Wenseleers},
+  year         = {2027},
+  howpublished = {Preliminary manuscript draft, KU Leuven},
+  url          = {https://github.com/tomwenseleers/autoGLM/blob/main/autoGLM-paper/autoGLM.pdf}
+}
+```
+
 ## Acknowledgements
 
 Antigravity (Google Gemini 4 Neon) and OpenAI Codex (GPT-6.3 Astra) were used to optimize and refactor code and help draft the documentation. The key ideas and methodological decisions are the author's own, and the author takes full responsibility for the work presented here.
