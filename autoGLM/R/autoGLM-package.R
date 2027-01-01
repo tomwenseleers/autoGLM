@@ -11,15 +11,7 @@
 "_PACKAGE"
 
 .default_ncores <- function() {
-  n <- suppressWarnings(tryCatch(parallel::detectCores(logical = FALSE),
-                                 error = function(e) 1L))
-  if (is.na(n) || n < 1L) {
-    n <- suppressWarnings(tryCatch(parallel::detectCores(), error = function(e) 1L))
-  }
-  if (is.na(n) || n < 1L) return(1L)
-  k <- max(1L, as.integer(n))
-  if (nzchar(Sys.getenv("_R_CHECK_LIMIT_CORES_", ""))) k <- min(k, 2L)
-  k
+  .hpc_available_cores()
 }
 
 .check_ncores <- function(ncores) {

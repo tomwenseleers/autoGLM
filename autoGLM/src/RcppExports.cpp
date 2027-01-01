@@ -331,6 +331,18 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// hpc_threads_cpp
+Rcpp::List hpc_threads_cpp(int blas, int openmp);
+RcppExport SEXP _autoGLM_hpc_threads_cpp(SEXP blasSEXP, SEXP openmpSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< int >::type blas(blasSEXP);
+    Rcpp::traits::input_parameter< int >::type openmp(openmpSEXP);
+    rcpp_result_gen = Rcpp::wrap(hpc_threads_cpp(blas, openmp));
+    return rcpp_result_gen;
+END_RCPP
+}
 // read_plink_bed_cpp
 List read_plink_bed_cpp(const std::string& bed_path, int n, int p, bool as_sparse, int impute_mode);
 RcppExport SEXP _autoGLM_read_plink_bed_cpp(SEXP bed_pathSEXP, SEXP nSEXP, SEXP pSEXP, SEXP as_sparseSEXP, SEXP impute_modeSEXP) {
@@ -515,6 +527,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_autoGLM_bootstrap_f_cpp", (DL_FUNC) &_autoGLM_bootstrap_f_cpp, 6},
     {"_autoGLM_bootstrap_lrt_cpp", (DL_FUNC) &_autoGLM_bootstrap_lrt_cpp, 13},
     {"_autoGLM_bootstrap_model_cpp", (DL_FUNC) &_autoGLM_bootstrap_model_cpp, 16},
+    {"_autoGLM_hpc_threads_cpp", (DL_FUNC) &_autoGLM_hpc_threads_cpp, 2},
     {"_autoGLM_read_plink_bed_cpp", (DL_FUNC) &_autoGLM_read_plink_bed_cpp, 5},
     {"_autoGLM_write_plink_bed_cpp", (DL_FUNC) &_autoGLM_write_plink_bed_cpp, 7},
     {"_autoGLM_screen_plink_topk_cpp", (DL_FUNC) &_autoGLM_screen_plink_topk_cpp, 10},

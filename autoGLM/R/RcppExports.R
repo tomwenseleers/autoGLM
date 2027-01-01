@@ -57,6 +57,10 @@ bootstrap_model_cpp <- function(Q, p0, y, offset, weights, family, link, law, th
     .Call(`_autoGLM_bootstrap_model_cpp`, Q, p0, y, offset, weights, family, link, law, theta, nu, lod, initial, B, seed, stream, ncores)
 }
 
+hpc_threads_cpp <- function(blas = 0L, openmp = 0L) {
+    .Call(`_autoGLM_hpc_threads_cpp`, blas, openmp)
+}
+
 read_plink_bed_cpp <- function(bed_path, n, p, as_sparse, impute_mode) {
     .Call(`_autoGLM_read_plink_bed_cpp`, bed_path, n, p, as_sparse, impute_mode)
 }

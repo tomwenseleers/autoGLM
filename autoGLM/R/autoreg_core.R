@@ -48,6 +48,9 @@
   ic <- match.arg(ic)
   phylo_model <- match.arg(phylo_model)
   corstr <- match.arg(corstr)
+  ncores_eff <- .check_ncores(ncores)
+  .prev_thr <- .hpc_with_threads(blas = .hpc_blas_cap(ncores_eff), openmp = ncores_eff)
+  on.exit(.hpc_restore_threads(.prev_thr), add = TRUE)
 
   # Direct file-path inputs:
   #   (a) 10x Genomics directory / .mtx / .mtx.gz / .h5 / AnnData .h5ad -> sparse dgCMatrix
